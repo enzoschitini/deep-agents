@@ -1,7 +1,7 @@
+import json
 import logging
 import re
 import sys
-import textwrap
 
 from pathlib import Path
 from typing import List, Optional, Dict, Any, Union
@@ -33,29 +33,6 @@ def decode_escapes(text: str) -> str:
     decoded = _ESCAPE_PATTERN.sub(replace, text)
     # Junta pares substitutos (emojis chegam como dois "\uXXXX")
     return decoded.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
-
-
-def print_documents(documents: List[Dict[str, Any]], width: int = 100) -> None:
-    """
-    Prints retrieved documents in a readable way: one block per document, with wrapped text.
-    """
-    if not documents:
-        print("No documents found.")
-        return
-
-    for position, document in enumerate(documents, start=1):
-        metadata = document.get("metadata", {})
-        text = document.get("text") or metadata.get("text", "")
-
-        print(f"\n[{position}] score={document.get('score')}  {metadata.get('file_name', '')}")
-        print(f"    id: {document.get('id')}")
-        # Os PDFs quebram o texto quase palavra a palavra: reagrupa tudo antes de quebrar na largura
-        print(textwrap.fill(
-            " ".join(text.split()),
-            width=width,
-            initial_indent="    ",
-            subsequent_indent="    ",
-        ))
 
 
 class PineconeRetriever:
@@ -279,12 +256,11 @@ class PineconeRetriever:
 if __name__ == "__main__":
     # Example usage of PineconeRetriever
     logging.basicConfig(level=logging.INFO)
-    sys.stdout.reconfigure(errors="replace")  # símbolo que o terminal não suporta vira "?"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # mantém os acentos no JSON
     try:
         retriever = PineconeRetriever()
         query_results = retriever.similarity_search("example query", k=3)
-        print("Similarity Search Results:")
-        print_documents(query_results)
+        print(json.dumps(query_results, indent=2, ensure_ascii=False))
 
         """
         metadata_results = retriever.get_all_docs_by_metadata(
