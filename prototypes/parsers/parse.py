@@ -21,8 +21,8 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 
-from deep_agents.model.llm_gateway import LLMGateway  # noqa: E402
-from deep_agents.model.model_config import ModelConfig  # noqa: E402
+from deep_agents.model.llm_gateway import LLMGateway
+from deep_agents.model.model_config import ModelConfig
 
 from prototypes.parsers.schema import AnaliseComentario
 from prototypes.parsers.config import (
@@ -36,7 +36,6 @@ load_dotenv()
 
 class Parser:
     def __init__(self):
-        # Default
         self.llm_model_config = ModelConfig(
             provider=PROVIDER,
             model_id=LLM_MODEL,
