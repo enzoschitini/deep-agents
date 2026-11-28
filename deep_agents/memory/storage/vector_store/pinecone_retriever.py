@@ -1,5 +1,8 @@
+import json
 import logging
+import re
 import sys
+
 from pathlib import Path
 from typing import List, Optional, Dict, Any, Union
 
@@ -13,6 +16,25 @@ from deep_agents.memory.storage.vector_store.config import PineconeVectorStoreCo
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
+_ESCAPE_PATTERN = re.compile(r'\\(u[0-9a-fA-F]{4}|[nrt"\\/])')
+
+
+def decode_escapes(text: str) -> str:
+    """
+    Converts literal escape sequences stored in the index (e.g. "\\n", "\\u00c2") into real characters.
+    Text without escape sequences is returned unchanged, including accented characters.
+    """
+    def replace(match: re.Match) -> str:
+        code = match.group(1)
+        if code.startswith("u"):
+            return chr(int(code[1:], 16))
+        return {"n": "\n", "r": "\r", "t": "\t"}.get(code, code)
+
+    decoded = _ESCAPE_PATTERN.sub(replace, text)
+    # Junta pares substitutos (emojis chegam como dois "\uXXXX")
+    return decoded.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
 class PineconeRetriever:
     """
     PineconeRetriever is a specialized class designed to interact with the Pinecone vector 
@@ -24,7 +46,7 @@ class PineconeRetriever:
 
     Methods:
             similarity_search(): Performs a similarity search over the Pinecone index using a text query, returning the most relevant documents.
-            get_all_docs_by_metadata(): Retrieves all documents matching specified metadata filters using paginated queries.
+            get_all_docs_by_metadata(): Retrieves documents matching specified metadata filters, up to the batch size.
     """
     def __init__(self, client: Optional[PineconeClient] = None):
         logger.info("Initializing retriever")
@@ -127,7 +149,7 @@ class PineconeRetriever:
 
                 document = {
                     "id": match.get("id"),
-                    "text": metadata.get("text", ""),
+                    "text": decode_escapes(metadata.get("text", "")),
                     "metadata": metadata,
                     "score": match.get("score"),
                 }
@@ -206,10 +228,14 @@ class PineconeRetriever:
             )
 
             for match in response.get("matches", []):
+                metadata = dict(match.get("metadata", {}))
+                if "text" in metadata:
+                    metadata["text"] = decode_escapes(metadata["text"])
+
                 results.append(
                     {
                         "id": match["id"],
-                        "metadata": match.get("metadata", {}),
+                        "metadata": metadata,
                         "score": match.get("score"),
                     }
                 )
@@ -230,16 +256,19 @@ class PineconeRetriever:
 if __name__ == "__main__":
     # Example usage of PineconeRetriever
     logging.basicConfig(level=logging.INFO)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # mantém os acentos no JSON
     try:
         retriever = PineconeRetriever()
         query_results = retriever.similarity_search("example query", k=3)
-        print("Similarity Search Results:", query_results)
+        print(json.dumps(query_results, indent=2, ensure_ascii=False))
 
+        """
         metadata_results = retriever.get_all_docs_by_metadata(
             target_key="file_id",
             target_value="example_file_id"
         )
         print("Metadata Retrieval Results:", metadata_results)
+        """
 
     except Exception as e:
         print(f"Error using PineconeRetriever: {e}")
