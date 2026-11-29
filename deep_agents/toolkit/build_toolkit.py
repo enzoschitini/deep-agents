@@ -4,9 +4,10 @@ from typing import Callable
 from deep_agents.toolkit.side_channel import SideChannel
 from deep_agents.toolkit.tools.base import ToolGroup
 from deep_agents.toolkit.tools.tavily import TavilyTools
+from deep_agents.toolkit.tools.vector_db import VectorDbTools
 
 # Grupos disponíveis. Um grupo novo (ex.: table.py) entra aqui.
-DEFAULT_GROUPS: dict[str, type[ToolGroup]] = {"tavily": TavilyTools}
+DEFAULT_GROUPS: dict[str, type[ToolGroup]] = {"tavily": TavilyTools, "vector_db": VectorDbTools}
 
 # Config padrão: {grupo: {"enabled": bool, "tools": [nomes] | None (= todas do grupo)}}
 DEFAULT_CONFIG: dict[str, dict] = {"tavily": {"enabled": True, "tools": None}}

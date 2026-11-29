@@ -10,6 +10,7 @@ from deep_agents.streaming.events import EventKind, Phase
 # Resumo personalizado por tool: recebe os argumentos da chamada e devolve o texto mostrado ao lado do nome.
 TOOL_SUMMARIES: dict[str, Callable[[dict], str]] = {
     "internet_search": lambda args: f"«{args['query']}»" if args.get("query") else "",
+    "similarity_search": lambda args: f"«{args['query']}»" if args.get("query") else "",
 }
 
 _GENERIC_KEYS = ("query", "path", "file_path", "url", "pattern")

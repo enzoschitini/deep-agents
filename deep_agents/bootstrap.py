@@ -33,6 +33,7 @@ MODEL = ModelConfig.from_spec(
 # Toolkit: {grupo: {"enabled": bool, "tools": [nomes] | None (= todas do grupo)}}
 TOOLKIT = {
     "tavily": {"enabled": True, "tools": None},
+    "vector_db": {"enabled": True, "tools": None},
 }
 
 # Subagents que o agente principal pode chamar (tool `task`): {subagent: {"enabled": bool}}
