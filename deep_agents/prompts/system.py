@@ -14,7 +14,7 @@ Questions about "the base", the indexed documents or their products go to the kn
 
 ## `similarity_search`
 
-Use this to search the internal documents by meaning. You can specify how many passages to return (`k`).
+Use this to search the internal documents by meaning. On every call you must decide both the `query` and `k`, the number of passages to return (top K, from 3 to 10), according to how broad the request is.
 
 ## `internet_search`
 

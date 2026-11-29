@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 
 import pytest
+from langchain_core.tools import tool as as_langchain_tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from deep_agents.memory.storage.vector_store import pinecone_retriever
@@ -53,15 +54,18 @@ def test_building_the_toolkit_does_not_connect_to_pinecone(monkeypatch):
     ToolkitBuilder(CONFIG).build()
 
 
-def test_schema_sent_to_the_model_requires_only_the_query():
-    tool = ToolkitBuilder(CONFIG).build()[0]
+def test_schema_sent_to_the_model_makes_it_choose_k_between_3_and_10():
+    # mesma conversão que o agente faz antes de entregar as tools ao modelo
+    tool = as_langchain_tool(ToolkitBuilder(CONFIG).build()[0])
 
     function = convert_to_openai_tool(tool)["function"]
 
     assert function["name"] == "similarity_search"
     assert set(function["parameters"]["properties"]) == {"query", "k"}
-    assert function["parameters"]["required"] == ["query"]
-    assert function["description"]
+    assert function["parameters"]["required"] == ["query", "k"]
+    k = function["parameters"]["properties"]["k"]
+    assert (k["type"], k["minimum"], k["maximum"]) == ("integer", 3, 10)
+    assert "de 3 a 10" in function["description"]
 
 
 def test_returns_source_score_and_clean_text_to_the_model():
@@ -78,7 +82,7 @@ def test_returns_source_score_and_clean_text_to_the_model():
 def test_publishes_the_documents_on_the_side_channel():
     tools, channel = build(FakeIndex([MATCH]))
 
-    tools.similarity_search("perfume")
+    tools.similarity_search("perfume", k=5)
 
     [publication] = channel.query(toolkit="vector_db", tool="similarity_search", kind="documents")
     assert publication.payload == [
@@ -86,12 +90,12 @@ def test_publishes_the_documents_on_the_side_channel():
     ]
 
 
-@pytest.mark.parametrize("asked, sent", [(0, 1), (-3, 1), (500, 20)])
-def test_k_is_kept_between_1_and_20(asked, sent):
+@pytest.mark.parametrize("asked, sent", [(-3, 3), (1, 3), (3, 3), (7, 7), (10, 10), (500, 10)])
+def test_k_out_of_range_is_adjusted_instead_of_failing_the_call(asked, sent):
     index = FakeIndex()
     tools, _ = build(index)
 
-    tools.similarity_search("perfume", k=asked)
+    as_langchain_tool(tools.similarity_search).invoke({"query": "perfume", "k": asked})
 
     assert index.calls[0]["top_k"] == sent
 
@@ -99,13 +103,13 @@ def test_k_is_kept_between_1_and_20(asked, sent):
 def test_says_when_nothing_is_found():
     tools, _ = build(FakeIndex())
 
-    assert tools.similarity_search("perfume") == "Nenhum documento encontrado."
+    assert tools.similarity_search("perfume", k=5) == "Nenhum documento encontrado."
 
 
 def test_search_failure_is_returned_to_the_model():
     tools, _ = build(FakeIndex(error=ConnectionError("sem rede")))
 
-    answer = tools.similarity_search("perfume")
+    answer = tools.similarity_search("perfume", k=5)
 
     assert answer.startswith("Erro na busca: RuntimeError:")
     assert "sem rede" in answer
@@ -121,8 +125,8 @@ def test_connection_failure_is_returned_and_retried_on_the_next_call(monkeypatch
     monkeypatch.setattr(pinecone_retriever, "PineconeRetriever", failing_retriever)
     tools = VectorDbTools(SideChannel())
 
-    first = tools.similarity_search("perfume")
-    tools.similarity_search("perfume")
+    first = tools.similarity_search("perfume", k=5)
+    tools.similarity_search("perfume", k=5)
 
     assert first == "Erro na busca: RuntimeError: chave ausente"
     assert len(attempts) == 2

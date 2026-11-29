@@ -4,12 +4,18 @@ Busca semântica nos documentos do banco vetorial (Pinecone), usando o `Pinecone
 Canal direto: arquivo, score e texto de cada trecho, para o modelo.
 Canal lateral: kind="documents" com `{id, file_id, file_name, score}` de cada trecho.
 """
-from typing import Any, Callable
+from typing import Annotated, Any, Callable
+
+from pydantic import WithJsonSchema
 
 from deep_agents.toolkit.side_channel import SideChannel
 from deep_agents.toolkit.tools.base import ToolGroup
 
-MAX_RESULTS = 20  # teto de trechos por busca: cada um entra no contexto do modelo
+# faixa do top K: o modelo escolhe a cada busca (o teto limita o que entra no contexto dele)
+MIN_RESULTS = 3
+MAX_RESULTS = 10
+# o modelo vê a faixa no schema, mas um valor fora dela não rejeita a chamada: a tool ajusta
+TopK = Annotated[int, WithJsonSchema({"type": "integer", "minimum": MIN_RESULTS, "maximum": MAX_RESULTS})]
 
 
 class VectorDbTools(ToolGroup):
@@ -31,17 +37,20 @@ class VectorDbTools(ToolGroup):
     def tools(self) -> dict[str, Callable]:
         return {"similarity_search": self.similarity_search}
 
-    def similarity_search(self, query: str, k: int = 5) -> str:
+    def similarity_search(self, query: str, k: TopK) -> str:
         """Busca por significado nos documentos internos (catálogos e arquivos indexados no banco vetorial).
 
         Use para perguntas sobre o conteúdo desses documentos, como produtos, preços e descrições.
 
         Args:
             query: o que procurar, em linguagem natural.
-            k: quantidade de trechos a trazer (de 1 a 20).
+            k: top K, a quantidade de trechos a trazer, de 3 a 10. Decida a cada busca conforme o pedido:
+                3 ou 4 para algo pontual (um produto, um preço); 5 ou 6 para uma pergunta comum; 7 a 10 para
+                comparar, listar vários itens ou ter um panorama.
         """
+        k = max(MIN_RESULTS, min(k, MAX_RESULTS))
         try:
-            documents = self._get_retriever().similarity_search(query, k=max(1, min(k, MAX_RESULTS)))
+            documents = self._get_retriever().similarity_search(query, k=k)
         except Exception as e:  # falha do banco não derruba o turno: o modelo recebe o erro e decide
             return f"Erro na busca: {type(e).__name__}: {e}"
 
