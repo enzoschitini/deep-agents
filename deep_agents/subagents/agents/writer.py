@@ -42,10 +42,11 @@ class WriterSubagent(SubagentDef):
     name = "redator"
     description = (
         "Cria um post completo sobre um tema a partir de notícias e informações atuais da web: pesquisa, escolhe o "
-        "ângulo e entrega o texto pronto com as fontes, em contexto isolado. Use SEMPRE que o usuário pedir para "
-        "criar/escrever um post (ou texto de rede social, newsletter, artigo curto) baseado no que há na internet. "
+        "ângulo e entrega o texto pronto com as fontes, em contexto isolado. Use somente quando o usuário pedir um "
+        "post (ou texto de rede social, newsletter, artigo curto) baseado no que há na internet. "
         "Na `description` da tarefa escreva o tema, a plataforma, o tom, o público e o tamanho pedidos (o subagent "
-        "não vê a conversa). Não use para relatórios de pesquisa nem para perguntas factuais."
+        "não vê a conversa). Não use para posts sobre produtos ou conteúdo da base de conhecimento (ele não a "
+        "consulta), nem para relatórios de pesquisa ou perguntas factuais."
     )
     system_prompt = WRITER_PROMPT
     toolkit = {"tavily": {"enabled": True, "tools": None}}   # todas as tools de busca na web (Tavily)
