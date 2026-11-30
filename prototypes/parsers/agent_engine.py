@@ -1,4 +1,11 @@
-"""Motor de extração com um agente LangChain de saída estruturada."""
+"""Motor de extração com um agente LangChain de saída estruturada.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/agent_engine.py
+
+Confere: correção na 2ª tentativa, limite de 3, resposta cortada, recusa e falha de rede.
+Esperado na última linha: "agent_engine: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 import logging
 

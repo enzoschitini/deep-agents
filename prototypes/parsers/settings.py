@@ -1,4 +1,11 @@
-"""Ajustes de uma execução do parser."""
+"""Ajustes de uma execução do parser.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/settings.py
+
+Confere: escolha do modelo, precedência do nível de log e valores inválidos.
+Esperado na última linha: "settings: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 import os
 from dataclasses import dataclass, field

@@ -1,4 +1,11 @@
-"""Regras do texto de entrada."""
+"""Regras do texto de entrada.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/input_validator.py
+
+Confere: texto válido passa; vazio, em branco e grande demais são rejeitados.
+Esperado na última linha: "input_validator: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 from prototypes.parsers.errors import ConfigurationError, InvalidInputError, guarded
 

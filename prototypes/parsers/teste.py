@@ -1,10 +1,13 @@
 """Teste do fluxo completo do parser, do terminal ao JSON.
 
-python prototypes/parsers/teste.py                 chama o modelo real com um texto de exemplo
-python prototypes/parsers/teste.py "seu texto"     chama o modelo real com o seu texto
-python prototypes/parsers/teste.py --offline       testa sucesso e falhas sem chamar API
+Como testar, na raiz do repositório:
+    uv run python prototypes/parsers/teste.py --offline        sem API: sucesso e falhas
+    uv run python prototypes/parsers/teste.py                  modelo real, texto de exemplo
+    uv run python prototypes/parsers/teste.py "seu texto"      modelo real, o seu texto
 
+Os comandos com modelo real usam a chave do .env e têm custo.
 --log-level DEBUG|INFO|WARNING|ERROR muda o que aparece nos logs.
+Esperado com --offline: "10 de 10 cenários passaram". As linhas ERROR são esperadas.
 """
 
 import os

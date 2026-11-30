@@ -1,4 +1,11 @@
-"""Dublês para exercitar o parser sem rede nem chave de API."""
+"""Dublês para exercitar o parser sem rede nem chave de API.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/fakes.py
+
+Confere: o motor e o modelo falsos respondem conforme o configurado.
+Esperado na última linha: "fakes: ok".
+"""
 
 import itertools
 

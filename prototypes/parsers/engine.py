@@ -1,4 +1,11 @@
-"""Contrato de quem executa a extração."""
+"""Contrato de quem executa a extração.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/engine.py
+
+Confere: o motor falso cumpre o contrato e um objeto qualquer não.
+Esperado na última linha: "engine: ok".
+"""
 
 from typing import Protocol, runtime_checkable
 

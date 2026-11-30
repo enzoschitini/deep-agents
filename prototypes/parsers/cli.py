@@ -1,4 +1,11 @@
-"""Interface de linha de comando do parser."""
+"""Interface de linha de comando do parser.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/cli.py
+
+Confere: sucesso, texto em branco e modelo mal informado devolvem 0, 2 e 3.
+Esperado na última linha: "cli: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 import argparse
 import json

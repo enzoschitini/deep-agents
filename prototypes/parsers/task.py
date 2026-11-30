@@ -1,4 +1,11 @@
-"""Descrição de uma extração: schema e prompts."""
+"""Descrição de uma extração: schema e prompts.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/task.py
+
+Confere: o texto entra no lugar de {text}; template sem {text} é rejeitado.
+Esperado na última linha: "task: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 from dataclasses import dataclass
 

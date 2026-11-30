@@ -1,3 +1,12 @@
+"""Formato do JSON da análise de comentários.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/tasks/comment_analysis/schema.py
+
+Confere: o schema aceita um ponto válido e gera o JSON Schema.
+Esperado na última linha: "comment_analysis.schema: ok".
+"""
+
 from typing import Literal
 from pydantic import BaseModel, Field
 

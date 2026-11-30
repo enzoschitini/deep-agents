@@ -1,4 +1,13 @@
-"""Ponto de entrada: python -m prototypes.parsers "texto"."""
+"""Ponto de entrada: analisa um texto e escreve o JSON.
+
+Como usar, na raiz do repositório (chama o modelo real, usa a chave do .env e tem custo):
+    uv run python -m prototypes.parsers "seu texto"
+    uv run python -m prototypes.parsers "seu texto" --log-level INFO
+    uv run python -m prototypes.parsers "seu texto" --model openai:gpt-6.1-sol --max-tokens 4096
+
+Sem texto, analisa um exemplo. Para ver as opções, sem custo:
+    uv run python -m prototypes.parsers --help
+"""
 
 import sys
 from pathlib import Path

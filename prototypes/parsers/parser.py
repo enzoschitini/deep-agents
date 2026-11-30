@@ -1,4 +1,11 @@
-"""Fluxo de um parsing: validar, montar a mensagem, extrair e conferir."""
+"""Fluxo de um parsing: validar, montar a mensagem, extrair e conferir.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/parser.py
+
+Confere: saída válida vira objeto; saída fora do schema é rejeitada.
+Esperado na última linha: "parser: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 import logging
 import time

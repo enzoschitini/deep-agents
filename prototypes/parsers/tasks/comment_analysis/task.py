@@ -1,4 +1,11 @@
-"""Tarefa de análise de comentários: prompts ligados ao schema AnaliseComentario."""
+"""Tarefa de análise de comentários: prompts ligados ao schema AnaliseComentario.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/tasks/comment_analysis/task.py
+
+Confere: a mensagem enviada e o schema ligado à tarefa.
+Esperado na última linha: "comment_analysis.task: ok".
+"""
 
 from prototypes.parsers.task import ParsingTask
 from prototypes.parsers.tasks.comment_analysis.schema import AnaliseComentario

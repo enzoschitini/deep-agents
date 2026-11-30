@@ -1,4 +1,11 @@
-"""Ponto de montagem: o único lugar que escolhe as classes concretas."""
+"""Ponto de montagem: o único lugar que escolhe as classes concretas.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/factory.py
+
+Confere: monta o parser com o motor falso e com o motor padrão.
+Esperado na última linha: "factory: ok".
+"""
 
 import logging
 

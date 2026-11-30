@@ -1,4 +1,11 @@
-"""Configuração dos logs do parser."""
+"""Configuração dos logs do parser.
+
+Como testar, na raiz do repositório (sem API):
+    uv run python prototypes/parsers/logging_setup.py
+
+Confere: reconfigurar não duplica linhas; nível desconhecido é rejeitado.
+Esperado na última linha: "logging_setup: ok". As mensagens de erro antes dela são provocadas pelo teste.
+"""
 
 import logging
 import sys
