@@ -1,11 +1,12 @@
 import { ApiClient } from "./core/api.js";
+import { ProfilePhoto } from "./core/avatar.js";
 import { logger } from "./core/log.js";
 import { Prefs } from "./core/prefs.js";
 import { Store, sessionName } from "./core/store.js";
 import { THEMES, Theme } from "./core/theme.js";
 import { TurnController } from "./turn_controller.js";
 import { Dialog } from "./ui/dialog.js";
-import { byId } from "./ui/dom.js";
+import { byId, el } from "./ui/dom.js";
 import { Markdown } from "./ui/markdown.js";
 import { Menu } from "./ui/menu.js";
 import { Toast } from "./ui/toast.js";
@@ -25,6 +26,8 @@ class App {
     this.store = new Store();
     this.prefs = new Prefs();
     this.theme = new Theme(this.prefs);
+    this.photo = new ProfilePhoto(this.prefs);
+    this.photoInput = byId("photoInput");
     this.toast = new Toast();
     this.dialog = new Dialog();
     this.menu = new Menu(byId("menu"));
@@ -69,6 +72,7 @@ class App {
       if (session) this.menu.open(this.titleButton, sessionItems(session, this.sessionActions));
     });
     byId("accountBtn").addEventListener("click", () => this.openAccount());
+    this.photoInput.addEventListener("change", () => this.changePhoto());
     document.addEventListener("keydown", (event) => this.onShortcut(event));
   }
 
@@ -88,7 +92,7 @@ class App {
   }
 
   async start() {
-    this.showName();
+    this.showProfile();
     this.conversation.showHome(this.prefs.get("name", ""));
     this.composer.setView("home");
     try {
@@ -195,10 +199,14 @@ class App {
   openAccount() {
     const items = [
       { label: "Il tuo nome…", icon: "pencil", onSelect: () => this.askName() },
+      { label: this.photo.get() ? "Cambia foto…" : "Foto del profilo…", icon: "image", onSelect: () => this.photoInput.click() },
+    ];
+    if (this.photo.get()) items.push({ label: "Rimuovi foto", icon: "x", onSelect: () => this.removePhoto() });
+    items.push(
       { separator: true },
       { title: "Tema" },
       ...THEMES.map(([mode, label]) => ({ label, checked: this.theme.mode === mode, onSelect: () => this.theme.set(mode) })),
-    ];
+    );
     if (this.store.state.sessions.length) {
       items.push({ separator: true }, { label: "Elimina tutte le chat", icon: "trash", danger: true, onSelect: () => this.removeAll() });
     }
@@ -211,14 +219,33 @@ class App {
     });
     if (name === null) return;
     this.prefs.set("name", name);
-    this.showName();
+    this.showProfile();
     if (byId("main").dataset.view === "home") byId("greetingText").textContent = greeting(name);
   }
 
-  showName() {
+  async changePhoto() {
+    const [file] = this.photoInput.files;
+    this.photoInput.value = "";
+    if (!file) return;
+    try {
+      await this.photo.set(file);
+      this.showProfile();
+    } catch (error) {
+      log.error("foto non impostata", error);
+      this.toast.show(error.message);
+    }
+  }
+
+  removePhoto() {
+    this.photo.remove();
+    this.showProfile();
+  }
+
+  showProfile() {
     const name = this.prefs.get("name", "");
+    const photo = this.photo.get();
     byId("accountName").textContent = name || "Impostazioni";
-    byId("accountBadge").textContent = (name || BRAND).slice(0, 1).toUpperCase();
+    byId("accountBadge").replaceChildren(photo ? el("img", { src: photo, alt: "" }) : (name || BRAND).slice(0, 1).toUpperCase());
   }
 }
 
