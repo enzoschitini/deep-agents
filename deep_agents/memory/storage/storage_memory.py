@@ -8,9 +8,13 @@ o repositório pronto ao `StorageMemory`.
 from __future__ import annotations
 
 import json
+import logging
 from abc import ABC, abstractmethod
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 ROLES = ("human", "ai")  # quem escreveu a mensagem (mesmos nomes do LangChain)
 
@@ -33,6 +37,7 @@ class SessionInfo:
     updated_at: str     # data da última mensagem
     preview: str        # primeira mensagem do usuário
     title: str = ""      # nome dado pelo usuário (vazio = usa o `preview`)
+    starred: bool = False   # fixada pelo usuário
 
 
 class MemoryRepository(ABC):
@@ -59,6 +64,10 @@ class MemoryRepository(ABC):
         """Apaga todas as mensagens da sessão. Devolve quantas foram apagadas."""
 
     @abstractmethod
+    def delete_messages(self, record_ids: Collection[str]) -> int:
+        """Apaga as mensagens com esses IDs. Devolve quantas foram apagadas."""
+
+    @abstractmethod
     def delete_all(self) -> int:
         """Apaga todas as mensagens de todas as sessões. Devolve quantas foram apagadas."""
 
@@ -68,10 +77,14 @@ class StorageMemory:
     fake; futuramente PostgreSQL e até Pinecone para memória vetorial). Acrescenta as regras comuns a
     todos os backends: validação do `role`, o resumo das sessões e os nomes dados às sessões.
 
-    Os nomes ficam num JSON ao lado do banco (`titles_path`); sem caminho, só em RAM."""
+    Os nomes e as sessões fixadas ficam em JSONs ao lado do banco (`titles_path`, `stars_path`); sem caminho,
+    só em RAM."""
 
-    def __init__(self, repository: MemoryRepository, titles_path: str | Path | None = None) -> None:
+    def __init__(self, repository: MemoryRepository, titles_path: str | Path | None = None,
+                 stars_path: str | Path | None = None) -> None:
         self._db_instance = repository
+        self._stars_path = Path(stars_path) if stars_path else None
+        self._stars: set[str] = self._load_stars()
         self._titles_path = Path(titles_path) if titles_path else None
         self._titles: dict[str, str] = self._load_titles()
 
@@ -101,16 +114,65 @@ class StorageMemory:
             self._titles.pop(session_id, None)
         self._save_titles()
 
+    def _load_stars(self) -> set[str]:
+        """IDs fixados gravados em disco; arquivo ausente ou ilegível vale como nenhum."""
+        if self._stars_path is None or not self._stars_path.exists():
+            return set()
+        try:
+            data = json.loads(self._stars_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            logger.exception("falha ao ler as sessões fixadas em %s", self._stars_path)
+            return set()
+        return {str(item) for item in data} if isinstance(data, list) else set()
+
+    def _save_stars(self) -> None:
+        """Grava os IDs fixados; sem nenhum, remove o arquivo."""
+        if self._stars_path is None:
+            return
+        try:
+            if not self._stars:
+                self._stars_path.unlink(missing_ok=True)
+                return
+            self._stars_path.write_text(json.dumps(sorted(self._stars), indent=2), encoding="utf-8")
+        except OSError:
+            logger.exception("falha ao gravar as sessões fixadas em %s", self._stars_path)
+            raise
+
+    def star_session(self, session_id: str, starred: bool) -> None:
+        """Fixa (`starred=True`) ou solta a sessão `session_id`."""
+        before = set(self._stars)
+        try:
+            if starred:
+                self._stars.add(session_id)
+            else:
+                self._stars.discard(session_id)
+            self._save_stars()
+        except OSError:
+            self._stars = before
+            raise
+
+    def delete_messages(self, record_ids: Collection[str]) -> int:
+        """Apaga as mensagens com os IDs `record_ids` e devolve quantas saíram."""
+        try:
+            return self._db_instance.delete_messages(record_ids)
+        except Exception:
+            logger.exception("falha ao apagar mensagens %s", list(record_ids))
+            raise
+
     def delete_session(self, session_id: str) -> int:
         removed = self._db_instance.delete_session(session_id)
         if self._titles.pop(session_id, None) is not None:
             self._save_titles()
+        if session_id in self._stars:
+            self.star_session(session_id, False)
         return removed
 
     def delete_all(self) -> int:
         removed = self._db_instance.delete_all()
         self._titles.clear()
         self._save_titles()
+        self._stars.clear()
+        self._save_stars()
         return removed
 
     def get_message(self, record_id: str) -> MemoryRecord | None:
@@ -133,6 +195,7 @@ class StorageMemory:
                 updated_at=records[-1].created_at,
                 preview=next((r.content for r in records if r.role == "human"), records[0].content),
                 title=self._titles.get(session_id, ""),
+                starred=session_id in self._stars,
             )
             for session_id, records in grouped.items()
         ]

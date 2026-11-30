@@ -11,6 +11,7 @@ Não existem mais os eventos `step` e `answer`. O fim do fluxo é o `None` na fi
 
 from __future__ import annotations
 
+import logging
 import queue
 import threading
 from typing import Any, Iterator
@@ -21,6 +22,11 @@ from deep_agents.cli.renderer import format_metrics
 from deep_agents.streaming.events import EventKind, Phase, Visibility
 from deep_agents.streaming.streamer import AgentStreamer
 from deep_agents.utils.json_manager import manage_result_json
+
+
+logger = logging.getLogger(__name__)
+
+STOP_WAIT_SECONDS = 10
 
 
 def _clip(text: Any, n: int = 110) -> str:
@@ -39,6 +45,8 @@ class ChatService:
         self.backend = backend
         self.messages: list[dict[str, str]] = backend.memory.history()   # vazio numa sessão nova
         self._busy = threading.Lock()
+        self._stop = threading.Event()
+        self._handle: Any = None
 
     # ------------------------------------------------------------------ estado
     @property
@@ -52,7 +60,8 @@ class ChatService:
             "session": self.memory.session_id,
             "messages": list(self.messages),
             "sessions": [
-                {"id": s.id, "count": s.count, "updated_at": s.updated_at, "preview": _clip(s.preview, 60), "title": s.title}
+                {"id": s.id, "count": s.count, "updated_at": s.updated_at, "preview": _clip(s.preview, 60), "title": s.title,
+                 "starred": s.starred}
                 for s in self.memory.sessions()
             ],
         }
@@ -100,6 +109,39 @@ class ChatService:
         self.memory.rename_session(session_id, title)
         return True
 
+    def star_session(self, session_id: str, starred: bool) -> bool:
+        """Fixa ou solta uma sessão salva. False se ela não existir ou a gravação falhar."""
+        try:
+            if not any(s.id == session_id for s in self.memory.sessions()):
+                return False
+            self.memory.star_session(session_id, starred)
+            return True
+        except OSError:
+            logger.exception("falha ao fixar a sessão %s", session_id)
+            return False
+
+    def can_replace(self) -> bool:
+        """Há uma pergunta e uma resposta no fim da conversa que possam ser refeitas."""
+        try:
+            return [m.get("role") for m in self.messages[-2:]] == ["user", "assistant"]
+        except Exception:
+            logger.exception("falha ao verificar o último turno")
+            return False
+
+    def stop(self) -> bool:
+        """Pede o fim do turno em andamento. False se não houver turno."""
+        try:
+            if not self._busy.locked():
+                return False
+            self._stop.set()
+            handle = self._handle
+            if handle is not None:
+                handle.cancel()
+            return True
+        except Exception:
+            logger.exception("falha ao interromper o turno")
+            return False
+
     def delete_session(self, session_id: str) -> bool:
         """Apaga uma sessão salva (a mesma da CLI). Se era a que está aberta, a conversa volta ao início."""
         if not self._busy.acquire(blocking=False):
@@ -137,56 +179,109 @@ class ChatService:
             self._busy.release()
 
     # ------------------------------------------------------------------- turno
-    def send(self, text: str, *, debug: bool = False) -> Iterator[dict[str, Any]] | None:
+    def send(self, text: str, *, debug: bool = False, replace_last: bool = False) -> Iterator[dict[str, Any]] | None:
         """Inicia um turno. Devolve o iterador de eventos, ou None se já há um turno em andamento.
-        `debug` inclui também os eventos DEBUG (por padrão vão só os PRIMARY e SECONDARY)."""
+        `debug` inclui também os eventos DEBUG (por padrão vão só os PRIMARY e SECONDARY).
+        `replace_last` refaz a última troca; sem uma troca para refazer devolve None."""
         if not self._busy.acquire(blocking=False):
             return None
+        if replace_last and not self.can_replace():
+            self._busy.release()
+            return None
+        self._stop.clear()
         events: queue.Queue[dict[str, Any] | None] = queue.Queue()
-        threading.Thread(target=self._run, args=(text, events, debug), daemon=True).start()
+        threading.Thread(target=self._run, args=(text, events, debug, replace_last), daemon=True).start()
 
         def drain() -> Iterator[dict[str, Any]]:
             while (event := events.get()) is not None:
                 yield event
         return drain()
 
-    def _run(self, text: str, events: queue.Queue, debug: bool = False) -> None:
+    def _run(self, text: str, events: queue.Queue, debug: bool = False, replace_last: bool = False) -> None:
         backend = self.backend
         limit = Visibility.DEBUG if debug else Visibility.SECONDARY
-        self.messages.append({"role": "user", "content": text})
+        previous = list(self.messages)
+        history = previous[:-2] if replace_last else previous
+        self.messages = [*history, {"role": "user", "content": text}]
         try:
             streamer = AgentStreamer(backend.agent, backend.gateway, options=STREAMING, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
             handle = streamer.start(list(self.messages))   # cópia: o LangGraph converte a lista no lugar
+            self._handle = handle
+            if self._stop.is_set():
+                handle.cancel()
             run_end: dict[str, Any] | None = None
+            partial: dict[str, str] = {}
             for ev in handle:
                 if ev.kind == EventKind.RUN:
                     if ev.phase == Phase.END:
                         run_end = ev.to_dict()   # segurado: só sai depois de gravar a sessão e com as métricas
                     continue   # START não interessa à página; ERROR/CANCELLED viram o erro de `res.error`
+                self._collect_partial(partial, ev)
                 if ev.visibility <= limit:
                     events.put(ev.to_dict())
             res = handle.result
             if res.error is not None:
                 raise res.error
+            if res.cancelled:
+                self._finish_cancelled(text, handle, partial, previous, replace_last, events)
+                return
             manage_result_json(res.state)
             answer = res.answer
             if not (answer or "").strip():
                 raise RuntimeError("l'agente non ha restituito nessuna risposta")
             self.messages.append({"role": "assistant", "content": answer})
-            try:
-                self.memory.record_turn(text, answer)
-            except Exception as e:   # falha ao gravar não derruba a resposta
-                events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"salvataggio non riuscito: {e}"}))
+            self._record(text, answer, replace_last, events)
             end = run_end or _own_event(EventKind.RUN, Phase.END)
             end["kind"], end["phase"] = str(EventKind.RUN), str(Phase.END)
             end["data"] = {**(end.get("data") or {}), "answer": answer, "sources": res.sources,
                            "metrics": format_metrics(res.report, res.stats)}
             events.put(end)
         except Exception as e:
-            if self.messages and self.messages[-1].get("role") == "user":
-                self.messages.pop()   # mantém o histórico consistente
+            logger.exception("falha no turno")
+            self.messages = previous   # mantém o histórico consistente
             events.put(_own_event(EventKind.RUN, Phase.ERROR, error=f"{type(e).__name__}: {str(e).strip() or '(nessun messaggio)'}"))
         finally:
+            self._handle = None
             self._busy.release()
             events.put(None)
+
+    def _finish_cancelled(self, text: str, handle: Any, partial: dict[str, str], previous: list[dict[str, str]],
+                          replace_last: bool, events: queue.Queue) -> None:
+        """Encerra um turno parado: grava o texto que já tinha chegado ou, sem texto, volta ao que havia antes."""
+        try:
+            handle.join(STOP_WAIT_SECONDS)
+            res = handle.result
+            answer = res.answer if (res.answer or "").strip() else "".join(partial.values())
+            data: dict[str, Any] = {"cancelled": True, "answer": answer, "sources": res.sources}
+            if answer.strip():
+                self.messages.append({"role": "assistant", "content": answer})
+                self._record(text, answer, replace_last, events)
+            else:
+                self.messages = previous
+                data.update(discarded=True, answer="")
+            events.put(_own_event(EventKind.RUN, Phase.END, data=data))
+        except Exception:
+            logger.exception("falha ao encerrar o turno interrompido")
+            raise
+
+    def _collect_partial(self, partial: dict[str, str], ev: Any) -> None:
+        """Acumula em `partial` o texto da resposta do principal; texto intermediário (antes de uma tool) sai."""
+        try:
+            if ev.kind != EventKind.RESPONSE or ev.agent != "main":
+                return
+            if ev.phase == Phase.DELTA:
+                partial[ev.id] = partial.get(ev.id, "") + str(ev.data.get("text") or "")
+            elif ev.phase == Phase.END and ev.data.get("final") is False:
+                partial.pop(ev.id, None)
+        except Exception:
+            logger.exception("falha ao acumular o texto parcial")
+
+    def _record(self, text: str, answer: str, replace_last: bool, events: queue.Queue) -> None:
+        """Grava a troca na sessão; falha vira aviso e não derruba a resposta."""
+        try:
+            save = self.memory.replace_last_turn if replace_last else self.memory.record_turn
+            save(text, answer)
+        except Exception as e:
+            logger.exception("falha ao gravar a sessão")
+            events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"salvataggio non riuscito: {e}"}))

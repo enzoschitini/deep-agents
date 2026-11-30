@@ -14,6 +14,8 @@ python -m deep_agents.cli
 python -m deep_agents.server --port 5000
 ```
 
+A chat interface laid out like claude.ai: pinned and recent conversations, search (`Ctrl+K`), new chat (`Ctrl+Shift+O`), light and dark themes, live subagent steps, stop, retry and edit of the last message. The interface texts are in Italian.
+
 ### Tracing Dashboard
 
 ```bash
