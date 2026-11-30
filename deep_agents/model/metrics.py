@@ -23,6 +23,7 @@ class CallMetrics:
     total_tokens: int = 0
     cache_read_tokens: int = 0
     cache_creation_tokens: int = 0
+    cache_creation_1h_tokens: int = 0
     reasoning_tokens: int = 0
     audio_in_tokens: int = 0
     audio_out_tokens: int = 0
@@ -42,7 +43,7 @@ class CallMetrics:
     # Erro
     error: str | None = None
     error_type: str | None = None
-    # Custo (preencha prices em LLMGateway para calcular)
+    # Custo em USD (tabela de preços em pricing.py)
     cost_usd: float | None = None
     # Interno
     _t0: float = field(default=0.0, repr=False)

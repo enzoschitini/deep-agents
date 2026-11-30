@@ -11,7 +11,7 @@ from deep_agents.tracing.serialize import clip_str, iso, message_text, to_json_s
 from deep_agents.tracing.store import SCHEMA_VERSION
 
 _METRIC_KEYS = ("input_tokens", "output_tokens", "total_tokens", "cache_read_tokens", "cache_creation_tokens",
-                "reasoning_tokens", "audio_in_tokens", "audio_out_tokens", "usage_source")
+                "cache_creation_1h_tokens", "reasoning_tokens", "audio_in_tokens", "audio_out_tokens", "usage_source")
 
 
 @dataclass
