@@ -1,9 +1,12 @@
-/** Applica il tema salvato prima del primo disegno, per evitare il lampo del tema sbagliato. */
+/** Applica l'aspetto salvato prima del primo disegno, per evitare il lampo del tema o del carattere sbagliato. */
 (() => {
-  try {
-    const mode = JSON.parse(localStorage.getItem("deep-agents:theme"));
-    if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
-  } catch (error) {
-    console.error("[deep-agents:theme] preferenza non leggibile", error);
+  const allowed = { theme: ["light", "dark"], font: ["sans", "system"], size: ["small", "large"] };
+  for (const [name, values] of Object.entries(allowed)) {
+    try {
+      const value = JSON.parse(localStorage.getItem(`deep-agents:${name}`));
+      if (values.includes(value)) document.documentElement.dataset[name] = value;
+    } catch (error) {
+      console.error(`[deep-agents:theme] preferenza ${name} non leggibile`, error);
+    }
   }
 })();

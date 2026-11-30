@@ -14,7 +14,8 @@ export function greeting(name, date = new Date()) {
 
 /** Home o cronologia. `onResend(testo)` rifà l'ultimo scambio; lo scorrimento segue solo chi è già in fondo. */
 export class ConversationView {
-  constructor({ markdown, onNotice, onResend }) {
+  constructor({ markdown, onNotice, onResend, isSendKey }) {
+    this.isSendKey = isSendKey;
     this.markdown = markdown;
     this.onNotice = onNotice;
     this.onResend = onResend;
@@ -124,7 +125,7 @@ export class ConversationView {
         el("button", { type: "button", class: "btn btn-primary", text: "Salva", onclick: save })));
     area.addEventListener("keydown", (event) => {
       if (event.key === "Escape") close();
-      else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      else if (this.isSendKey(event)) {
         event.preventDefault();
         save();
       }

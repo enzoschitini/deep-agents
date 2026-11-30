@@ -7,8 +7,8 @@ const STOP_TIMEOUT_MS = 20000;
 
 /** Un turno alla volta: apre il flusso, passa gli eventi alla risposta e riallinea lo stato con il server. */
 export class TurnController {
-  constructor({ api, store, conversation, composer, toast, onSettled }) {
-    Object.assign(this, { api, store, conversation, composer, toast, onSettled });
+  constructor({ api, store, conversation, composer, toast, instructions, onSettled }) {
+    Object.assign(this, { api, store, conversation, composer, toast, instructions, onSettled });
     this.abort = null;
   }
 
@@ -31,7 +31,7 @@ export class TurnController {
     this.abort = new AbortController();
     let failure = "";
     try {
-      const body = { message: text, debug: DEBUG, replace_last: replaceLast };
+      const body = { message: text, debug: DEBUG, replace_last: replaceLast, instructions: this.instructions() };
       for await (const event of this.api.chat(body, this.abort.signal)) turn.view.handle(event);
       if (turn.view.outcome === "failed") failure = turn.view.errorMessage;
       else if (!turn.view.outcome) failure = "il collegamento si è chiuso prima della fine";

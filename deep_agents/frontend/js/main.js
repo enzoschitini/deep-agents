@@ -1,9 +1,10 @@
 import { ApiClient } from "./core/api.js";
 import { ProfilePhoto } from "./core/avatar.js";
+import { isSendKey } from "./core/keys.js";
 import { logger } from "./core/log.js";
 import { Prefs } from "./core/prefs.js";
 import { Store, sessionName } from "./core/store.js";
-import { THEMES, Theme } from "./core/theme.js";
+import { Appearance } from "./core/theme.js";
 import { TurnController } from "./turn_controller.js";
 import { Dialog } from "./ui/dialog.js";
 import { byId, el } from "./ui/dom.js";
@@ -13,11 +14,13 @@ import { Toast } from "./ui/toast.js";
 import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { SearchDialog } from "./views/search.js";
+import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
 
 const log = logger("app");
 const BUSY_MESSAGE = "C'è una risposta in corso: attendi che finisca.";
 const BRAND = "Deep Agents";
+const SETTINGS_ROUTE = /^#impostazioni(?:\/([a-z]+))?$/;
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
 class App {
@@ -25,7 +28,7 @@ class App {
     this.api = new ApiClient();
     this.store = new Store();
     this.prefs = new Prefs();
-    this.theme = new Theme(this.prefs);
+    this.appearance = new Appearance(this.prefs);
     this.photo = new ProfilePhoto(this.prefs);
     this.photoInput = byId("photoInput");
     this.toast = new Toast();
@@ -41,6 +44,7 @@ class App {
       markdown: new Markdown(),
       onNotice: (message) => this.toast.show(message),
       onResend: (text) => this.turns.send(text, { replaceLast: true }),
+      isSendKey: (event) => isSendKey(event, this.prefs.get("enterSends", true)),
     });
     this.composer = new Composer({
       menu: this.menu, prefs: this.prefs,
@@ -50,6 +54,7 @@ class App {
     });
     this.turns = new TurnController({
       api: this.api, store: this.store, conversation: this.conversation, composer: this.composer, toast: this.toast,
+      instructions: () => this.prefs.get("instructions", "").trim(),
       onSettled: ({ redraw }) => (redraw ? this.showSession() : this.renderTitle()),
     });
     this.search = new SearchDialog({ onSelect: (id) => this.openSession(id) });
@@ -62,8 +67,29 @@ class App {
         onSearch: () => this.search.open(this.store.state.sessions),
       },
     });
+    this.settings = new SettingsView({
+      context: this.settingsContext(),
+      onSelect: (section) => this.openSettings(section, { replace: true }),
+      onClose: () => this.closeSettings(),
+    });
     this.store.subscribe((state, busy) => this.render(state, busy));
     this.bind();
+  }
+
+  settingsContext() {
+    return {
+      prefs: this.prefs, store: this.store, photo: this.photo, appearance: this.appearance,
+      actions: {
+        pickPhoto: () => this.photoInput.click(),
+        removePhoto: () => this.removePhoto(),
+        profileChanged: () => this.showProfile(),
+        setPreference: (key, value) => this.setPreference(key, value),
+        changeModel: (spec) => this.changeModel(spec),
+        removeAll: () => this.removeAll(),
+        resetPreferences: () => this.resetPreferences(),
+        loadUsage: (period) => this.api.usage(period),
+      },
+    };
   }
 
   bind() {
@@ -72,14 +98,19 @@ class App {
       if (session) this.menu.open(this.titleButton, sessionItems(session, this.sessionActions));
     });
     byId("accountBtn").addEventListener("click", () => this.openAccount());
+    byId("settingsSide").addEventListener("click", () => byId("app").classList.add("side-open"));
     this.photoInput.addEventListener("change", () => this.changePhoto());
     document.addEventListener("keydown", (event) => this.onShortcut(event));
+    window.addEventListener("hashchange", () => this.route());
   }
 
   onShortcut(event) {
-    const command = event.ctrlKey || event.metaKey;
-    if (event.key === "Escape") this.sidebar.closeDrawer();
-    if (!command || byId("dialog").open) return;
+    const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+    if (event.key === "Escape") {
+      this.sidebar.closeDrawer();
+      if (this.settings.isOpen && !event.defaultPrevented && !dialogOpen) this.closeSettings();
+    }
+    if (!(event.ctrlKey || event.metaKey) || byId("dialog").open) return;
     const key = event.key.toLowerCase();
     if (key === "k" && !event.shiftKey) {
       event.preventDefault();
@@ -88,17 +119,21 @@ class App {
     } else if (key === "o" && event.shiftKey) {
       event.preventDefault();
       this.newChat();
+    } else if (key === ",") {
+      event.preventDefault();
+      this.openSettings();
     }
   }
 
   async start() {
     this.showProfile();
-    this.conversation.showHome(this.prefs.get("name", ""));
+    this.conversation.showHome(this.greetingName());
     this.composer.setView("home");
     try {
       this.store.replace(await this.api.state());
       this.showSession();
-      this.composer.focus();
+      this.route();
+      if (!this.settings.isOpen) this.composer.focus();
     } catch (error) {
       log.error("backend non raggiungibile", error);
       byId("greetingText").textContent = "Backend non raggiungibile";
@@ -111,6 +146,7 @@ class App {
     this.sidebar.render(state);
     this.composer.setModels(state.model, state.models);
     this.composer.setBusy(busy);
+    this.settings.update(state, busy);
     this.renderTitle();
   }
 
@@ -119,15 +155,43 @@ class App {
     const name = sessionName(session);
     this.titleButton.hidden = !session || byId("main").dataset.view !== "chat";
     byId("titleText").textContent = name;
-    document.title = session ? `${name.slice(0, 60)} - ${BRAND}` : BRAND;
+    const page = this.settings.isOpen ? "Impostazioni" : name.slice(0, 60);
+    document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
   showSession() {
     const { messages } = this.store.state;
     if (messages.length) this.conversation.showMessages(messages);
-    else this.conversation.showHome(this.prefs.get("name", ""));
+    else this.conversation.showHome(this.greetingName());
     this.composer.setView(messages.length ? "chat" : "home");
     this.renderTitle();
+  }
+
+  route() {
+    const match = location.hash.match(SETTINGS_ROUTE);
+    if (match) {
+      this.menu.close();
+      this.sidebar.closeDrawer();
+      this.settings.open(match[1]);
+    } else {
+      this.settings.close();
+    }
+    this.renderTitle();
+  }
+
+  openSettings(section = "generale", { replace = false } = {}) {
+    const hash = `#impostazioni/${section}`;
+    if (replace) history.replaceState(null, "", hash);
+    else history.pushState(null, "", hash);
+    this.route();
+  }
+
+  closeSettings() {
+    if (!this.settings.isOpen) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    this.route();
+    this.conversation.toBottom();
+    this.composer.focus();
   }
 
   guard() {
@@ -149,11 +213,13 @@ class App {
   }
 
   async newChat() {
+    this.closeSettings();
     if (!this.guard()) return;
     if (await this.mutate(() => this.api.newSession(), { redraw: true })) this.composer.focus();
   }
 
   async openSession(id) {
+    this.closeSettings();
     if (id === this.store.state.session || !this.guard()) return;
     await this.mutate(() => this.api.resume(id), { redraw: true });
   }
@@ -190,37 +256,39 @@ class App {
   }
 
   async changeModel(spec) {
-    if (spec === this.store.state.model || !this.guard()) return;
+    if (spec === this.store.state.model) return;
+    if (!this.guard()) {
+      this.settings.update(this.store.state, this.store.busy);
+      return;
+    }
     this.composer.setModelPending(true);
     if (await this.mutate(() => this.api.setModel(spec))) this.toast.show(`Modello impostato: ${this.store.state.model}`);
+    else this.settings.update(this.store.state, this.store.busy);
     this.composer.setModelPending(false);
   }
 
   openAccount() {
-    const items = [
-      { label: "Il tuo nome…", icon: "pencil", onSelect: () => this.askName() },
-      { label: this.photo.get() ? "Cambia foto…" : "Foto del profilo…", icon: "image", onSelect: () => this.photoInput.click() },
-    ];
-    if (this.photo.get()) items.push({ label: "Rimuovi foto", icon: "x", onSelect: () => this.removePhoto() });
-    items.push(
-      { separator: true },
-      { title: "Tema" },
-      ...THEMES.map(([mode, label]) => ({ label, checked: this.theme.mode === mode, onSelect: () => this.theme.set(mode) })),
-    );
-    if (this.store.state.sessions.length) {
-      items.push({ separator: true }, { label: "Elimina tutte le chat", icon: "trash", danger: true, onSelect: () => this.removeAll() });
-    }
-    this.menu.open(byId("accountBtn"), items);
+    this.menu.open(byId("accountBtn"), [
+      { label: "Impostazioni", hint: "Ctrl + ,", icon: "gear", onSelect: () => this.openSettings("generale") },
+      { label: "Aspetto", icon: "palette", onSelect: () => this.openSettings("aspetto") },
+      { label: "Utilizzo", icon: "chart", onSelect: () => this.openSettings("utilizzo") },
+    ]);
   }
 
-  async askName() {
-    const name = await this.dialog.prompt({
-      title: "Il tuo nome", text: "Serve solo per il saluto e resta in questo browser.", value: this.prefs.get("name", ""),
+  setPreference(key, value) {
+    this.prefs.set(key, value);
+    this.composer.applyPreferences();
+  }
+
+  async resetPreferences() {
+    const confirmed = await this.dialog.confirm({
+      title: "Ripristinare le preferenze?",
+      text: "Nome, foto, istruzioni e aspetto di questo browser tornano ai valori iniziali. Le chat restano.",
+      okLabel: "Ripristina", danger: true,
     });
-    if (name === null) return;
-    this.prefs.set("name", name);
-    this.showProfile();
-    if (byId("main").dataset.view === "home") byId("greetingText").textContent = greeting(name);
+    if (!confirmed) return;
+    this.prefs.clear();
+    location.reload();
   }
 
   async changePhoto() {
@@ -241,11 +309,17 @@ class App {
     this.showProfile();
   }
 
+  greetingName() {
+    return this.prefs.get("nickname", "") || this.prefs.get("name", "");
+  }
+
   showProfile() {
     const name = this.prefs.get("name", "");
     const photo = this.photo.get();
-    byId("accountName").textContent = name || "Impostazioni";
+    byId("accountName").textContent = name || "Il tuo profilo";
     byId("accountBadge").replaceChildren(photo ? el("img", { src: photo, alt: "" }) : (name || BRAND).slice(0, 1).toUpperCase());
+    if (byId("main").dataset.view === "home") byId("greetingText").textContent = greeting(this.greetingName());
+    this.settings.profileChanged();
   }
 }
 

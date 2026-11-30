@@ -14,19 +14,23 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+from datetime import datetime
 from typing import Any, Iterator
 
 from deep_agents.bootstrap import STREAMING, Backend
 from deep_agents.cli.models import AVAILABLE_MODELS, resolve_choice
 from deep_agents.cli.renderer import format_metrics
+from deep_agents.prompts.user_instructions import CONFIG_KEY
 from deep_agents.streaming.events import EventKind, Phase, Visibility
 from deep_agents.streaming.streamer import AgentStreamer
+from deep_agents.server.usage import UsageReport
 from deep_agents.utils.json_manager import manage_result_json
 
 
 logger = logging.getLogger(__name__)
 
 STOP_WAIT_SECONDS = 10
+MAX_INSTRUCTIONS = 4000
 
 
 def _clip(text: Any, n: int = 110) -> str:
@@ -47,6 +51,7 @@ class ChatService:
         self._busy = threading.Lock()
         self._stop = threading.Event()
         self._handle: Any = None
+        self._usage: UsageReport | None = None
 
     # ------------------------------------------------------------------ estado
     @property
@@ -142,6 +147,33 @@ class ChatService:
             logger.exception("falha ao interromper o turno")
             return False
 
+    def usage(self, period: str) -> dict[str, Any]:
+        """Resumo de uso do período (`7d`, `30d`, `all`) a partir do rastreamento."""
+        try:
+            if self._usage is None:
+                options = getattr(self.backend.tracer, "options", None)
+                self._usage = UsageReport(getattr(options, "base_dir", None), getattr(options, "enabled", False))
+            return self._usage.build(period)
+        except Exception:
+            logger.exception("falha ao calcular o uso")
+            raise
+
+    def export(self) -> dict[str, Any]:
+        """Todas as conversas salvas, com as mensagens, para o usuário baixar."""
+        try:
+            return {
+                "exported_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "sessions": [
+                    {"id": s.id, "title": s.title or _clip(s.preview, 80), "starred": s.starred, "updated_at": s.updated_at,
+                     "messages": [{"role": "user" if m.role == "human" else "assistant", "content": m.content,
+                                   "created_at": m.created_at} for m in self.memory.storage.get_messages(s.id)]}
+                    for s in self.memory.sessions()
+                ],
+            }
+        except Exception:
+            logger.exception("falha ao exportar as conversas")
+            raise
+
     def delete_session(self, session_id: str) -> bool:
         """Apaga uma sessão salva (a mesma da CLI). Se era a que está aberta, a conversa volta ao início."""
         if not self._busy.acquire(blocking=False):
@@ -179,10 +211,12 @@ class ChatService:
             self._busy.release()
 
     # ------------------------------------------------------------------- turno
-    def send(self, text: str, *, debug: bool = False, replace_last: bool = False) -> Iterator[dict[str, Any]] | None:
+    def send(self, text: str, *, debug: bool = False, replace_last: bool = False,
+             instructions: str = "") -> Iterator[dict[str, Any]] | None:
         """Inicia um turno. Devolve o iterador de eventos, ou None se já há um turno em andamento.
         `debug` inclui também os eventos DEBUG (por padrão vão só os PRIMARY e SECONDARY).
-        `replace_last` refaz a última troca; sem uma troca para refazer devolve None."""
+        `replace_last` refaz a última troca; sem uma troca para refazer devolve None.
+        `instructions` são as preferências do usuário para este turno (não entram no histórico salvo)."""
         if not self._busy.acquire(blocking=False):
             return None
         if replace_last and not self.can_replace():
@@ -190,14 +224,16 @@ class ChatService:
             return None
         self._stop.clear()
         events: queue.Queue[dict[str, Any] | None] = queue.Queue()
-        threading.Thread(target=self._run, args=(text, events, debug, replace_last), daemon=True).start()
+        extra = instructions.strip()[:MAX_INSTRUCTIONS]
+        threading.Thread(target=self._run, args=(text, events, debug, replace_last, extra), daemon=True).start()
 
         def drain() -> Iterator[dict[str, Any]]:
             while (event := events.get()) is not None:
                 yield event
         return drain()
 
-    def _run(self, text: str, events: queue.Queue, debug: bool = False, replace_last: bool = False) -> None:
+    def _run(self, text: str, events: queue.Queue, debug: bool = False, replace_last: bool = False,
+             instructions: str = "") -> None:
         backend = self.backend
         limit = Visibility.DEBUG if debug else Visibility.SECONDARY
         previous = list(self.messages)
@@ -206,7 +242,8 @@ class ChatService:
         try:
             streamer = AgentStreamer(backend.agent, backend.gateway, options=STREAMING, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
-            handle = streamer.start(list(self.messages))   # cópia: o LangGraph converte a lista no lugar
+            options = {"config": {"configurable": {CONFIG_KEY: instructions}}} if instructions else {}
+            handle = streamer.start(list(self.messages), **options)   # cópia: o LangGraph converte a lista no lugar
             self._handle = handle
             if self._stop.is_set():
                 handle.cancel()

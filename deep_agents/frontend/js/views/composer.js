@@ -1,3 +1,4 @@
+import { isSendKey } from "../core/keys.js";
 import { logger } from "../core/log.js";
 import { byId, el } from "../ui/dom.js";
 
@@ -27,7 +28,7 @@ export class Composer {
     this.model = "";
     this.models = [];
     this.bind();
-    this.setDetails(prefs.get("details", false));
+    this.applyPreferences();
   }
 
   bind() {
@@ -38,7 +39,7 @@ export class Composer {
     });
     this.input.addEventListener("input", () => this.resize());
     this.input.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      if (!isSendKey(event, this.prefs.get("enterSends", true))) return;
       event.preventDefault();
       if (!this.busy) this.submit();
     });
@@ -78,7 +79,12 @@ export class Composer {
 
   setDetails(on) {
     this.prefs.set("details", on);
-    document.body.classList.toggle("show-details", on);
+    this.applyPreferences();
+  }
+
+  applyPreferences() {
+    document.body.classList.toggle("show-details", this.prefs.get("details", false));
+    document.body.classList.toggle("hide-suggestions", !this.prefs.get("suggestions", true));
   }
 
   setModels(model, models) {

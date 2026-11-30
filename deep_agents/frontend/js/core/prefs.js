@@ -30,6 +30,16 @@ export class Prefs {
     }
   }
 
+  clear() {
+    this.memory.clear();
+    try {
+      const keys = Object.keys(this.storage ?? {}).filter((key) => key.startsWith(this.prefix));
+      for (const key of keys) this.storage.removeItem(key);
+    } catch (error) {
+      log.error("preferenze non cancellate", error);
+    }
+  }
+
   set(key, value) {
     this.memory.set(key, value);
     try {

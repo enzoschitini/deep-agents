@@ -20,6 +20,10 @@
   --user: light-dark(#0000000d, #ffffff0d);
   --shadow: light-dark(#00000013, #00000033);
   --accent: #d97757;
+  --chart: light-dark(#2a78d6, #3987e5);
+  --answer-font: var(--serif);
+  --answer-size: 15.5px;
+  --message-size: 15px;
   --brand: #c6613f;
   --link: light-dark(#1757ac, #6aabf1);
   --err: light-dark(#b42318, #ff8a80);
@@ -35,3 +39,7 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+:root[data-font="sans"] { --answer-font: var(--sans); }
+:root[data-font="system"] { --answer-font: system-ui, "Segoe UI", sans-serif; }
+:root[data-size="small"] { --answer-size: 14px; --message-size: 13.5px; }
+:root[data-size="large"] { --answer-size: 18px; --message-size: 17px; }

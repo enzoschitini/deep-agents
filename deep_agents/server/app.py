@@ -6,6 +6,9 @@
                            atividades (tool/subagent/skill...) em start/end/error, fim em `run/end` (answer, sources, metrics)
                            ou `run/error`; avisos em `notice`. Não há mais os eventos `step` e `answer`.
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
+  GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
+  GET  /api/export         baixa todas as conversas em JSON
+  POST /api/chat com "instructions": preferências do usuário para o turno
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
@@ -23,6 +26,7 @@ import logging
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from deep_agents.server.chat_service import ChatService
 
@@ -60,12 +64,14 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     # ------------------------------------------------------------------ helpers
-    def _json(self, payload, status: int = 200) -> None:
+    def _json(self, payload, status: int = 200, filename: str | None = None) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if filename:
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.end_headers()
         self.wfile.write(body)
 
@@ -86,9 +92,32 @@ class Handler(SimpleHTTPRequestHandler):
 
     # ------------------------------------------------------------------- rotas
     def do_GET(self) -> None:
-        if self.path.split("?")[0] == "/api/state":
+        url = urlsplit(self.path)
+        if url.path == "/api/state":
             return self._json(self.service.state())
+        if url.path == "/api/usage":
+            return self._usage(parse_qs(url.query).get("period", ["7d"])[0])
+        if url.path == "/api/export":
+            return self._export()
         super().do_GET()
+
+    def _usage(self, period: str) -> None:
+        """Responde o resumo de uso; período desconhecido é 400."""
+        try:
+            self._json(self.service.usage(period))
+        except ValueError as e:
+            self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
+        except Exception:
+            logger.exception("falha ao responder o uso")
+            self._json({"error": "riepilogo non disponibile"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _export(self) -> None:
+        """Envia as conversas como arquivo para baixar."""
+        try:
+            self._json(self.service.export(), filename="deep-agents-chat.json")
+        except Exception:
+            logger.exception("falha ao exportar")
+            self._json({"error": "esportazione non riuscita"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def do_POST(self) -> None:
         if not self._same_origin():
@@ -96,7 +125,8 @@ class Handler(SimpleHTTPRequestHandler):
         route, body = self.path.split("?")[0], self._body()
         if route == "/api/chat":
             return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")),
-                              replace_last=bool(body.get("replace_last")))
+                              replace_last=bool(body.get("replace_last")),
+                              instructions=str(body.get("instructions") or ""))
         if route == "/api/chat/stop":
             return self._json({"stopped": self.service.stop()})
         if route == "/api/session/star":
@@ -122,12 +152,12 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.service.state() if ok else {"error": "sessione non trovata o risposta in corso"}, 200 if ok else HTTPStatus.CONFLICT)
         self._json({"error": "non trovato"}, HTTPStatus.NOT_FOUND)
 
-    def _chat(self, message: str, debug: bool = False, replace_last: bool = False) -> None:
+    def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "") -> None:
         if not message:
             return self._json({"error": "messaggio vuoto"}, HTTPStatus.BAD_REQUEST)
         if replace_last and not self.service.can_replace():
             return self._json({"error": "nessuna risposta da rigenerare"}, HTTPStatus.CONFLICT)
-        events = self.service.send(message, debug=debug, replace_last=replace_last)
+        events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
         if events is None:
             return self._json({"error": "c'è già una risposta in corso"}, HTTPStatus.CONFLICT)
         self.send_response(200)

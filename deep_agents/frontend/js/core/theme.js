@@ -2,26 +2,34 @@ import { logger } from "./log.js";
 
 const log = logger("theme");
 
-export const THEMES = [["auto", "Automatico"], ["light", "Chiaro"], ["dark", "Scuro"]];
+export const THEMES = [["light", "Chiaro"], ["auto", "Automatico"], ["dark", "Scuro"]];
+export const FONTS = [["serif", "Serif"], ["sans", "Sans"], ["system", "Sistema"]];
+export const SIZES = [["small", "Piccolo"], ["normal", "Normale"], ["large", "Grande"]];
 
-/** Tema della pagina. Riceve le preferenze e l'elemento radice; `set` accetta auto, light o dark. */
-export class Theme {
+const OPTIONS = {
+  theme: { initial: "auto", plain: "auto" },
+  font: { initial: "serif", plain: "serif" },
+  size: { initial: "normal", plain: "normal" },
+};
+
+/** Aspetto della pagina (tema, carattere e dimensione). Riceve le preferenze e l'elemento radice. */
+export class Appearance {
   constructor(prefs, root = document.documentElement) {
     this.prefs = prefs;
     this.root = root;
   }
 
-  get mode() {
-    return this.prefs.get("theme", "auto");
+  get(name) {
+    return this.prefs.get(name, OPTIONS[name].initial);
   }
 
-  set(mode) {
+  set(name, value) {
     try {
-      this.prefs.set("theme", mode);
-      if (mode === "auto") delete this.root.dataset.theme;
-      else this.root.dataset.theme = mode;
+      this.prefs.set(name, value);
+      if (value === OPTIONS[name].plain) delete this.root.dataset[name];
+      else this.root.dataset[name] = value;
     } catch (error) {
-      log.error("tema non applicato", error);
+      log.error(`aspetto ${name} non applicato`, error);
     }
   }
 }
