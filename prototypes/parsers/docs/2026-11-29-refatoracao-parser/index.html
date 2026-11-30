@@ -80,7 +80,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 <main>
 
 <h1>Parser de texto para JSON: arquitetura da refatoração</h1>
-<p class="meta">Tipo: refatoração · Escopo: <code>prototypes/parsers/</code> · Data: 2026-11-29 · <span class="tag">Aguardando aprovação: nenhum código foi alterado</span></p>
+<p class="meta">Tipo: refatoração · Escopo: <code>prototypes/parsers/</code> · Data: 2026-11-29 · <span class="tag">Concluído em 2026-11-29</span></p>
 
 <h2 id="resumo">1. Resumo</h2>
 <div class="box">
@@ -97,7 +97,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 </div>
 
 <h2 id="problema">2. O problema</h2>
-<h3>Como funciona hoje</h3>
+<h3>Como funcionava antes</h3>
 <figure>
 <svg viewBox="0 0 1080 130" role="img" aria-label="Fluxo atual: test.py chama Parser.parse, que cria o agente, invoca o modelo e valida o schema">
 <defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10" class="l"/></marker></defs>
@@ -113,7 +113,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 </figure>
 
 <h3>O que foi reproduzido</h3>
-<p>F1 a F6, a falta de timeout em F8 e o erro de execução em F10 foram executados contra o código atual, com modelo falso (sem chamar API), em LangChain 1.5.2. O restante vem da leitura do código.</p>
+<p>F1 a F6, a falta de timeout em F8 e o erro de execução em F10 foram executados contra o código anterior à refatoração, com modelo falso (sem chamar API), em LangChain 1.5.2. O restante vem da leitura do código.</p>
 <div class="scroll">
 <table>
 <tr><th>#</th><th>Falha</th><th>Evidência</th><th>Consequência</th></tr>
@@ -140,7 +140,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 <li>Erros tratados e logados de forma uniforme; detalhes de informação ligáveis e desligáveis.</li>
 </ul>
 <h3>Não-objetivos (hoje)</h3>
-<ul><li>Processamento em lote, assíncrono ou em streaming.</li><li>Segundo formato de saída além de JSON.</li><li>Testes unitários com framework.</li><li>Alterar <code>deep_agents/</code>: <code>LLMGateway</code> e <code>ModelConfig</code> são usados como estão.</li></ul>
+<ul><li>Processamento em lote, assíncrono ou em streaming.</li><li>Segundo formato de saída além de JSON.</li><li>Testes unitários com framework. O <code>teste.py</code> confere o fluxo inteiro, não substitui testes unitários.</li><li>Alterar <code>deep_agents/</code>: <code>LLMGateway</code> e <code>ModelConfig</code> são usados como estão.</li></ul>
 <h3>Anti-objetivos</h3>
 <ul><li>Registro de plugins, contêiner de injeção ou fábricas de fábricas para um único parser.</li><li>Classe criada só para ter classe.</li><li>Mudar o JSON de saída.</li></ul>
 <h3>Restrições</h3>
@@ -206,6 +206,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 ├── errors.py                ParserError e subclasses, guarded
 ├── logging_setup.py         configure_logging
 ├── fakes.py                 FixedEngine, ScriptedModel (para os testes isolados)
+├── teste.py                 teste do fluxo completo, com modelo real ou falso
 ├── tasks/
 │   ├── __init__.py
 │   └── comment_analysis/
@@ -215,7 +216,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 ├── docs/                    esta documentação
 └── README.md                estudo da doc do LangChain (intocado)
 
-removidos: parse.py, schema.py, config.py, test.py</code></pre>
+removidos: parse.py, schema.py (movido para a tarefa), config.py, test.py</code></pre>
 <h3>Regra de dependência</h3>
 <div class="scroll">
 <table>
@@ -224,7 +225,7 @@ removidos: parse.py, schema.py, config.py, test.py</code></pre>
 <tr><td>Núcleo</td><td><code>parser</code>, <code>task</code>, <code>input_validator</code>, <code>engine</code></td><td>Pydantic e <code>errors</code></td><td>LangChain, <code>deep_agents</code>, tarefas concretas</td></tr>
 <tr><td>Infraestrutura</td><td><code>agent_engine</code></td><td>LangChain, <code>LLMGateway</code>, núcleo</td><td>Conhecer comentários ou qualquer tarefa concreta</td></tr>
 <tr><td>Tarefas</td><td><code>tasks/*</code></td><td><code>task</code> e Pydantic</td><td>Conhecer modelo ou motor</td></tr>
-<tr><td>Transversal</td><td><code>errors</code>, <code>logging_setup</code></td><td>Biblioteca padrão</td><td>Importar qualquer módulo do pacote</td></tr>
+<tr><td>Transversal</td><td><code>errors</code>, <code>logging_setup</code></td><td>Biblioteca padrão; <code>logging_setup</code> importa <code>errors</code></td><td><code>errors</code> importar qualquer módulo do pacote</td></tr>
 </table>
 </div>
 <p><strong>Justificativa:</strong> o que muda com mais frequência (tarefas e fornecedor) fica nas pontas, e o fluxo no meio não conhece nenhum dos dois. <code>settings</code> importa <code>ModelConfig</code> e é lido apenas pelas bordas. <code>__init__.py</code> não reexporta classes porque isso faria <code>python -m</code> carregar um módulo duas vezes nos testes isolados.</p>
@@ -345,7 +346,8 @@ removidos: parse.py, schema.py, config.py, test.py</code></pre>
 <tr><td><code>__init__(gateway, max_attempts=3)</code></td><td>Exige ao menos 1 tentativa</td><td><code>ConfigurationError</code></td><td>O teto é obrigatório: é a correção de F1 a F3</td></tr>
 <tr><td><code>extract(task, message)</code></td><td>Invoca o agente dentro de <code>tracked_run</code>, loga chamadas, tokens e tempo (também em falha) e devolve <code>structured_response</code></td><td><code>ModelRefusedError</code>, <code>ExtractionError</code>, <code>ModelInvocationError</code></td><td>Nenhuma exceção do LangChain ou do fornecedor passa deste ponto</td></tr>
 <tr><td><code>_agent_for(task)</code></td><td>Cria o agente na primeira vez e o guarda por tarefa</td><td><code>ConfigurationError</code> (chave ausente, provedor desconhecido)</td><td>Corrige F6; a criação adiada deixa montar o parser sem chave</td></tr>
-<tr><td><code>_retry_message(error) -&gt; str</code></td><td>Loga <code>WARNING</code> a cada saída inválida e devolve o pedido de correção</td><td>—</td><td>Passado como <code>handle_errors</code>: cada nova tentativa fica visível</td></tr>
+<tr><td><code>_retry_message(error) -&gt; str</code></td><td>Loga <code>WARNING</code> a cada saída que viola o schema e devolve o pedido de correção</td><td>—</td><td>Passado como <code>handle_errors</code>: a tentativa de correção fica visível. Resposta cortada ou sem tool não passa por aqui</td></tr>
+<tr><td><code>_log_usage(report)</code></td><td>Loga chamadas, tokens e tempo em <code>INFO</code></td><td>—</td><td>Roda no <code>finally</code>: o consumo aparece também quando falha</td></tr>
 </table></div>
 <pre><code>create_agent(
     model=self._gateway.build(),
@@ -408,6 +410,7 @@ removidos: parse.py, schema.py, config.py, test.py</code></pre>
 <tr><td><code>__init__(task, builder, output)</code></td><td>Guarda as dependências</td><td>—</td><td>Com montagem e saída injetadas, a CLI é testada sem API e sem capturar o terminal</td></tr>
 <tr><td><code>run(argv) -&gt; int</code></td><td>Lê argumentos, cria ajustes, configura logs, faz o parse e escreve o JSON</td><td>Converte <code>ParserError</code> em código de saída</td><td>Devolve o código em vez de chamar <code>sys.exit</code>, o que permite testar</td></tr>
 <tr><td><code>_read_arguments(argv)</code></td><td>Texto, <code>--model</code>, <code>--temperature</code>, <code>--max-tokens</code>, <code>--log-level</code></td><td>O <code>argparse</code> encerra com código 2</td><td>Separa a definição dos argumentos da execução</td></tr>
+<tr><td><code>_write(result)</code></td><td>Escreve o JSON indentado</td><td><code>ParserError</code></td><td>Uma falha de escrita também vira código de saída</td></tr>
 </table></div>
 </section>
 
@@ -452,7 +455,7 @@ removidos: parse.py, schema.py, config.py, test.py</code></pre>
 <tr><td>Modelo recusa</td><td><code>extract</code></td><td><code>ModelRefusedError</code></td><td>1</td><td>4</td><td>Não repetir igual</td></tr>
 <tr><td>Saída inválida ou cortada em todas as tentativas</td><td><code>extract</code></td><td><code>ExtractionError</code></td><td>3</td><td>5</td><td>Rever schema, prompt ou <code>max_tokens</code></td></tr>
 <tr><td>Rede, autenticação, limite do provedor</td><td><code>extract</code></td><td><code>ModelInvocationError</code></td><td>1, com até 2 retries de transporte</td><td>6</td><td>Tentar mais tarde ou conferir a chave</td></tr>
-<tr><td>Falha não prevista</td><td>Método onde ocorreu</td><td><code>ParserError</code></td><td>varia</td><td>1</td><td>Rodar com <code>--log-level DEBUG</code></td></tr>
+<tr><td>Falha não prevista</td><td>Método onde ocorreu</td><td>O tipo declarado no <code>@guarded</code> do método</td><td>varia</td><td>O do tipo, ou 1</td><td>Rodar com <code>--log-level DEBUG</code></td></tr>
 </table></div>
 <p>São dois níveis de repetição: <code>max_attempts</code> limita as respostas do modelo por texto; <code>max_retries</code> repete a requisição HTTP que falhou. O pior caso é 3 × 3 = 9 requisições.</p>
 
@@ -486,7 +489,7 @@ removidos: parse.py, schema.py, config.py, test.py</code></pre>
                 _report(logger, error)
                 raise
             except Exception as error:
-                wrapped = failure(f"Falha inesperada ({type(error).__name__})")
+                wrapped = failure(f"Falha inesperada em {function.__qualname__} ({type(error).__name__})")
                 wrapped.__cause__ = error
                 _report(logger, wrapped)
                 raise wrapped from error
@@ -508,7 +511,7 @@ def _report(logger: logging.Logger, error: ParserError) -&gt; None:
 <li>A falha é logada onde nasce; as camadas acima só registram a passagem em <code>DEBUG</code>.</li>
 <li>Quando um método precisa traduzir uma exceção de terceiros, ele usa um <code>try/except</code> explícito e levanta o tipo certo; o decorator registra.</li>
 <li><code>KeyboardInterrupt</code> e <code>SystemExit</code> passam direto.</li>
-<li>O próprio decorator e <code>_report</code> são as únicas funções sem ele, assim como a assinatura do <code>Protocol</code> e os dublês.</li>
+<li>Ficam sem ele: o próprio decorator, <code>_report</code>, <code>ParserError.__init__</code> (o erro não pode depender de si mesmo), a assinatura do <code>Protocol</code>, os dublês e as funções dentro dos testes isolados.</li>
 </ul>
 
 <h3>Logs</h3>
@@ -531,6 +534,14 @@ def _report(logger: logging.Logger, error: ParserError) -&gt; None:
 <pre><code>python -m prototypes.parsers "O app é ótimo, mas a entrega atrasou 5 dias."
 python -m prototypes.parsers "..." --model anthropic:claude-sonnet-5-5 --max-tokens 2048
 python -m prototypes.parsers "..." --log-level INFO</code></pre>
+<h3>Teste do fluxo completo</h3>
+<p>A partir da raiz do repositório, com o ambiente virtual do projeto. O botão Play também funciona neste arquivo.</p>
+<div class="scroll"><table>
+<tr><th>Comando</th><th>Faz</th></tr>
+<tr><td><code>uv run python prototypes/parsers/teste.py --offline</code></td><td>Dez cenários com modelo falso, sem chave e sem custo: sucesso, correção e cada falha, com o código de saída e o número de chamadas. As linhas <code>ERROR</code> são esperadas</td></tr>
+<tr><td><code>uv run python prototypes/parsers/teste.py</code></td><td>Fluxo real com o texto de exemplo e logs <code>INFO</code>; usa a chave do <code>.env</code> e tem custo</td></tr>
+<tr><td><code>uv run python prototypes/parsers/teste.py "seu texto"</code></td><td>Idem, com o seu texto; aceita <code>--model</code> e <code>--max-tokens</code></td></tr>
+</table></div>
 <h3>Código</h3>
 <pre><code>from prototypes.parsers.errors import ParserError
 from prototypes.parsers.factory import build_parser
@@ -599,7 +610,7 @@ if __name__ == "__main__":
         print("input_validator: ok")
     else:
         raise AssertionError("texto em branco deveria ser rejeitado")</code></pre>
-<p><strong>Como rodar os testes isolados:</strong> sempre com <code>python -m</code> a partir da raiz. O botão Play não resolve os imports do pacote sem alterar o <code>sys.path</code> em cada arquivo; só <code>__main__.py</code> fará esse ajuste.</p>
+<p><strong>Como rodar os testes isolados:</strong> sempre com <code>python -m</code> a partir da raiz. O botão Play não resolve os imports do pacote sem alterar o <code>sys.path</code> em cada arquivo; só <code>__main__.py</code> e <code>teste.py</code> fazem esse ajuste.</p>
 
 <h2 id="patterns">12. Design patterns: usados e descartados</h2>
 <div class="scroll"><table>
@@ -630,18 +641,41 @@ if __name__ == "__main__":
 <tr><td>3</td><td><code>settings.py</code>, <code>input_validator.py</code></td><td>Testes isolados</td></tr>
 <tr><td>4</td><td><code>engine.py</code>, <code>fakes.py</code>, <code>agent_engine.py</code></td><td>F1 a F3 param em até 3 chamadas; F6 constrói uma vez</td></tr>
 <tr><td>5</td><td><code>parser.py</code>, <code>factory.py</code></td><td>F4 e F5 resolvidos</td></tr>
-<tr><td>6</td><td><code>cli.py</code>, <code>__main__.py</code>; remover os quatro arquivos antigos</td><td>Códigos de saída; JSON no stdout, logs no stderr</td></tr>
+<tr><td>6</td><td><code>cli.py</code>, <code>__main__.py</code>, <code>teste.py</code>; remover os arquivos antigos</td><td>Códigos de saída; JSON no stdout, logs no stderr; <code>teste.py --offline</code></td></tr>
 <tr><td>7</td><td>Conferência final e registro do resultado neste documento</td><td>Padrões da seção 11, comparação com o passo 0 e uma chamada real à API</td></tr>
 </table></div>
-<h3>Resultado</h3>
-<p class="meta">Será preenchido ao fim da implementação, com desvios do plano, verificações executadas e pendências.</p>
+<h3 id="resultado">Resultado</h3>
+<p>Os passos 0 a 7 foram executados.</p>
+<div class="scroll"><table>
+<tr><th>Verificação</th><th>Resultado</th></tr>
+<tr><td>Testes isolados (<code>python -m</code>)</td><td>13 de 13 passaram</td></tr>
+<tr><td><code>teste.py --offline</code></td><td>10 de 10 cenários passaram, também com saída redirecionada e fora da raiz</td></tr>
+<tr><td>Comparação com o passo 0</td><td>Mensagens, schema da tool, <code>tool_choice</code>, modelo e JSON idênticos; mudaram só os parâmetros, com <code>timeout=60</code> e <code>max_retries=2</code></td></tr>
+<tr><td>Padrões da seção 11</td><td>Sem comentários, docstrings presentes, <code>@guarded</code> aplicado e núcleo sem importar infraestrutura</td></tr>
+<tr><td>Chamada real (<code>openai:gpt-6.1-sol</code>)</td><td>Código 0, 1 chamada, 588 tokens de entrada, 308 de saída, JSON válido</td></tr>
+<tr><td>Terminal</td><td>Códigos 2 e 3 conferidos em <code>python -m</code> e no Play; sem chave e provedor desconhecido viram <code>ConfigurationError</code></td></tr>
+</table></div>
+<h3>Desvios do desenho</h3>
+<ul>
+<li><code>teste.py</code> foi acrescentado, a pedido, na aprovação.</li>
+<li><code>errors.py</code> define o nome do logger, e <code>logging_setup</code> importa <code>errors</code>.</li>
+<li>Métodos auxiliares que o desenho não listava: <code>_log_usage</code>, <code>_write</code> e <code>prepare_environment</code>.</li>
+<li><code>stdout</code> e <code>stderr</code> passam para UTF-8 no ponto de entrada, por causa do Windows.</li>
+<li>Os <code>noqa</code> da convenção do repositório ficaram de fora, pela regra de não haver comentários.</li>
+</ul>
+<h3>Pendências</h3>
+<ul>
+<li><code>max_tokens=1024</code> continua; rever se aparecer <code>ExtractionError</code> em textos longos.</li>
+<li><code>temperature</code> com <code>gpt-6</code> em <code>ProviderRules</code>, fora do escopo.</li>
+<li>Recusa e resposta cortada foram verificadas só com modelo falso.</li>
+</ul>
 
 <h2 id="conferir">14. Para você conferir antes de aprovar</h2>
 <p>São decisões que tomei por você. Mude qualquer uma.</p>
 <ol>
 <li><strong>Números:</strong> 3 tentativas, 20.000 caracteres, timeout de 60 s, 2 retries.</li>
 <li><strong><code>max_tokens=1024</code> mantido.</strong> Em modelo de raciocínio o texto de raciocínio também consome o limite; um comentário longo pode ser cortado. Com a mudança, isso vira um erro claro. Subir para 4096 é uma alternativa.</li>
-<li><strong><code>test.py</code> sai</strong> e a entrada passa a ser <code>python -m prototypes.parsers</code> (o Play em <code>__main__.py</code> continua funcionando).</li>
+<li><strong><code>test.py</code> sai</strong> e a entrada passa a ser <code>python -m prototypes.parsers</code> (o Play em <code>__main__.py</code> continua funcionando). Na aprovação foi pedido um <code>teste.py</code> para o fluxo completo.</li>
 <li><strong>Testes isolados só com <code>python -m</code></strong>, para não repetir ajuste de <code>sys.path</code> em todos os arquivos.</li>
 <li><strong>Erros pelo decorator <code>@guarded</code></strong>, em vez de <code>try/except</code> escrito em cada método.</li>
 <li><strong>Uma chamada real à API</strong> no passo 7, que tem custo.</li>

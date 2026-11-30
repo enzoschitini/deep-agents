@@ -47,3 +47,10 @@ class AnaliseComentario(BaseModel):
         default=None,
         description="Sugestão curta de resposta à pessoa, ou null se não precisar de resposta",
     )
+
+
+if __name__ == "__main__":
+    ponto = PontoLevantado(ponto="atraso", aspecto="entrega", sentimento="negativo", trecho="atrasou")
+    assert ponto.sentimento == "negativo"
+    assert AnaliseComentario.model_json_schema()["title"] == "AnaliseComentario"
+    print("comment_analysis.schema: ok")
