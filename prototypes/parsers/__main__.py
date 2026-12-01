@@ -46,11 +46,12 @@ EXIT_CODES: dict[type[ParserError], int] = {
 
 LOG_LEVEL_VARIABLE = "PARSER_LOG_LEVEL"
 
-SAMPLE_TEXT = (
-    "Comprei o fone na Black Friday. O som é incrível e a bateria dura o dia todo, "
-    "mas a entrega atrasou uma semana e o suporte nunca respondeu meu e-mail. "
-    "Se acontecer de novo, não compro mais com vocês."
-)
+SAMPLE_TEXT = """Comprei o fone de ouvido na Black Friday, por R$ 289, achando que era uma boa oferta. O som é incrível: graves firmes, vozes limpas, e a bateria dura o dia todo de trabalho sem eu me preocupar. O cancelamento de ruído funciona muito bem no escritório e no metrô. O aplicativo, por outro lado, é confuso e travou duas vezes quando tentei atualizar o firmware, e o encaixe da almofada esquerda machuca depois de umas duas horas.
+
+O problema maior foi a entrega. O prazo era de cinco dias e chegou em doze, sem nenhum aviso da loja. Abri um chamado no suporte no dia 3, mandei e-mail de novo no dia 7 e até agora, quase um mês depois, ninguém respondeu. Liguei duas vezes e caí em uma fila que desliga sozinha. Tive que descobrir pelo rastreio dos Correios que o pacote estava parado em um centro de distribuição.
+
+Gosto do produto e recomendaria o fone para amigos, mas não a loja. Se acontecer de novo, não compro mais com vocês e vou pedir o estorno no cartão. Gostaria que alguém me retornasse e explicasse o que houve, e se possível enviasse uma almofada nova para o lado esquerdo.
+"""
 
 
 @guarded()
