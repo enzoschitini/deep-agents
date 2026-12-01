@@ -1,0 +1,329 @@
+<section data-section="summary">
+<p><strong>O problema.</strong> O protótipo monta e conversa, mas a investigação completa não tem como dar certo: <code>incidents/logs/INC-2043.log</code> não existe na pasta, porque o <code>.gitignore</code> o exclui. Além disso, <code>run_agent.py</code> junta oito responsabilidades em 455 linhas, com três versões do mesmo laço de turno. Duas quebram quando há duas pausas de aprovação ao mesmo tempo, e a terceira ignora qualquer pausa.</p>
+<p><strong>A solução.</strong></p>
+<ul>
+<li>O terminal sai para <code>cli/</code>; o agente não o conhece.</li>
+<li>Um só laço de turno (<code>TurnRunner</code>) com três modos de exibição. As pausas passam a funcionar em todos.</li>
+<li>Uma tabela de opções gera flag, comando, ajuda, rótulo e cor. Opção nova: 2 edições em vez de 11.</li>
+<li>Uma classe toca o disco (<code>IncidentStore</code>) e recusa códigos que saem da pasta.</li>
+<li>Falhas do turno ficam dentro do turno; a conversa continua. Cada falha é registrada uma vez.</li>
+<li>Os dados vão para <code>workspace/</code>, a única parte que o agente vê. Hoje ele consegue apagar o próprio código.</li>
+</ul>
+<p><strong>O que não muda.</strong> Comandos, flags, comandos do chat, prompts, descrições, ferramentas, roster, skills, modelo padrão e o contrato do <code>smoke_test.py</code>.</p>
+<div class="box warn">Antes de implementar, o log do INC-2043 precisa voltar. O original não está no repositório; ver item 1 da seção 15.</div>
+</section>
+
+<section data-section="problem">
+<h3>Como funciona hoje</h3>
+<p><code>run_agent.py</code> lê as flags, monta o agente com <code>build_agent</code> e conversa. <code>agent.py</code> liga prompts, ferramentas, subagentes e opções. São 7 arquivos Python e 1.030 linhas; 455 estão em <code>run_agent.py</code>.</p>
+<h3>O que foi encontrado</h3>
+<p>Medido com modelo falso e sem chamar API (as sondas que gravam ou apagam rodaram numa cópia fora do repositório), em deepagents 0.7.19, langchain 1.5.2 e langgraph 1.2.24. Nenhuma chamada real foi feita.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Falha</th><th>Evidência</th><th>Consequência</th></tr>
+<tr><td>F1</td><td>O log do incidente não existe</td><td>Medido: <code>read_incident_log</code> devolve <code>ERROR: [Errno 2]</code>. <code>.gitignore:59</code> (<code>*.log</code>); nenhum commit tem a pasta <code>logs</code></td><td>O <code>log-analyst</code> não tem o que analisar; a causa raiz, se vier, é inventada</td></tr>
+<tr><td>F2</td><td>O modelo escolhe o caminho do arquivo</td><td>Medido: <code>write_postmortem("../../../escaped", ...)</code> gravou fora do protótipo e respondeu <code>gravado em /reports/escaped-postmortem.md</code> (<code>tools.py:119-123</code>)</td><td>Escrita em qualquer pasta, com confirmação falsa</td></tr>
+<tr><td>F3</td><td>Duas pausas ao mesmo tempo quebram o programa</td><td>Medido no chat e na pergunta única: <code>RuntimeError: When there are multiple pending interrupts...</code> (<code>run_agent.py:211</code>, <code>:407</code>)</td><td>Perde a conversa no momento da aprovação</td></tr>
+<tr><td>F4</td><td><code>--stream events</code> ignora a pausa</td><td>Medido: resposta vazia e uma pausa pendente. O <code>usage.md</code> avisa do limite</td><td>A pessoa não sabe que algo espera por ela</td></tr>
+<tr><td>F5</td><td>Uma falha de rede encerra o chat</td><td>Medido: <code>ConnectionError</code> sai de <code>chat</code>; também <code>EOFError</code> na aprovação</td><td>Traceback; a conversa, só em memória, se perde</td></tr>
+<tr><td>F6</td><td>Nomes de módulo genéricos colidem</td><td>Medido: importar <code>using_skills.run_agent</code> e depois <code>subagents.run_agent</code> faz o segundo usar o <code>build_agent</code> do primeiro. <code>python -m</code> falha em <code>options</code>, <code>subagents</code> e <code>tools</code></td><td>Código de outro protótipo em silêncio; metade dos módulos não importa como pacote</td></tr>
+<tr><td>F7</td><td>Opção nova custa 11 edições em 3 arquivos</td><td>Contado: tabela, uso, parâmetro, import, cor, rótulo, ajuda, <code>elif</code>, <code>agent_kwargs</code>, <code>argparse</code>, <code>choices</code></td><td>Fácil esquecer uma; <code>on</code> e <code>off</code> dividem a cor entre opções</td></tr>
+<tr><td>F8</td><td>Três laços de turno e oito responsabilidades</td><td>Lido: cores, abertura, formatação, aprovação, turno, comandos, telas e linha de comando; os laços em <code>run_agent.py:203-218</code>, <code>:221-244</code> e <code>:397-408</code></td><td>É a causa de F3 e F4</td></tr>
+<tr><td>F9</td><td>Nenhum log, e erros que expõem a máquina</td><td>Medido: a ferramenta devolve ao modelo o caminho absoluto, com o nome de usuário do Windows</td><td>Dado pessoal enviado ao provedor; falha de subagente invisível no terminal</td></tr>
+<tr><td>F10</td><td>O agente vê e apaga o próprio código</td><td>Medido: <code>delete("/lixo.py")</code> apagou um arquivo ao lado de <code>agent.py</code>; <code>ls /</code> lista os fontes e os 110 KB de <code>documentation.md</code></td><td>Uma chamada errada do modelo altera o protótipo</td></tr>
+</table></div>
+<p>Também visto: o journal é uma lista global que se duplica quando o módulo entra por dois caminhos (medido); o <code>.env</code> é lido ao importar <code>agent.py</code>; a verificação de versão quebra com <code>0.8.0rc1</code> (medido); <code>usage.md</code> diz que o interpretador de código não instala aqui, mas <code>langchain-quickjs</code> 0.3.9 está instalado e <code>--dynamic on</code> acrescenta a ferramenta <code>eval</code> (medido).</p>
+<h3>Causa</h3>
+<p>O motor de terminal foi copiado de um modelo e cresceu dentro do mesmo arquivo: 203 linhas de <code>run_agent.py</code> são idênticas às de <code>using_skills</code>. Cada variação da doc foi acrescentada por repetição, e os arquivos são acessados direto de dentro das ferramentas.</p>
+<h3>Limites</h3>
+<p>As pausas simultâneas foram provocadas com modelo falso; com modelo real, elas dependem de ele delegar duas vezes ao fork no mesmo turno. O texto da doc do LangChain não foi relido.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<ul><li>Cada mudança provável tem um lugar, e as peças rodam sem rede.</li><li>Nenhuma das falhas F1 a F10 continua.</li></ul>
+<h3>Não-objetivos</h3>
+<ul><li>Alterar prompts, descrições, skills ou o cenário.</li><li>Extrair um motor comum para os protótipos: mexeria em <code>using_skills</code> e na skill <code>doc-to-agent</code>.</li><li>Atualizar documentação (<code>usage.md</code>, <code>README.md</code>).</li><li>Usar <code>LLMGateway</code> ou o streaming de <code>deep_agents/</code>: o protótipo mostra a API do Deep Agents.</li></ul>
+<h3>Anti-objetivos</h3>
+<ul><li>Esconder o Deep Agents atrás de abstrações.</li><li>Uma classe por comando ou por subagente.</li><li>Perder as regras da doc que hoje estão nos comentários.</li></ul>
+{{requirements}}
+<h3>Restrições</h3>
+<p>Não há ADR no repositório. Valem estas decisões registradas.</p>
+{{constraints}}
+<h3>Contrato preservado</h3>
+<table>
+<tr><th>Item</th><th>Continua igual</th></tr>
+<tr><td>Execução</td><td><code>python -m prototypes.subagents.run_agent</code> e <code>python prototypes/subagents/run_agent.py</code>, com todas as flags e os padrões</td></tr>
+<tr><td>Chat</td><td><code>/roster</code>, <code>/descriptions</code>, <code>/interrupt</code>, <code>/dynamic</code>, <code>/context</code>, <code>/stream</code>, <code>/journal</code>, <code>/preamble</code>, <code>/help</code>, <code>/exit</code></td></tr>
+<tr><td>Modelo</td><td>Prompts, nomes, docstrings e esquemas das ferramentas, textos devolvidos no caminho normal, caminhos virtuais (<code>/incidents</code>, <code>/skills</code>, <code>/reports</code>)</td></tr>
+<tr><td>Código</td><td><code>agent.DEFAULT_MODEL</code> e <code>agent.build_agent(model=...)</code></td></tr>
+</table>
+<h3>Mudanças de comportamento</h3>
+<table>
+<tr><th>Antes</th><th>Depois</th><th>Por quê</th></tr>
+<tr><td>Falha de turno: traceback</td><td>Uma linha de erro; o chat continua, a pergunta única sai com 1</td><td>F5</td></tr>
+<tr><td>Pausas simultâneas quebram; <code>events</code> as ignora</td><td>Pergunta por todas, nos três modos</td><td>F3, F4</td></tr>
+<tr><td>Sem teclado na aprovação: traceback</td><td>O turno termina sem gravar</td><td>F5</td></tr>
+<tr><td>Ctrl+C no turno encerra o chat</td><td>Cancela o turno</td><td>F5</td></tr>
+<tr><td>Código com <code>..</code> ou barra é aceito</td><td><code>ERROR: código de incidente inválido</code></td><td>F2</td></tr>
+<tr><td><code>ERROR:</code> com caminho do disco</td><td><code>ERROR:</code> com caminho virtual</td><td>F9</td></tr>
+<tr><td>O agente vê toda a pasta</td><td>Vê <code>incidents/</code>, <code>skills/</code> e <code>reports/</code></td><td>F10</td></tr>
+<tr><td>Aspas do CSV chegam ao modelo no modo estrito</td><td>Sem aspas</td><td>Leitura com o módulo <code>csv</code></td></tr>
+<tr><td><code>build_agent</code> com seis parâmetros</td><td>Só <code>model</code>; o resto por <code>create_builder(...).build(selection)</code></td><td>O único chamador dos outros é <code>run_agent.py</code></td></tr>
+<tr><td>Importar <code>agent</code> lê o <code>.env</code></td><td>Só <code>run_agent.py</code> lê</td><td>Importar não altera o ambiente</td></tr>
+<tr><td><code>/help</code> com texto próprio por opção</td><td>O mesmo texto do <code>--help</code></td><td>Uma frase só por opção</td></tr>
+<tr><td>Sem logs</td><td>Erros e avisos no stderr; <code>--log-level</code> muda</td><td>F9</td></tr>
+</table>
+</section>
+
+<section data-section="approaches">
+<h3>Estrutura</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Como seria</th><th>Ganha</th><th>Perde</th><th>Decisão</th></tr>
+<tr><td>A. Correções pontuais</td><td>Validar o código, <code>try</code> no chat, retomar pausas pelo id, em cada laço</td><td>Poucas linhas</td><td>Três laços, dez edições por opção e nenhum teste sem teclado</td><td>Descartada: simples demais</td></tr>
+<tr><td>B. Agente e terminal separados, um laço</td><td>Este desenho</td><td>Cada mudança tem um lugar; tudo roda sem rede</td><td>De 7 para 20 arquivos Python</td><td><strong>Escolhida</strong></td></tr>
+<tr><td>C. Motor comum para todos os protótipos</td><td><code>prototypes/common/</code> usado por <code>using_skills</code> e <code>subagents</code></td><td>Acaba com 203 linhas repetidas</td><td>Altera outro protótipo e a skill que os gera, fora do pedido</td><td>Adiada: <code>terminal.py</code>, <code>turn.py</code> e <code>renderers.py</code> são os candidatos</td></tr>
+<tr><td>D. Plataforma</td><td>Subagentes em YAML, plugins, uma classe por comando</td><td>Tudo configurável</td><td>Esconde a API que se quer estudar</td><td>Descartada: robusta demais</td></tr>
+</table></div>
+<h3>Onde ler as pausas</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Decisão</th></tr>
+<tr><td>Do fluxo, como hoje</td><td>Nada a mudar</td><td>Só existe em <code>updates</code>; cada modo precisa do seu código</td><td>Descartada</td></tr>
+<tr><td>Do estado: <code>get_state(config).interrupts</code></td><td>Igual nos três modos e traz todas. Medido: aprovar e recusar duas pausas, nos três, em 2 voltas</td><td>Uma leitura de estado por volta</td><td><strong>Escolhida</strong></td></tr>
+</table></div>
+<h3>Ferramentas com dependências</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Decisão</th></tr>
+<tr><td>Variáveis globais, como hoje</td><td>Curto</td><td>Journal duplicado; teste grava na pasta real</td><td>Descartada</td></tr>
+<tr><td>Funções <code>@tool</code> criadas em <code>Toolset.build</code></td><td>Recebem dados e journal. Medido em <code>shared_lookup</code>: descrição e esquema idênticos aos de hoje</td><td>Um método com quatro funções internas</td><td><strong>Escolhida</strong></td></tr>
+<tr><td>Subclasses de <code>BaseTool</code></td><td>Uma classe por ferramenta</td><td>Quatro classes para quatro funções</td><td>Descartada</td></tr>
+</table></div>
+</section>
+
+<section data-section="architecture">
+<pre>prototypes/subagents/
+├── run_agent.py         ponto de entrada: .env, UTF-8, código de saída
+├── agent.py             desenho do agente na docstring, DEFAULT_MODEL, create_builder, build_agent
+├── agent_builder.py     AgentBuilder: o coordenador
+├── subagents.py         RosterBuilder, SUBAGENT_MODES
+├── tools.py             Toolset, LookupJournal
+├── incident_store.py    IncidentStore
+├── options.py           Choice, Option, RosterMode, OPTIONS, Selection
+├── prompts.py           textos iguais; só os comentários viram docstring
+├── schemas.py           classes iguais; só os comentários viram docstring
+├── errors.py            PlaygroundError, IncidentDataError, guarded, guarded_tool
+├── logging_setup.py     configure_logging
+├── fakes.py             RoutedModel
+├── teste.py             FlowTest: o fluxo inteiro, com modelo falso ou real
+├── cli/
+│   ├── app.py           PlaygroundCli
+│   ├── chat.py          ChatSession
+│   ├── screens.py       ChatScreens
+│   ├── turn.py          TurnRunner, ApprovalPrompt
+│   ├── renderers.py     TurnRenderer e os três modos
+│   ├── transcript.py    Transcript
+│   └── terminal.py      Terminal
+├── workspace/           a única parte que o agente vê
+│   ├── incidents/       movido; com logs/INC-2043.log de volta
+│   ├── skills/          movido
+│   └── reports/         criado ao gravar
+├── docs/                este relatório
+├── documentation.md     intocado
+└── usage.md             intocado</pre>
+<h3>Camadas</h3>
+{{layers}}
+<h3>Onde as peças se juntam</h3>
+<p><code>agent.create_builder</code> do lado do agente e <code>PlaygroundCli</code> do lado do terminal. Os dois são os únicos que escolhem classes concretas.</p>
+<h3>Decisões técnicas</h3>
+<table>
+<tr><th>Decisão</th><th>Razão</th></tr>
+<tr><td>Imports absolutos, sem <code>sys.path</code> e sem <code>__init__.py</code></td><td>O projeto já é instalado em modo editável (<code>pyproject.toml</code>), e <code>python -m prototypes.subagents.run_agent</code> já funciona hoje sem <code>__init__.py</code></td></tr>
+<tr><td><code>errors.py</code> próprio, em vez do de <code>parsers</code></td><td>O de lá só reconhece <code>ParserError</code>; torná-lo comum exigiria alterar <code>parsers</code></td></tr>
+<tr><td>Códigos só no formato letras, hífen, números</td><td>É o formato dos incidentes (<code>INC-2043</code>) e exclui separador, unidade, <code>..</code> e nomes reservados do Windows</td></tr>
+<tr><td>A causa de uma falha vai só ao log, cortada em 200 caracteres</td><td>A pessoa a lê no stderr; a mensagem do erro, que pode chegar ao modelo, leva só o tipo</td></tr>
+<tr><td>Causa do turno limitada a 200 caracteres</td><td>Basta para agir; é o mesmo limite já usado para erros na tela</td></tr>
+<tr><td>Nome de módulo não repete um da biblioteca padrão</td><td>Pelo botão Play a pasta do arquivo entra primeiro no caminho de busca: <code>types.py</code> ou <code>inspect.py</code> quebrariam o Python</td></tr>
+<tr><td><code>!prototypes/subagents/workspace/incidents/logs/*.log</code> no <code>.gitignore</code></td><td><code>git add -f</code> resolveria este arquivo, mas o próximo log sumiria de novo</td></tr>
+</table>
+</section>
+
+<section data-section="flow">
+{{flow:main}}
+{{flow:chat}}
+{{flow:turn}}
+{{flow:tool}}
+<h3>O que passa entre os passos</h3>
+<table>
+<tr><th>De → para</th><th>O que viaja</th></tr>
+<tr><td>Flags → montagem</td><td><code>Selection</code> (opção → valor), modelo, modelo dos analistas</td></tr>
+<tr><td>Montagem → turno</td><td>Agente compilado, com a conversa em memória</td></tr>
+<tr><td>Pessoa → turno</td><td>Texto da pergunta e <code>Selection</code> em vigor</td></tr>
+<tr><td>Turno → exibição</td><td>Pergunta ou <code>Command</code> de retomada, identificador da conversa, <code>IncidentContext</code></td></tr>
+<tr><td>Agente → turno</td><td>Pausas com id; no fim, a última mensagem</td></tr>
+<tr><td>Modelo → ferramenta</td><td>Código do incidente, não confiável</td></tr>
+</table>
+<h3>Análise</h3>
+<ul>
+<li><strong>Custo.</strong> Só o envio ao agente é pago. Flags, opções e montagem são conferidas antes. A montagem pode falhar sem rede: modelo desconhecido e OpenAI sem chave falham ali; Anthropic sem chave monta (medido), e a falha só viria na chamada (assumido).</li>
+<li><strong>Ponto sem volta.</strong> Gravar o post-mortem. Repetir substitui o mesmo arquivo. Com <code>--interrupt on</code>, só acontece depois da resposta.</li>
+<li><strong>Laço das pausas.</strong> Cada volta exige uma resposta humana. Sem teclado, o turno termina: recusar sozinho poderia repetir sem fim.</li>
+<li><strong>Estado.</strong> A conversa vive no agente, em memória, e recomeça quando ele é remontado, como hoje. O journal sobrevive à remontagem.</li>
+<li><strong>Interrupção.</strong> Depois de falha, Ctrl+C ou pausa abandonada, a mensagem seguinte funciona na mesma conversa (medido).</li>
+<li><strong>Concorrência.</strong> Subagentes rodam em paralelo e só compartilham o journal, que apenas acrescenta. Dois forks que gravam o mesmo código: vale o último.</li>
+<li><strong>Costuras.</strong> Opções, turno, exibição, roster, dados. Cada uma virou um arquivo.</li>
+</ul>
+<h3>Cenários</h3>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo: entrada, terminal, agente, dados. A ideia que organiza tudo é que <strong>o terminal conhece o agente, e o agente não conhece o terminal</strong>. Duas classes têm muitas linhas por desenho: <code>PlaygroundCli</code>, que monta as peças do terminal, e <code>Terminal</code>, por onde todo texto passa.</p>
+<p>Para não encher o desenho, ficaram de fora: <code>PlaygroundCli</code> também cria <code>Selection</code>, <code>ApprovalPrompt</code> e os três renderizadores, e lê <code>SUBAGENT_MODES</code> de <code>subagents.py</code>; <code>ChatScreens</code> recebe <code>Selection</code>; <code>@guarded</code> é usado por todos.</p>
+{{class_diagram}}
+<h3>Razão de cada relação</h3>
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Exceções comuns: <code>RoutedModel</code> não usa <code>@guarded</code>, porque precisa levantar a exceção pedida sem traduzi-la. Construtores triviais de um ou dois atributos não estão listados: recebem os atributos na ordem mostrada; <code>UpdatesRenderer</code> recebe só o <code>Transcript</code>. <code>IncidentContext</code> já existe.</p>
+<h3>Constantes de módulo</h3>
+<table>
+<tr><th>Constante</th><th>Arquivo</th><th>Conteúdo</th></tr>
+<tr><td><code>OPTIONS</code></td><td><code>options.py</code></td><td><code>Mapping[str, Option]</code>: <code>roster</code> (<code>RosterMode</code>), <code>descriptions</code> (dicionários de <code>prompts.py</code>), <code>interrupt</code> (bool), <code>dynamic</code> (bool ou vazio), <code>context</code> (<code>IncidentContext</code>), <code>stream</code> (texto). Os valores são os de hoje; a docstring do módulo explica cada um</td></tr>
+<tr><td><code>SUBAGENT_MODES</code></td><td><code>subagents.py</code></td><td>Modo de cada subagente; o teste do arquivo confere com as specs</td></tr>
+<tr><td><code>DEFAULT_LOG_LINES</code></td><td><code>tools.py</code></td><td>12, como hoje</td></tr>
+<tr><td><code>DEFAULT_PROMPT</code></td><td><code>cli/app.py</code></td><td>Texto atual</td></tr>
+<tr><td><code>TOOL_STYLES</code>, <code>MARKER</code></td><td><code>cli/transcript.py</code></td><td>Cores por ferramenta e expressão dos marcadores</td></tr>
+<tr><td><code>LOGO</code>, <code>SUBTITLE</code>, <code>LEGEND</code></td><td><code>cli/screens.py</code></td><td>Abertura atual</td></tr>
+<tr><td><code>STYLES</code></td><td><code>cli/terminal.py</code></td><td>Paleta atual</td></tr>
+</table>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:approval}}
+<p>Repare: <code>TurnRunner</code> não sabe qual modo está em uso, e a retomada leva sempre os ids. Com uma pausa só, o caminho é o mesmo.</p>
+{{sequence:switch}}
+<p>Repare: nada é trocado antes de a montagem dar certo. <code>_command</code> e <code>_switch</code> são privados; aparecem para mostrar a ordem.</p>
+{{sequence:missing}}
+<p>Repare: a ferramenta nunca levanta. O modelo recebe um texto que diz o que falta, e a linha de log mostra a falha mesmo quando ela acontece dentro de um subagente.</p>
+</section>
+
+<section data-section="errors">
+{{errors}}
+<h3>Onde nascem, são traduzidos e aparecem</h3>
+<table>
+<tr><th>Falha</th><th>Nasce</th><th>É traduzida</th><th>Aparece</th></tr>
+<tr><td>Opção desconhecida</td><td>Flag: <code>argparse</code>. Chat: <code>ChatSession._switch</code> confere antes. Código: <code>Option.choice</code></td><td>Só por código vira <code>PlaygroundError</code></td><td>Flag: uso e código 2. Chat: aviso com os valores</td></tr>
+<tr><td>Modelo inválido, sem chave</td><td>biblioteca, na montagem</td><td><code>AgentBuilder.build</code></td><td>Código 1; no meio do chat, aviso</td></tr>
+<tr><td>Rede, provedor, limite</td><td>biblioteca, no turno</td><td><code>@guarded</code> do <code>render</code> em uso</td><td>Linha de log com a causa; aviso no chat ou código 1</td></tr>
+<tr><td>Aprovação sem teclado</td><td><code>ApprovalPrompt._decision</code></td><td>Já é <code>PlaygroundError</code></td><td>Igual à anterior</td></tr>
+<tr><td>Dado do incidente</td><td><code>IncidentStore</code></td><td><code>guarded_tool</code></td><td><code>ERROR:</code> ao modelo e uma linha de log</td></tr>
+</table>
+<p><strong>Estado depois da falha.</strong> Conversa, agente e escolhas continuam. Uma chamada de ferramenta que ficou pela metade é marcada como não concluída pela própria biblioteca (medido).</p>
+<p><strong>Repetições.</strong> O protótipo não repete nada. As do SDK do provedor e o limite de recursão do <code>deepagents</code> continuam os de hoje.</p>
+<p><strong>Logs.</strong> Logger <code>subagents</code>, no stderr, nível padrão <code>WARNING</code>. <code>ERROR</code>: a falha, uma vez. <code>INFO</code>: montagem, troca de opção, retomada. <code>DEBUG</code>: também o traceback. O aviso do chat diz a consequência e o log diz a causa, para não repetir a mesma linha.</p>
+<p><strong>Nunca é registrado por nós:</strong> chaves, perguntas, respostas, argumentos de ferramentas, conteúdo de arquivos. Exceção: a causa de uma falha pode trazer texto do provedor; por isso vai só ao log e é cortada em 200 caracteres.</p>
+<p><strong>Passam intactos:</strong> <code>KeyboardInterrupt</code>, tratado só por <code>ChatSession</code>, e <code>SystemExit</code> do <code>argparse</code>.</p>
+</section>
+
+<section data-section="usage">
+<h3>Comandos</h3>
+<p>A partir da raiz do repositório. Os três primeiros já existem e chamam o modelo real, com custo.</p>
+<pre>python -m prototypes.subagents.run_agent
+python prototypes/subagents/run_agent.py "Qual foi a causa raiz do INC-2043?"
+python prototypes/subagents/run_agent.py --chat --roster gp-override --stream events
+python prototypes/subagents/run_agent.py --chat --log-level INFO
+
+uv run python prototypes/subagents/teste.py --offline     sem API: 13 cenários
+uv run python prototypes/subagents/teste.py               modelo real, tem custo
+uv run python prototypes/subagents/cli/turn.py            teste de um arquivo, sem API
+uv run python .claude/skills/doc-to-agent/scripts/smoke_test.py prototypes/subagents</pre>
+<p>O botão Play roda o mesmo que o caminho do arquivo. Em <code>run_agent.py</code> ele executa a pergunta padrão, com custo, como hoje; em <code>teste.py</code>, sem argumento, também usa o modelo real, como em <code>parsers</code>.</p>
+<h3>Por código</h3>
+<pre>from prototypes.subagents.agent import DEFAULT_MODEL, create_builder
+from prototypes.subagents.options import Selection
+from prototypes.subagents.tools import LookupJournal
+
+builder = create_builder(DEFAULT_MODEL, None, LookupJournal())
+agent = builder.build(Selection.default().with_choice("roster", "gp-off"))</pre>
+<h3>Onde cada mudança entra</h3>
+<div class="scroll"><table>
+<tr><th>Preciso de…</th><th>Faço…</th><th>Não toco em…</th></tr>
+<tr><td>Outra opção do agente</td><td>Entrada em <code>OPTIONS</code> e uso em <code>AgentBuilder.build</code></td><td>Flags, comandos, ajuda, cores</td></tr>
+<tr><td>Outro subagente</td><td>Prompt e descrições em <code>prompts.py</code>; método, lista e <code>SUBAGENT_MODES</code> em <code>subagents.py</code></td><td><code>AgentBuilder</code>, terminal</td></tr>
+<tr><td>Outra ferramenta</td><td>Função em <code>Toolset.build</code> e atributo; método em <code>IncidentStore</code> se lê dados; cor em <code>TOOL_STYLES</code>, opcional</td><td>Turno, exibição</td></tr>
+<tr><td>Outro modo de exibição</td><td>Classe com <code>render</code> e <code>show_answer</code>, entrada em <code>OPTIONS['stream']</code> e na ligação de <code>PlaygroundCli</code></td><td><code>TurnRunner</code></td></tr>
+<tr><td>Outro comando de consulta</td><td>Método em <code>ChatScreens</code> e entrada no dicionário de <code>ChatSession._command</code></td><td>Agente</td></tr>
+<tr><td>Editar a ação antes de aprovar</td><td><code>ApprovalPrompt._decision</code></td><td>Laço do turno</td></tr>
+<tr><td>Outro incidente</td><td>Arquivos em <code>workspace/incidents/</code></td><td>Código</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<p>Os mesmos da refatoração de <code>parsers</code>.</p>
+<table>
+<tr><th>Padrão</th><th>Regra</th><th>Como conferir</th></tr>
+<tr><td>Docstring</td><td>Toda classe diz o que faz e seus parâmetros; função e método, uma frase. As regras da doc que estavam em comentários vão para cá</td><td>Leitura por <code>ast</code></td></tr>
+<tr><td>Guia de teste</td><td>A docstring de cada arquivo traz comando completo, o que confere, saída esperada e custo</td><td>Abrir o arquivo</td></tr>
+<tr><td>Sem comentários</td><td>Nenhum <code>#</code> de comentário</td><td><code>tokenize</code></td></tr>
+<tr><td>Erros</td><td><code>@guarded</code> em toda função e método; <code>@guarded_tool</code> nas ferramentas. Exceção: <code>RoutedModel</code></td><td><code>ast</code></td></tr>
+<tr><td>Saída</td><td><code>print</code> e <code>input</code> só em <code>cli/terminal.py</code>, nos testes do fim dos arquivos e em <code>teste.py</code></td><td>Busca</td></tr>
+<tr><td>Dependência</td><td>As camadas da seção 5. <code>incident_store</code>, <code>errors</code> e <code>logging_setup</code> não importam LangChain</td><td>Leitura dos imports</td></tr>
+<tr><td>Teste isolado</td><td>Fim de cada arquivo com classe ou função, sem rede e sem escrever em <code>workspace/</code>; pode importar <code>fakes.py</code>. Só importa módulos que não importam o próprio arquivo: senão a classe existe duas vezes. Exceções: <code>run_agent.py</code>, conferido por <code>--help</code> e <code>teste.py</code>; <code>prompts.py</code> e <code>schemas.py</code>, sem lógica</td><td>Rodar os arquivos pelo caminho e com <code>-m</code></td></tr>
+<tr><td>Tamanho</td><td><code>agent.py</code> até 140 linhas; os outros até 220</td><td><code>smoke_test.py</code></td></tr>
+<tr><td>Idioma</td><td>Código em inglês; docstrings, mensagens e prompts em português</td><td>Leitura</td></tr>
+</table>
+</section>
+
+<section data-section="patterns">
+<h3>Usados</h3>
+{{patterns_used}}
+<h3>Descartados</h3>
+{{patterns_discarded}}
+<h3>O que a segunda passagem mudou</h3>
+<p>De 28 para 26 caixas novas e de 4 para 2 tipos de erro, sem perder requisito nem cenário.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<div class="scroll"><table>
+<tr><th>Passo</th><th>Entrega</th><th>Verificação</th></tr>
+<tr><td>0</td><td>Registro do comportamento atual com modelo falso, fora do repositório: prompts e esquemas recebidos por cada agente, textos das ferramentas, saída do chat nos dois modos de <code>--stream</code>, ajuda do <code>--help</code>. Rodar o <code>smoke_test.py</code> (hoje passa, medido numa cópia)</td><td>O registro roda no código atual</td></tr>
+<tr><td>1</td><td>Mover <code>incidents/</code> e <code>skills/</code> para <code>workspace/</code> com <code>git mv</code>; restaurar o log; exceção no <code>.gitignore</code></td><td><code>git check-ignore</code> não acusa o log; entre 13 e 60 linhas</td></tr>
+<tr><td>2</td><td><code>errors.py</code>, <code>logging_setup.py</code>, <code>incident_store.py</code></td><td>Testes isolados; F2 e F9</td></tr>
+<tr><td>3</td><td><code>options.py</code>, <code>tools.py</code>, <code>subagents.py</code>; docstrings de <code>prompts.py</code> e <code>schemas.py</code></td><td>Esquemas e textos iguais ao passo 0</td></tr>
+<tr><td>4</td><td><code>fakes.py</code>, <code>agent_builder.py</code>, <code>agent.py</code></td><td><code>smoke_test.py</code>; prompts e ferramentas de cada agente iguais ao passo 0; F10</td></tr>
+<tr><td>5</td><td><code>cli/terminal.py</code>, <code>transcript.py</code>, <code>renderers.py</code>, <code>turn.py</code></td><td>Testes isolados; F3 e F4; texto igual ao passo 0</td></tr>
+<tr><td>6</td><td><code>cli/screens.py</code>, <code>chat.py</code>, <code>app.py</code>, <code>run_agent.py</code>, <code>teste.py</code></td><td><code>teste.py --offline</code>: 13 de 13; F5</td></tr>
+<tr><td>7</td><td>Conferência: padrões da seção 12, F6 com os dois protótipos, Play e <code>-m</code> em todos os arquivos, uma execução real do prompt padrão (com custo)</td><td>Resultado escrito abaixo</td></tr>
+</table></div>
+<h3>Resultado</h3>
+<p>A preencher depois da implementação.</p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>O log do INC-2043.</strong> Não está no git nem na pasta. O post-mortem antigo (commit <code>b9424d5^</code>), escrito pelo agente, cita três linhas dele: 14:14:02, 14:15:10 e 14:15:19. Proposta: reconstruir um log com essas três e outras coerentes com o relato e as métricas, entre 13 e 60 linhas, para o padrão cortar e <code>--context deep</code> mostrar tudo. Será um conteúdo novo. Se você tem o original, use-o.</li>
+<li><strong>Conflito com a convenção do <code>doc-to-agent</code></strong> (C4). Imports, motor copiado e comentários deixam de seguir a skill. Rodá-la de novo aqui desfaria o trabalho. Alternativa: atualizar a skill depois, num pedido à parte.</li>
+<li><strong><code>workspace/</code></strong> (C5). Alternativa: manter a raiz e negar escrita no código por permissão; move menos arquivos, mas o agente passa a ver também todos os fontes novos.</li>
+<li><strong>Corrigir falhas dentro da refatoração.</strong> F2 a F5 mudam o comportamento em caso de erro. Alternativa: só mover código e corrigir depois.</li>
+<li><strong><code>usage.md</code> fica intocado</strong>, porque você não pediu documentação. Quatro trechos envelhecem: a pasta <code>incidents/</code>, <code>updates</code> como único modo com pausas, a frase de <code>--dynamic</code> e a seção <em>Subagentes dinâmicos</em>. Os dois últimos já estão errados hoje. Posso corrigir só esses se quiser.</li>
+<li><strong><code>build_agent</code> perde cinco parâmetros.</strong> Nenhum código do repositório além de <code>run_agent.py</code> os passa; um notebook seu fora daqui pode passar.</li>
+<li><strong><code>teste.py</code> sem argumento usa o modelo real</strong>, como em <code>parsers</code>. Alternativa: offline por padrão.</li>
+<li><strong>Sem teclado na aprovação, o turno termina</strong> em vez de recusar.</li>
+<li><strong>Nível de log padrão <code>WARNING</code></strong>, sem variável de ambiente.</li>
+<li><strong>Uma execução real no passo 7</strong>, com custo.</li>
+</ol>
+<h3>Assumido, a confirmar na implementação</h3>
+<ul><li>Descrição e esquema idênticos foram medidos em <code>shared_lookup</code>; as outras três ferramentas seguem a mesma forma e são conferidas no passo 3.</li><li>Todos os arquivos cabem em 220 linhas com docstrings e teste.</li><li>S16 e S26 não foram sondados.</li><li>O Ctrl+C foi simulado por uma exceção no modelo. Com o teclado, e com subagentes em paralelo, uma chamada já iniciada pode terminar (e ser cobrada) depois do cancelamento.</li></ul>
+<h3>Visto fora do escopo</h3>
+<ul><li><code>using_skills</code> tem as mesmas causas: nomes genéricos e motor copiado.</li><li>O modelo padrão <code>anthropic:claude-sonnet-4-6</code> difere do exemplo da convenção (<code>claude-sonnet-5</code>); não foi alterado.</li><li>Fork e interpretador são beta no <code>deepagents</code> e emitem aviso; a API pode mudar.</li><li>A busca do runbook não ignora acentos: <code>atraso de detecção</code> não acha <code>atraso de deteccao</code> (medido).</li><li>Uma decisão candidata a ADR: um motor comum para os protótipos.</li></ul>
+</section>
+
+<section data-section="convention">
+<p>Pasta: <code>prototypes/subagents/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>, a mesma convenção de <code>parsers</code>. Tipos: <code>novo</code>, <code>feature</code>, <code>refatoracao</code>, <code>manutencao</code>.</p>
+<p><code>index.html</code> é gerado; nunca é editado à mão. Em <code>source/</code> ficam o modelo (<code>design.json</code>), a primeira passagem (<code>design-pass1.json</code>) e o texto (<code>content.html</code>).</p>
+<p>Refatoração dá ênfase às dores com evidência e ao contrato; manutenção, ao sintoma e à causa; feature e novo, à necessidade e ao encaixe.</p>
+<p>O status vai de “aguardando aprovação” para “em implementação” e “concluído”. Depois de concluído, só a seção Resultado é preenchida; a mudança seguinte ganha a própria pasta.</p>
+</section>
