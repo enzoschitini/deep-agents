@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON para Pydantic — guia de uso</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent:#2f5bd3;--accent-soft:#e7edfb;--bad:#b3261e;--bad-soft:#fbe9e7;--ok:#1f7a4d;--ok-soft:#e4f4ec;--warn-soft:#fdf3da;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent:#86a8ff;--accent-soft:#232f4d;--bad:#ff9a90;--bad-soft:#3d2321;--ok:#7fd3a6;--ok-soft:#1b3529;--warn-soft:#3b3119;--code:#232936}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1440px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13.5px}
+nav strong{display:block;margin-bottom:10px}
+nav ol{margin:0;padding-left:20px}
+nav li{margin:5px 0}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:52px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--line)}
+h3{font-size:16.5px;margin:28px 0 8px}
+p{margin:8px 0;max-width:88ch}
+ul,ol{max-width:88ch}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:12.8px;line-height:1.5;margin:0}
+pre code{background:none;padding:0;font-size:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+.meta{color:var(--soft);font-size:13.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--warn-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.box.bad{background:var(--bad-soft);border-color:var(--bad)}
+.box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols .box{margin:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 16px}
+.pair>div{min-width:0}
+.lbl{display:block;font-size:12.5px;font-weight:700;color:var(--accent);margin:0 0 4px}
+.sub{display:block;font-size:12px;color:var(--soft);margin:0 0 4px}
+pre.solo{margin:10px 0}
+@media (max-width:900px){.layout{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 16px}.cols,.pair{grid-template-columns:1fr}}
+@media print{nav{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<strong>Conteúdo</strong>
+<ol>
+<li><a href="#visao">Visão geral</a></li>
+<li><a href="#rapido">Início rápido</a></li>
+<li><a href="#exemplo">Modo exemplo</a></li>
+<li><a href="#spec">Modo especificação</a></li>
+<li><a href="#classe">Contrato da classe gerada</a></li>
+<li><a href="#erros">Erros</a></li>
+<li><a href="#completos">Exemplos completos</a></li>
+<li><a href="#limites">Limitações</a></li>
+</ol>
+</nav>
+<main>
+
+<h1>JSON para classe Pydantic: guia de uso</h1>
+<p class="meta">Módulo: <code>prototypes/parsers/json_to_model.py</code> · Data: 2026-12-01 · Público: quem escreve os JSONs · <span class="tag">Extra, não altera o parser</span></p>
+
+<h2 id="visao">1. Visão geral</h2>
+<p>Você entrega um JSON (um <code>dict</code> ou o texto JSON) e recebe uma <strong>classe</strong> Pydantic v2 (<code>type[BaseModel]</code>) criada com <code>pydantic.create_model</code>. Essa classe é passada a <code>TextParser.parse(text, system_prompt, schema)</code> como qualquer schema escrito à mão. O módulo não altera <code>parser.py</code>, <code>errors.py</code>, <code>tasks/</code> nem o fluxo do <code>TextParser.parse</code>.</p>
+<p>Existem dois modos de entrada.</p>
+<div class="cols">
+<div class="box"><strong>Modo exemplo</strong><p>O JSON é um dado de amostra. Os tipos são inferidos dos valores. Rápido, sem restrições, sem descrições. Use quando você tem um JSON de saída esperado e quer só a forma dele.</p></div>
+<div class="box"><strong>Modo especificação</strong><p>Cada campo declara tipo, restrições, default, descrição, <code>Literal</code>, <code>Enum</code>, uniões. Use quando a precisão importa e o LLM precisa ver descrições e limites no JSON Schema.</p></div>
+</div>
+
+<h3>Como o módulo escolhe o modo</h3>
+<p>Ordem fixa, aplicada depois de carregar a entrada e confirmar que a raiz é um objeto:</p>
+<ol>
+<li><code>mode="example"</code>: modo exemplo. A raiz inteira é dado de amostra; chaves com <code>$</code> são campos comuns.</li>
+<li><code>mode="spec"</code>: se a raiz tem a chave <code>"$fields"</code>, é um <strong>envelope</strong> (seção 4.1); senão a raiz inteira é o mapa de campos, e qualquer chave da raiz que comece com <code>$</code> dá <code>ConfigurationError("chave '&lt;k&gt;' só vale no envelope com $fields")</code>.</li>
+<li><code>mode="auto"</code> (padrão):
+<ul>
+<li>raiz com <code>"$fields"</code>: modo spec com envelope;</li>
+<li>senão, raiz com <code>"type" == "object"</code> <strong>e</strong> <code>"properties"</code> sendo <code>dict</code>: <code>ConfigurationError</code> (a entrada parece JSON Schema, que não é aceito; use <code>mode="example"</code> para tratá-la como exemplo);</li>
+<li>senão: modo exemplo.</li>
+</ul></li>
+</ol>
+<div class="box ok"><strong>Regra de bolso:</strong> o marcador <code>"$fields"</code> é a única coisa que liga o modo spec automaticamente. <code>{"idade": "int"}</code> em <code>auto</code> é um <em>exemplo</em> (campo <code>idade: str</code>); o mesmo dict com <code>mode="spec"</code> vira <code>idade: int</code>.</div>
+
+<h2 id="rapido">2. Início rápido</h2>
+<p>A API pública tem dois nomes e uma constante.</p>
+<pre class="solo"><code>EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class JsonModelBuilder:
+    def __init__(self, *, max_depth: int = 32) -> None: ...
+
+    def build(
+        self,
+        source: dict | str,
+        name: str | None = None,
+        *,
+        mode: str = "auto",
+        description: str | None = None,
+    ) -> type[BaseModel]: ...
+
+
+def json_to_model(
+    source: dict | str,
+    name: str | None = None,
+    *,
+    mode: str = "auto",
+    description: str | None = None,
+) -> type[BaseModel]:
+    """Atalho para JsonModelBuilder().build(source, name, mode=mode, description=description)."""</code></pre>
+<table>
+<thead><tr><th>Parâmetro</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>source</code></td><td><code>dict</code> (já carregado) ou <code>str</code> com o texto JSON. Qualquer outro tipo: <code>InvalidInputError</code>.</td></tr>
+<tr><td><code>name</code></td><td>Nome da classe raiz. Precedência: <code>name</code> &gt; <code>"$name"</code> do envelope (modo spec) &gt; <code>"Modelo"</code>. Validado como nome de classe (seção 5.2).</td></tr>
+<tr><td><code>mode</code></td><td><code>"auto"</code> (padrão), <code>"example"</code> ou <code>"spec"</code>. Outro valor: <code>ConfigurationError</code>.</td></tr>
+<tr><td><code>description</code></td><td>Docstring da classe raiz (vira <code>"description"</code> no JSON Schema). Precedência: <code>description</code> &gt; <code>"$description"</code> do envelope &gt; nenhuma. Se não for <code>str</code> nem <code>None</code>: <code>ConfigurationError</code>.</td></tr>
+<tr><td><code>max_depth</code> (construtor)</td><td><code>int</code> &ge; 1 (<code>bool</code> não conta como <code>int</code>). Senão <code>ConfigurationError("max_depth deve ser inteiro positivo")</code>.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Cada chamada cria classes <strong>novas</strong> (sem cache). <code>JsonModelBuilder</code> só guarda <code>max_depth</code>; uma instância pode ser reutilizada.</li>
+<li>Ao terminar com sucesso, <code>build</code> registra no logger <code>JsonModelBuilder</code>: <code>modelo criado: nome=... modo=... classes=...</code>.</li>
+</ul>
+<pre class="solo"><code>from prototypes.parsers.json_to_model import json_to_model
+
+Pedido = json_to_model({"numero": 1042, "cliente": {"nome": "Ana"}}, "Pedido")
+Contato = json_to_model(spec_json_texto)   # com "$fields": modo spec
+
+resultado = parser.parse(texto, "Extraia o pedido.", Pedido)</code></pre>
+<div class="box"><strong>Gere uma vez e reutilize.</strong> O <code>TextParser</code> guarda agentes por <code>(system_prompt, schema)</code>. Como cada <code>build</code> cria uma classe nova, chamar <code>json_to_model</code> a cada texto recria o agente a cada vez.</div>
+
+<h2 id="exemplo">3. Modo exemplo</h2>
+<p>O JSON inteiro é dado de amostra. Strings <strong>não</strong> viram <code>date</code>, UUID, e-mail ou URL por inferência (uma amostra é sinal fraco e um tipo estreito errado faz o parser rejeitar saídas corretas). Tipos ricos só aparecem se o <code>dict</code> Python já os trouxer, ou no modo especificação.</p>
+
+<h3>3.1 Tipo de cada valor</h3>
+<table>
+<thead><tr><th>Valor de amostra</th><th>Tipo inferido</th></tr></thead>
+<tbody>
+<tr><td><code>str</code> (qualquer conteúdo, inclusive data, UUID, e-mail, URL, <code>""</code>)</td><td><code>str</code></td></tr>
+<tr><td><code>bool</code> (testado antes de <code>int</code>)</td><td><code>bool</code></td></tr>
+<tr><td><code>int</code></td><td><code>int</code></td></tr>
+<tr><td><code>float</code> (inclusive <code>10.0</code>, <code>1e3</code>, <code>NaN</code>)</td><td><code>float</code></td></tr>
+<tr><td><code>null</code></td><td>sem tipo, anulável (ver 3.3)</td></tr>
+<tr><td>objeto com chaves</td><td>modelo aninhado</td></tr>
+<tr><td>objeto vazio <code>{}</code></td><td><code>dict[str, Any]</code></td></tr>
+<tr><td>lista / <code>tuple</code></td><td><code>list[T]</code>, T = fusão de todos os itens</td></tr>
+<tr><td>lista vazia <code>[]</code></td><td><code>list[Any]</code></td></tr>
+<tr><td>só em <code>dict</code> Python: <code>datetime</code> (testado antes de <code>date</code>), <code>date</code>, <code>time</code>, <code>Decimal</code>, <code>UUID</code></td><td>o próprio tipo</td></tr>
+</tbody>
+</table>
+
+<h3>3.2 Fusão de valores do mesmo lugar</h3>
+<p>Os valores que ocupam o mesmo lugar (itens de uma lista; o mesmo campo em objetos irmãos de uma lista) são fundidos num conjunto de tipos: uma lista ordenada de membros (no máximo um por espécie) mais um sinal <em>anulável</em>. Espécies: <code>str</code>, <code>bool</code>, <code>int</code>, <code>float</code>, <code>decimal</code>, <code>date</code>, <code>datetime</code>, <code>time</code>, <code>uuid</code>, <code>list</code>, <code>object</code>.</p>
+<ol>
+<li><code>null</code> só liga <em>anulável</em>.</li>
+<li>Espécie já presente: funde por dentro (lista funde os itens; objeto funde os campos, regra 5).</li>
+<li>Espécie nova: entra no fim.</li>
+<li><code>int</code> e <code>float</code> viram um único <code>float</code>, na posição do primeiro dos dois que apareceu. Nenhuma outra espécie se funde (<code>bool</code> + <code>int</code> vira <code>bool | int</code>; <code>decimal</code> + <code>float</code> vira <code>Decimal | float</code>).</li>
+<li>Fusão de objetos: campos na ordem da primeira aparição. Um campo ausente em pelo menos um dos objetos fundidos fica <strong>anulável</strong>.</li>
+</ol>
+
+<h3>3.3 Do conjunto à anotação, e obrigatório × opcional</h3>
+<ul>
+<li>Sem membros (só <code>null</code>, ou itens de lista vazia): <code>Any</code> (nunca <code>Any | None</code>).</li>
+<li>Um membro: o tipo dele; vários: união na ordem dos membros. Anulável com membros acrescenta <code>None</code> no fim.</li>
+<li>Membro <code>object</code> sem campos após a fusão: <code>dict[str, Any]</code>; com campos: classe aninhada.</li>
+<li>Campo não anulável: obrigatório, sem default.</li>
+<li>Campo anulável (valor <code>null</code>, ou <code>null</code> em algum irmão, ou ausente em algum irmão): default <code>None</code>. Anotação <code>T | None = None</code>, ou <code>Any = None</code> se não houver membros.</li>
+<li>O modo exemplo não gera <code>description</code>, restrições, <code>Literal</code> nem <code>Enum</code>.</li>
+</ul>
+
+<h3>3.4 Exemplos: JSON à esquerda, classe equivalente à direita</h3>
+<p>Onde a classe mostra só linhas de campo, ela é a raiz <code>Modelo</code>. O critério de aceite de cada linha é <code>json_to_model(entrada, **chamada).model_json_schema() == Equivalente.model_json_schema()</code>. Cabeçalho comum das classes equivalentes:</p>
+<pre class="solo"><code>from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from enum import Enum
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from pydantic import AnyUrl, BaseModel, ConfigDict, Field, StringConstraints
+
+from prototypes.parsers.json_to_model import EMAIL_PATTERN
+
+Email = Annotated[str, StringConstraints(pattern=EMAIL_PATTERN)]</code></pre>
+
+<div class="pair"><div><span class="lbl">E01</span><pre><code>{"nome": "Ana"}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    nome: str</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E02</span><pre><code>{"idade": 30}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    idade: int</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E03</span><pre><code>{"nota": 9.5}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    nota: float</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E04</span><span class="sub">texto</span><pre><code>'{"nota": 10.0}'</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    nota: float</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E05</span><pre><code>{"ativo": true}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    ativo: bool</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E06</span><pre><code>{"apelido": null}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    apelido: Any = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E07</span><pre><code>{"vazio": ""}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    vazio: str</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E08</span><span class="sub">strings com cara de data, UUID, e-mail e URL continuam str</span><pre><code>{"criado_em": "2024-05-01T10:00:00Z", "id": "1b4e28ba-2fa1-11d2-883f-0016d3cca427", "email": "ana@exemplo.com", "site": "https://exemplo.com"}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    criado_em: str
+    id: str
+    email: str
+    site: str</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E09</span><span class="sub">dict Python</span><pre><code>{"quando": datetime(2024, 5, 1, 10, 0), "dia": date(2024, 5, 1), "hora": time(10, 0), "preco": Decimal("9.90"), "id": UUID("1b4e28ba-2fa1-11d2-883f-0016d3cca427")}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    quando: datetime
+    dia: date
+    hora: time
+    preco: Decimal
+    id: UUID</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E10</span><pre><code>{"tags": ["a", "b"]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    tags: list[str]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E11</span><pre><code>{"valores": [1, 2.5]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    valores: list[float]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E12</span><pre><code>{"valores": [1, "a", 2.5, null]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    valores: list[float | str | None]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E13</span><pre><code>{"flags": [true, 1]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    flags: list[bool | int]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E14</span><pre><code>{"itens": []}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    itens: list[Any]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E15</span><pre><code>{"nulos": [null, null]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    nulos: list[Any]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E16</span><pre><code>{"matriz": [[1, 2], [3]]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    matriz: list[list[int]]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E17</span><pre><code>{"matriz": [[], [1.5]]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    matriz: list[list[float]]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E18</span><pre><code>{"meta": {}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    meta: dict[str, Any]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E19</span><pre><code>{"blocos": [{}, {}]}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    blocos: list[dict[str, Any]]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E20</span><pre><code>{"valor": [{"a": 1}, {"a": "x"}]}</code></pre></div><div><pre><code>class Valor(BaseModel):
+    a: int | str
+
+class Modelo(BaseModel):
+    valor: list[Valor]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E21</span><pre><code>{"contatos": ["ana@x.com", {"tel": "123"}]}</code></pre></div><div><pre><code>class Contatos(BaseModel):
+    tel: str
+
+class Modelo(BaseModel):
+    contatos: list[str | Contatos]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E22</span><pre><code>{"cliente": {"nome": "Ana"}}</code></pre></div><div><pre><code>class Cliente(BaseModel):
+    nome: str
+
+class Modelo(BaseModel):
+    cliente: Cliente</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E23</span><pre><code>{"itens": [{"sku": "A1", "qtd": 1}, {"sku": "B2", "obs": "frágil"}, {"sku": "C3", "qtd": null}]}</code></pre></div><div><pre><code>class Itens(BaseModel):
+    sku: str
+    qtd: int | None = None
+    obs: str | None = None
+
+class Modelo(BaseModel):
+    itens: list[Itens]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E24</span><pre><code>{"blocos": [{}, {"a": 1}]}</code></pre></div><div><pre><code>class Blocos(BaseModel):
+    a: int | None = None
+
+class Modelo(BaseModel):
+    blocos: list[Blocos]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E25</span><pre><code>{"pessoas": [{"end": {"rua": "A"}}, {"end": {"num": 1}}, {"end": null}]}</code></pre></div><div><pre><code>class End(BaseModel):
+    rua: str | None = None
+    num: int | None = None
+
+class Pessoas(BaseModel):
+    end: End | None = None
+
+class Modelo(BaseModel):
+    pessoas: list[Pessoas]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E26</span><span class="sub">nomes inválidos viram identificadores com alias; "º" vira "o" no NFKD</span><pre><code>{"first-name": "Ana", "class": "x", "1º lugar": true, "json": 1, "_id": 7, "a b": 1, "a_b": 2}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    first_name: str = Field(alias="first-name")
+    class_: str = Field(alias="class")
+    campo_1o_lugar: bool = Field(alias="1º lugar")
+    json_: int = Field(alias="json")
+    id: int = Field(alias="_id")
+    a_b: int = Field(alias="a b")
+    a_b_2: int = Field(alias="a_b")</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E27</span><span class="sub">chamada: <code>name="Pedido"</code>. A raiz reserva <code>Pedido</code>; pré-ordem: <code>Pedido2</code>, <code>Cliente</code>, <code>Cliente2</code></span><pre><code>{"pedido": {"cliente": {"nome": "Ana"}}, "cliente": {"id": 1}}</code></pre></div><div><pre><code>class Cliente(BaseModel):
+    nome: str
+
+class Pedido2(BaseModel):
+    cliente: Cliente
+
+class Cliente2(BaseModel):
+    id: int
+
+class Pedido(BaseModel):
+    pedido: Pedido2
+    cliente: Cliente2</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E28</span><pre><code>{"endereço de entrega": {"rua": "A"}, "2via": {"n": 1}}</code></pre></div><div><pre><code>class EnderecoDeEntrega(BaseModel):
+    rua: str
+
+class Modelo2via(BaseModel):
+    n: int
+
+class Modelo(BaseModel):
+    endereco_de_entrega: EnderecoDeEntrega = Field(alias="endereço de entrega")
+    campo_2via: Modelo2via = Field(alias="2via")</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E29</span><span class="sub">chamada: <code>name="Coisa", description="Uma coisa."</code></span><pre><code>{"a": 1}</code></pre></div><div><pre><code>class Coisa(BaseModel):
+    """Uma coisa."""
+
+    a: int</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E30</span><span class="sub">auto escolhe exemplo: não há "$fields"</span><pre><code>{"idade": "int"}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    idade: str</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">E31</span><span class="sub">auto escolhe exemplo; chaves com $ são campos comuns</span><pre><code>{"$id": 1, "$fields_x": 2}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    id: int = Field(alias="$id")
+    fields_x: int = Field(alias="$fields_x")</code></pre></div></div>
+
+<h2 id="spec">4. Modo especificação</h2>
+<p>Cada campo declara o próprio tipo. Liga sozinho com o marcador <code>"$fields"</code> (envelope) ou forçado com <code>mode="spec"</code>.</p>
+
+<h3 id="envelope">4.1 Envelope da raiz</h3>
+<pre class="solo"><code>{
+  "$name": "Contato",
+  "$description": "Um contato.",
+  "$config": {"extra": "forbid", "strict": false, "frozen": true},
+  "$fields": { "&lt;campo&gt;": &lt;spec&gt;, ... }
+}</code></pre>
+<ul>
+<li>Só essas quatro chaves; outra dá <code>ConfigurationError("chave desconhecida no envelope: '&lt;k&gt;'")</code>.</li>
+<li><code>"$fields"</code> é obrigatório quando há envelope e deve ser objeto; vazio dá <code>InvalidInputError("o objeto raiz não tem campos")</code>.</li>
+<li><code>"$name"</code>: nome de classe (5.2). <code>"$description"</code>: <code>str</code>. <code>"$config"</code>: seção 4.6.</li>
+<li>Sem envelope, com <code>mode="spec"</code>, a raiz inteira é o mapa de campos (atalho curto).</li>
+</ul>
+
+<h3>4.2 As quatro formas de spec de um campo</h3>
+<table>
+<thead><tr><th>Forma</th><th>Exemplo</th><th>Significado</th></tr></thead>
+<tbody>
+<tr><td>string</td><td><code>"int"</code>, <code>"str?"</code>, <code>"list[int] | null"</code></td><td>expressão de tipo (4.3)</td></tr>
+<tr><td>lista com <strong>exatamente 1</strong> elemento</td><td><code>["int"]</code>, <code>[{"sku": "str"}]</code></td><td><code>list[&lt;spec do elemento&gt;]</code></td></tr>
+<tr><td>objeto <strong>com</strong> chave <code>"type"</code></td><td><code>{"type": "float", "ge": 0}</code></td><td>descritor (4.4)</td></tr>
+<tr><td>objeto <strong>sem</strong> chave <code>"type"</code></td><td><code>{"nome": "str"}</code></td><td>objeto aninhado; as chaves são os campos (atalho de <code>{"type": "object", "fields": {...}}</code>)</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Lista com 0 ou 2 ou mais elementos, número, booleano ou <code>null</code> como spec: <code>ConfigurationError("especificação inválida no campo '&lt;caminho&gt;'")</code>.</li>
+<li>Objeto aninhado vazio (<code>{}</code> ou <code>"fields": {}</code>): <code>ConfigurationError</code> (para chave livre use <code>"dict"</code>).</li>
+<li>Um objeto aninhado que precise de um <strong>campo chamado <code>type</code></strong> usa a forma descritor: <code>{"type": "object", "fields": {"type": "str"}}</code>.</li>
+</ul>
+
+<h3>4.3 Expressões de tipo (string)</h3>
+<p>Gramática (espaços ignorados; nomes sem diferença de maiúsculas/minúsculas):</p>
+<pre class="solo"><code>expr  := term ( "|" term )*
+term  := atom [ "?" ]
+atom  := ESCALAR
+       | "list" [ "[" expr "]" ]
+       | "dict" [ "[" [ "str" "," ] expr "]" ]</code></pre>
+<table>
+<thead><tr><th>Nome (sinônimos)</th><th>Anotação Python</th></tr></thead>
+<tbody>
+<tr><td><code>str</code> (<code>string</code>)</td><td><code>str</code></td></tr>
+<tr><td><code>int</code> (<code>integer</code>)</td><td><code>int</code></td></tr>
+<tr><td><code>float</code> (<code>number</code>)</td><td><code>float</code></td></tr>
+<tr><td><code>bool</code> (<code>boolean</code>)</td><td><code>bool</code></td></tr>
+<tr><td><code>null</code> (<code>none</code>)</td><td><code>None</code></td></tr>
+<tr><td><code>decimal</code></td><td><code>decimal.Decimal</code></td></tr>
+<tr><td><code>date</code></td><td><code>datetime.date</code></td></tr>
+<tr><td><code>datetime</code></td><td><code>datetime.datetime</code></td></tr>
+<tr><td><code>time</code></td><td><code>datetime.time</code></td></tr>
+<tr><td><code>timedelta</code></td><td><code>datetime.timedelta</code></td></tr>
+<tr><td><code>uuid</code></td><td><code>uuid.UUID</code></td></tr>
+<tr><td><code>url</code></td><td><code>pydantic.AnyUrl</code></td></tr>
+<tr><td><code>email</code></td><td><code>Annotated[str, StringConstraints(pattern=EMAIL_PATTERN)]</code></td></tr>
+<tr><td><code>any</code></td><td><code>typing.Any</code></td></tr>
+<tr><td><code>list</code> / <code>list[T]</code></td><td><code>list[Any]</code> / <code>list[T]</code></td></tr>
+<tr><td><code>dict</code> / <code>dict[V]</code> / <code>dict[str, V]</code></td><td><code>dict[str, Any]</code> / <code>dict[str, V]</code> / <code>dict[str, V]</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li><code>X?</code> equivale a <code>X | null</code>. O <code>?</code> vale para o termo: <code>"int? | str"</code> é <code>int | str | None</code>.</li>
+<li>Membros da união: ordem de aparição, sem repetição, <code>None</code> sempre no fim.</li>
+<li>Se algum membro é <code>Any</code>, a união inteira vira <code>Any</code> (o sinal anulável continua valendo para o default).</li>
+<li><code>dict[K, V]</code> com <code>K</code> diferente de <code>str</code>/<code>string</code> é erro.</li>
+<li>Não há <code>Literal</code>, <code>Enum</code> nem objetos dentro de expressões de texto; para isso use descritor.</li>
+</ul>
+
+<h3>4.4 Descritor (objeto com <code>"type"</code>)</h3>
+<p><code>"type"</code> deve ser <code>str</code>. Se o texto, sem um <code>?</code> final, for uma destas palavras (sem diferença de maiúsculas), o descritor é <strong>estrutural</strong>: <code>object</code>, <code>list</code>, <code>dict</code>, <code>literal</code>, <code>enum</code>, <code>union</code>. O <code>?</code> final torna o resultado anulável (<code>"object?"</code>, <code>"literal?"</code>). Qualquer outro texto é uma expressão (4.3).</p>
+<table>
+<thead><tr><th>Chave</th><th>Onde vale</th><th>Valor</th><th>Efeito</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td>todos</td><td><code>str</code></td><td>tipo</td></tr>
+<tr><td><code>description</code></td><td>só no nível do campo</td><td><code>str</code></td><td><code>Field(description=...)</code></td></tr>
+<tr><td><code>default</code></td><td>só no nível do campo</td><td>JSON</td><td>default validado (4.5)</td></tr>
+<tr><td><code>examples</code></td><td>só no nível do campo</td><td>lista não vazia</td><td><code>Field(examples=...)</code> (não validado contra o tipo)</td></tr>
+<tr><td><code>fields</code></td><td><code>object</code> (obrigatória)</td><td>objeto não vazio</td><td>campos do modelo aninhado</td></tr>
+<tr><td><code>name</code></td><td><code>object</code>, <code>enum</code></td><td>nome de classe (5.2)</td><td>nome explícito da classe/enum</td></tr>
+<tr><td><code>doc</code></td><td><code>object</code></td><td><code>str</code></td><td>docstring da classe aninhada</td></tr>
+<tr><td><code>config</code></td><td><code>object</code></td><td>objeto (4.6)</td><td><code>model_config</code> da classe aninhada</td></tr>
+<tr><td><code>items</code></td><td><code>list</code> (opcional; sem ela, <code>Any</code>)</td><td>spec</td><td>tipo dos itens</td></tr>
+<tr><td><code>values</code></td><td><code>dict</code> (opcional; sem ela, <code>Any</code>)</td><td>spec</td><td>tipo dos valores</td></tr>
+<tr><td><code>choices</code></td><td><code>literal</code>, <code>enum</code> (obrigatória)</td><td>lista (4.4.1)</td><td>valores fixos</td></tr>
+<tr><td><code>variants</code></td><td><code>union</code> (obrigatória)</td><td>lista com 2 ou mais specs</td><td>membros da união</td></tr>
+<tr><td><code>ge</code>, <code>le</code>, <code>gt</code>, <code>lt</code>, <code>multiple_of</code></td><td>base <code>int</code>, <code>float</code>, <code>decimal</code></td><td>número (não <code>bool</code>)</td><td><code>Field(...)</code></td></tr>
+<tr><td><code>max_digits</code>, <code>decimal_places</code></td><td>base <code>decimal</code></td><td><code>int</code> &ge; 0 (<code>max_digits</code> &ge; 1)</td><td><code>Field(...)</code></td></tr>
+<tr><td><code>min_length</code>, <code>max_length</code></td><td>base <code>str</code>, <code>email</code>, <code>list</code>, <code>dict</code></td><td><code>int</code> &ge; 0</td><td><code>Field(...)</code></td></tr>
+<tr><td><code>pattern</code></td><td>base <code>str</code></td><td>regex aceita pelo Pydantic</td><td><code>Field(pattern=...)</code></td></tr>
+</tbody>
+</table>
+<p>Chave desconhecida: <code>ConfigurationError("chave desconhecida '&lt;k&gt;' no campo '&lt;caminho&gt;'")</code>. Chave existente mas imprópria para o tipo: <code>ConfigurationError("restrição '&lt;k&gt;' não vale para o tipo '&lt;type&gt;' no campo '&lt;caminho&gt;'")</code>. Falta de chave obrigatória: <code>ConfigurationError("falta '&lt;k&gt;' no campo '&lt;caminho&gt;'")</code>.</p>
+
+<h3>Base do tipo: quais restrições valem</h3>
+<p>Tira-se <code>None</code> da anotação. Se sobra <strong>um</strong> membro, a base é o nome canônico dele (<code>str</code>, <code>email</code>, <code>int</code>, <code>float</code>, <code>decimal</code>, <code>list</code>, <code>dict</code>...; descritor estrutural <code>list</code>/<code>dict</code> também conta). Se sobram dois ou mais, <strong>nenhuma</strong> restrição vale (<code>"int | str"</code> com <code>ge</code> é erro). <code>date</code>, <code>datetime</code>, <code>time</code>, <code>timedelta</code>, <code>uuid</code>, <code>url</code>, <code>bool</code>, <code>any</code>, <code>null</code>, <code>literal</code>, <code>enum</code>, <code>object</code> e <code>union</code> não aceitam restrições.</p>
+
+<h3>Validação dos valores das restrições</h3>
+<ul>
+<li><code>ge/le/gt/lt/multiple_of</code>: <code>int</code> ou <code>float</code>, não <code>bool</code>; <code>multiple_of</code> maior que 0. Na base <code>decimal</code>, cada valor é convertido com <code>Decimal(str(valor))</code>; nas outras bases passa como veio (<code>-1</code> continua <code>int</code>).</li>
+<li>O maior limite inferior (<code>ge</code>/<code>gt</code>) não pode passar do menor limite superior (<code>le</code>/<code>lt</code>); <code>min_length</code> &le; <code>max_length</code>.</li>
+<li><code>pattern</code>: <code>str</code> que o Pydantic aceita. O motor de regex do Pydantic é Rust: lookahead e lookbehind são rejeitados.</li>
+<li><code>description</code>, <code>doc</code>: <code>str</code>. <code>examples</code>: lista não vazia.</li>
+</ul>
+<p>Falha: <code>ConfigurationError("valor inválido para '&lt;k&gt;' no campo '&lt;caminho&gt;': &lt;detalhe&gt;")</code>.</p>
+
+<h3>Restrições em qualquer nível</h3>
+<p>As restrições se ligam ao tipo, não ao campo: a anotação vira <code>Annotated[base, Field(**restrições)]</code> e, se anulável, <code>Annotated[...] | None</code>. Por isso valem também dentro de <code>items</code>, <code>values</code> e <code>variants</code> (ex.: <code>list[Annotated[str, Field(max_length=4)]]</code>). Já <code>description</code>, <code>default</code> e <code>examples</code> dentro de <code>items</code>/<code>values</code>/<code>variants</code> dão <code>ConfigurationError("'&lt;k&gt;' só vale no nível do campo ('&lt;caminho&gt;')")</code>.</p>
+
+<h3 id="literal">4.4.1 <code>literal</code> e <code>enum</code></h3>
+<ul>
+<li><code>literal</code>: <code>choices</code> é lista não vazia de <code>str</code>, <code>int</code> ou <code>bool</code> (sem <code>null</code>, <code>float</code>, lista ou objeto), sem repetição (compara-se <code>(tipo, valor)</code>). Anotação <code>Literal[*choices]</code> na ordem dada. Para aceitar nulo use <code>"literal?"</code>.</li>
+<li><code>enum</code>: <code>choices</code> é lista não vazia <strong>toda</strong> de <code>str</code> ou <strong>toda</strong> de <code>int</code> (não <code>bool</code>), sem repetição. Cria <code>Enum</code> com mixin <code>str</code> ou <code>int</code>. Nome da classe: <code>name</code> ou o derivado do campo (5.2). Nome de cada membro: seção 5.3.</li>
+<li>Violação: <code>ConfigurationError("choices inválido no campo '&lt;caminho&gt;': &lt;detalhe&gt;")</code>.</li>
+</ul>
+
+<h3 id="union">4.4.2 <code>union</code></h3>
+<p>Cada variante é uma spec resolvida com a mesma chave do campo (objetos aninhados recebem nomes derivados do campo, com sufixo na colisão). A string <code>"null"</code> como variante torna a união anulável. Membros iguais são removidos; <code>None</code> vai para o fim. Menos de 2 variantes: <code>ConfigurationError</code>.</p>
+
+<h3>4.5 Obrigatório × opcional e defaults</h3>
+<ol>
+<li>Com <code>"default"</code>: o campo tem esse default.</li>
+<li>Sem <code>"default"</code> e anotação anulável (<code>?</code>, <code>null</code>, <code>"object?"</code>, variante <code>"null"</code>, <code>"any?"</code>): default <code>None</code>.</li>
+<li>Senão: obrigatório.</li>
+</ol>
+<p>O default é validado com <code>TypeAdapter(&lt;anotação completa, com restrições e None&gt;).validate_python(default)</code>; o valor <strong>validado</strong> é o que vai para o <code>Field</code> (ex.: <code>"2024-01-01"</code> em <code>date</code> vira <code>date(2024, 1, 1)</code>; <code>1.5</code> em <code>decimal</code> vira <code>Decimal("1.5")</code>). Falha: <code>ConfigurationError("default inválido no campo '&lt;caminho&gt;': &lt;primeira mensagem do Pydantic&gt;")</code>. Não existe "obrigatório mas anulável" nem chave <code>required</code>.</p>
+
+<h3 id="config">4.6 <code>config</code> / <code>$config</code></h3>
+<p>Objeto com no máximo estas chaves: <code>extra</code> em <code>"ignore"</code>, <code>"forbid"</code> ou <code>"allow"</code>; <code>strict</code> (<code>bool</code>); <code>frozen</code> (<code>bool</code>). Outra chave ou valor: <code>ConfigurationError("config inválida: '&lt;k&gt;'")</code>. Vale só para a classe onde é declarada (não herda para as aninhadas).</p>
+
+<h3>4.7 Exemplos: JSON à esquerda, classe equivalente à direita</h3>
+
+<div class="pair"><div><span class="lbl">S01</span><pre><code>{"$fields": {"nome": "str", "idade": "int", "altura": "float", "ativo": "bool"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    nome: str
+    idade: int
+    altura: float
+    ativo: bool</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S02</span><span class="sub">sinônimos e maiúsculas</span><pre><code>{"$fields": {"a": "string", "b": "Integer", "c": "NUMBER", "d": "boolean"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    a: str
+    b: int
+    c: float
+    d: bool</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S03</span><pre><code>{"$fields": {"apelido": "str?"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    apelido: str | None = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S04</span><pre><code>{"$fields": {"x": "int | str", "y": "int? | str", "z": "null", "w": "any", "v": "any?"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    x: int | str
+    y: int | str | None = None
+    z: None = None
+    w: Any
+    v: Any = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S05</span><pre><code>{"$fields": {"dia": "date", "quando": "datetime", "hora": "time", "duracao": "timedelta", "id": "uuid", "site": "url", "email": "email", "preco": "decimal"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    dia: date
+    quando: datetime
+    hora: time
+    duracao: timedelta
+    id: UUID
+    site: AnyUrl
+    email: Email
+    preco: Decimal</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S06</span><pre><code>{"$fields": {"a": "list[str]", "b": ["int"], "c": "list", "d": "list[list[float]]", "e": {"type": "list", "items": "str", "min_length": 1, "max_length": 5}, "f": "list[int?]"}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    a: list[str]
+    b: list[int]
+    c: list[Any]
+    d: list[list[float]]
+    e: list[str] = Field(min_length=1, max_length=5)
+    f: list[int | None]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S07</span><pre><code>{"$fields": {"a": "dict", "b": "dict[int]", "c": "dict[str, float]", "d": {"type": "dict", "values": "str", "max_length": 10}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    a: dict[str, Any]
+    b: dict[str, int]
+    c: dict[str, float]
+    d: dict[str, str] = Field(max_length=10)</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S08</span><pre><code>{"$fields": {"urgencia": {"type": "literal", "choices": ["baixa", "media", "alta"]}, "nivel": {"type": "literal?", "choices": [1, 2, 3]}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    urgencia: Literal["baixa", "media", "alta"]
+    nivel: Literal[1, 2, 3] | None = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S09</span><pre><code>{"$fields": {"cor": {"type": "enum", "name": "Cor", "choices": ["verde", "azul claro"]}, "prioridade": {"type": "enum", "choices": [1, 2]}}}</code></pre></div><div><pre><code>class Cor(str, Enum):
+    VERDE = "verde"
+    AZUL_CLARO = "azul claro"
+
+class Prioridade(int, Enum):
+    VALOR_1 = 1
+    VALOR_2 = 2
+
+class Modelo(BaseModel):
+    cor: Cor
+    prioridade: Prioridade</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S10</span><pre><code>{"$fields": {"score": {"type": "float", "ge": -1, "le": 1, "description": "De -1 a 1"}, "qtd": {"type": "int", "gt": 0, "multiple_of": 2}, "preco": {"type": "decimal", "ge": 0, "max_digits": 10, "decimal_places": 2}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    score: float = Field(ge=-1, le=1, description="De -1 a 1")
+    qtd: int = Field(gt=0, multiple_of=2)
+    preco: Decimal = Field(ge=Decimal("0"), max_digits=10, decimal_places=2)</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S11</span><pre><code>{"$fields": {"sigla": {"type": "str", "min_length": 2, "max_length": 3, "pattern": "^[A-Z]+$"}, "contato": {"type": "email?", "max_length": 80}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    sigla: str = Field(min_length=2, max_length=3, pattern="^[A-Z]+$")
+    contato: Annotated[Email, Field(max_length=80)] | None = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S12</span><pre><code>{"$fields": {"pagina": {"type": "int", "default": 1, "ge": 1}, "ordem": {"type": "str?", "default": "asc"}, "tags": {"type": "list[str]", "default": []}, "inicio": {"type": "date", "default": "2024-01-01"}, "cidade": {"type": "str", "examples": ["Recife", "Natal"]}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    pagina: int = Field(default=1, ge=1)
+    ordem: str | None = "asc"
+    tags: list[str] = []
+    inicio: date = date(2024, 1, 1)
+    cidade: str = Field(examples=["Recife", "Natal"])</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S13</span><pre><code>{"$fields": {"cliente": {"nome": "str", "email": "email?"}}}</code></pre></div><div><pre><code>class Cliente(BaseModel):
+    nome: str
+    email: Email | None = None
+
+class Modelo(BaseModel):
+    cliente: Cliente</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S14</span><span class="sub">objeto anulável com campo chamado "type"</span><pre><code>{"$fields": {"entrega": {"type": "object?", "name": "Endereco", "doc": "Endereço de entrega.", "description": "Onde entregar", "config": {"extra": "forbid"}, "fields": {"rua": "str", "type": "str"}}}}</code></pre></div><div><pre><code>class Endereco(BaseModel):
+    """Endereço de entrega."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rua: str
+    type: str
+
+class Modelo(BaseModel):
+    entrega: Endereco | None = Field(default=None, description="Onde entregar")</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S15</span><pre><code>{"$fields": {"itens": [{"sku": "str", "qtd": {"type": "int", "ge": 1}}]}}</code></pre></div><div><pre><code>class Itens(BaseModel):
+    sku: str
+    qtd: int = Field(ge=1)
+
+class Modelo(BaseModel):
+    itens: list[Itens]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S16</span><pre><code>{"$fields": {"destino": {"type": "union", "variants": [{"rua": "str"}, {"cep": "str"}, "null"]}}}</code></pre></div><div><pre><code>class Destino(BaseModel):
+    rua: str
+
+class Destino2(BaseModel):
+    cep: str
+
+class Modelo(BaseModel):
+    destino: Destino | Destino2 | None = None</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S17</span><pre><code>{"$name": "Contato", "$description": "Um contato.", "$config": {"extra": "forbid", "frozen": true}, "$fields": {"first-name": "str"}}</code></pre></div><div><pre><code>class Contato(BaseModel):
+    """Um contato."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    first_name: str = Field(alias="first-name")</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S18</span><span class="sub">chamada: <code>mode="spec"</code> (sem envelope)</span><pre><code>{"idade": "int"}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    idade: int</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S19</span><span class="sub">chamada: <code>name="B"</code> (o parâmetro vence o <code>$name</code>)</span><pre><code>{"$name": "A", "$fields": {"x": "int"}}</code></pre></div><div><pre><code>class B(BaseModel):
+    x: int</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S20</span><span class="sub">restrição dentro de items</span><pre><code>{"$fields": {"codigos": {"type": "list", "items": {"type": "str", "max_length": 4}}}}</code></pre></div><div><pre><code>class Modelo(BaseModel):
+    codigos: list[Annotated[str, Field(max_length=4)]]</code></pre></div></div>
+
+<div class="pair"><div><span class="lbl">S21</span><pre><code>{"$fields": {"mapa": {"type": "dict", "values": {"x": "int"}}}}</code></pre></div><div><pre><code>class Mapa(BaseModel):
+    x: int
+
+class Modelo(BaseModel):
+    mapa: dict[str, Mapa]</code></pre></div></div>
+
+<h2 id="classe">5. Contrato da classe gerada</h2>
+
+<h3>5.1 Forma de cada classe</h3>
+<pre class="solo"><code>create_model(
+    nome,
+    __doc__=doc_ou_None,
+    __config__=ConfigDict(
+        validate_by_name=True,
+        validate_by_alias=True,
+        serialize_by_alias=True,
+        protected_namespaces=(),
+        **config_declarada,
+    ),
+    **{nome_python: (anotacao, Field(...))},
+)</code></pre>
+<ul>
+<li>Campos na <strong>ordem da entrada</strong>.</li>
+<li><code>Field(...)</code> recebe só: <code>alias</code> (quando o nome Python difere da chave original), <code>description</code>, <code>default</code>, <code>examples</code>. As restrições ficam na anotação.</li>
+<li>Campo obrigatório: <code>Field()</code> sem default. Sem doc, a classe não tem <code>description</code> no JSON Schema.</li>
+<li><code>serialize_by_alias=True</code> faz <code>model_dump()</code> devolver as <strong>chaves originais</strong> do JSON (inclusive em <code>TextParser.parse</code>, que usa <code>model_dump(mode="json")</code>).</li>
+<li>Falha do próprio <code>create_model</code>: <code>ConfigurationError("não foi possível criar a classe '&lt;nome&gt;': &lt;erro&gt;")</code>.</li>
+</ul>
+
+<h3 id="nomes">5.2 Nomes de classes e aninhamento</h3>
+<ul>
+<li><strong>Nome explícito</strong> (<code>name</code> do <code>build</code>, <code>"$name"</code>, <code>"name"</code> de <code>object</code>/<code>enum</code>): deve casar com <code>^[A-Za-z_][A-Za-z0-9_]{0,63}$</code> e não ser palavra reservada. Senão <code>ConfigurationError("nome de classe inválido: '&lt;n&gt;'")</code>. O limite ASCII/64 vem do nome da tool que o <code>ToolStrategy</code> usa (nome da classe raiz).</li>
+<li><strong>Nome derivado da chave do campo</strong> (objetos aninhados, itens de lista de objetos, enums sem <code>name</code>):
+<ol>
+<li>NFKD e descarte do que não é ASCII;</li>
+<li>divide nos caracteres fora de <code>[A-Za-z0-9]</code>;</li>
+<li>cada pedaço não vazio: primeira letra maiúscula, resto inalterado; junta;</li>
+<li>vazio vira <code>"Modelo"</code>; começa com dígito vira <code>"Modelo"</code> + texto.</li>
+</ol>
+Ex.: <code>endereco_entrega</code> vira <code>EnderecoEntrega</code>; <code>pontosLevantados</code> vira <code>PontosLevantados</code>; <code>endereço de entrega</code> vira <code>EnderecoDeEntrega</code>; <code>2via</code> vira <code>Modelo2via</code>. Lista de objetos usa o nome do <strong>campo</strong>, sem singularizar: <code>itens</code> vira <code>Itens</code>. Listas de listas também.</li>
+<li><strong>Unicidade por chamada</strong>:
+<ol>
+<li>nomes explícitos são reservados antes de tudo; repetido: <code>ConfigurationError("nome de classe repetido: '&lt;n&gt;'")</code>;</li>
+<li>nomes derivados são atribuídos em <strong>pré-ordem</strong> (a classe reserva o nome antes dos filhos), campos na ordem da entrada, variantes na ordem dada. Se o nome já existe, tenta <code>Nome2</code>, <code>Nome3</code>, ...;</li>
+<li>o nome da raiz é reservado primeiro.</li>
+</ol></li>
+</ul>
+<p>Aninhamento: objeto dentro de objeto vira classe aninhada referenciada pelo campo (E22, S13); lista de objetos vira <code>list[Classe]</code> (E23, S15); a classe aninhada só existe como tipo do campo, com nome derivado do campo ou o <code>name</code> explícito.</p>
+
+<h3 id="campos">5.3 Nomes de campos, aliases e membros de enum</h3>
+<p>Nome Python do <strong>campo</strong> a partir da chave original:</p>
+<ol>
+<li>NFKD e conversão para ASCII;</li>
+<li>cada caractere fora de <code>[A-Za-z0-9_]</code> vira <code>_</code>; colapsa <code>_</code> repetidos; tira <code>_</code> do começo e do fim;</li>
+<li>vazio vira <code>"campo"</code>; começa com dígito vira <code>"campo_"</code> + texto;</li>
+<li>se for palavra reservada ou atributo de <code>BaseModel</code>, acrescenta <code>"_"</code> (<code>class</code> vira <code>class_</code>, <code>json</code> vira <code>json_</code>, <code>model_config</code> vira <code>model_config_</code>);</li>
+<li>já usado na mesma classe: <code>nome_2</code>, <code>nome_3</code>, ... (ordem da entrada);</li>
+<li>se o resultado difere da chave original, o campo recebe <code>Field(alias=chave_original)</code>.</li>
+</ol>
+<p>Nome do <strong>membro de enum</strong> a partir do valor (<code>str(valor)</code> para <code>int</code>): passos 1 e 2 acima, depois <code>upper()</code>; vazio vira <code>"VALOR"</code>; começa com dígito vira <code>"VALOR_"</code> + texto; repetido: <code>_2</code>, <code>_3</code>. Ex.: <code>"azul claro"</code> vira <code>AZUL_CLARO</code>; <code>1</code> vira <code>VALOR_1</code>.</p>
+
+<h3>5.4 Optional e <code>model_json_schema()</code></h3>
+<p>Campo opcional é sempre <code>T | None = None</code> (ou <code>Any = None</code>). O JSON Schema é o que o Pydantic gera para a classe equivalente escrita à mão:</p>
+<ul>
+<li><code>title</code> é o nome da classe; <code>description</code> é a doc (se houver).</li>
+<li>Propriedades com a <strong>chave original</strong> (alias) e <code>title</code> derivado dela.</li>
+<li>Classes aninhadas e enums em <code>$defs</code>, referenciados por <code>$ref</code>.</li>
+<li><code>T | None</code> vira <code>anyOf: [..., {"type": "null"}]</code> com <code>"default": null</code>.</li>
+<li><code>Literal</code> vira <code>enum</code>; <code>extra="forbid"</code> vira <code>"additionalProperties": false</code>; <code>dict[str, Any]</code> vira <code>"additionalProperties": true</code>.</li>
+<li><code>Any</code> vira schema sem <code>type</code>.</li>
+</ul>
+
+<h3 id="parse">5.5 Compatibilidade com <code>TextParser.parse(text, system_prompt, schema)</code></h3>
+<ul>
+<li>A classe é <code>BaseModel</code>, então passa na checagem de <code>_agent_for</code>.</li>
+<li><code>ToolStrategy</code> usa o nome da classe raiz como nome da tool; a regra 5.2 garante nome válido.</li>
+<li><code>parse</code> devolve <code>model_dump(mode="json")</code>: chaves originais; <code>Decimal</code> como texto (<code>"1.50"</code>); <code>AnyUrl</code> normalizada (<code>"https://exemplo.com"</code> vira <code>"https://exemplo.com/"</code>); enum pelo valor; datas em ISO 8601; <code>timedelta</code> em ISO 8601 (<code>"P1D"</code>).</li>
+<li>Por nome Python a classe também valida: <code>M(first_name="Ana", class_="x", ...)</code> funciona; por alias, <code>M.model_validate({"first-name": "Ana", ...})</code> também.</li>
+<li>Gere a classe uma vez e reutilize (seção 2).</li>
+</ul>
+<p>Comportamentos verificados nos testes: B01 (round-trip por alias e por nome com a classe de E26), B02 (<code>model_dump(mode="json")</code> da classe de S05 traz <code>"https://exemplo.com/"</code>, <code>"1.50"</code>, <code>"P1D"</code>), B03 (<code>json_to_model({"a": 1}) is not json_to_model({"a": 1})</code>), B04 (com S10, <code>score=2</code> falha com <code>ValidationError</code> do Pydantic, não do pacote), B05 (<code>TextParser.parse</code> com a classe de S17 e um modelo de teste devolve <code>{"first-name": "Ana"}</code>).</p>
+
+<h2 id="erros">6. Erros</h2>
+<p>O módulo só usa a hierarquia de <code>prototypes/parsers/errors.py</code>; nenhuma exceção nova.</p>
+<ul>
+<li><code>InvalidInputError</code>: a entrada não pode ser lida como JSON utilizável (forma, tamanho, tipos Python, ciclo). Corrija o JSON.</li>
+<li><code>ConfigurationError</code>: a entrada foi lida, mas descreve um modelo inválido (spec, nomes, parâmetros). Corrija a especificação ou a chamada.</li>
+</ul>
+<p><code>&lt;caminho&gt;</code> é o caminho do campo a partir da raiz, com <code>.</code> entre níveis e <code>[]</code> para itens de lista: <code>cliente.endereco.rua</code>, <code>itens[].sku</code>. O texto JSON é lido com detecção de chave repetida; erros não previstos são convertidos pelo <code>guarded</code> do método onde ocorrem.</p>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Causa</th><th>Exceção</th><th>Mensagem</th><th>Como corrigir</th><th>Caso</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>source</code> não é <code>dict</code> nem <code>str</code></td><td>InvalidInputError</td><td><code>a entrada deve ser dict ou str JSON, não &lt;tipo&gt;</code></td><td>Passe um <code>dict</code> ou o texto JSON.</td><td>X01</td></tr>
+<tr><td>2</td><td><code>str</code> vazia ou só espaços</td><td>InvalidInputError</td><td><code>o JSON está vazio</code></td><td>Forneça o texto JSON.</td><td>X02</td></tr>
+<tr><td>3</td><td>JSON malformado</td><td>InvalidInputError</td><td><code>JSON malformado na linha &lt;l&gt;, coluna &lt;c&gt;: &lt;msg&gt;</code></td><td>Corrija a sintaxe na posição indicada (ex.: vírgula sobrando).</td><td>X03</td></tr>
+<tr><td>4</td><td>chave repetida no mesmo objeto (texto JSON)</td><td>InvalidInputError</td><td><code>chave repetida no JSON: '&lt;k&gt;'</code></td><td>Remova ou renomeie a chave duplicada.</td><td>X04</td></tr>
+<tr><td>5</td><td>raiz não é objeto</td><td>InvalidInputError</td><td><code>a raiz deve ser um objeto JSON, não &lt;tipo&gt;</code></td><td>Envolva a lista num objeto: <code>{"itens": [...]}</code>.</td><td>X05</td></tr>
+<tr><td>6</td><td>raiz sem campos (<code>{}</code> no exemplo; <code>$fields</code> vazio ou raiz vazia no spec)</td><td>InvalidInputError</td><td><code>o objeto raiz não tem campos</code></td><td>Declare ao menos um campo.</td><td>X06, X07</td></tr>
+<tr><td>7</td><td>aninhamento maior que <code>max_depth</code> (raiz = nível 1; cada objeto/lista dentro soma 1) ou <code>RecursionError</code> do <code>json.loads</code></td><td>InvalidInputError</td><td><code>aninhamento passa de &lt;max_depth&gt; níveis</code></td><td>Achate o JSON ou aumente <code>JsonModelBuilder(max_depth=...)</code>.</td><td>X08</td></tr>
+<tr><td>8</td><td>ciclo de referência em <code>dict</code> Python</td><td>InvalidInputError</td><td><code>referência circular na entrada</code></td><td>Quebre a referência circular.</td><td>X09</td></tr>
+<tr><td>9</td><td>valor não suportado em <code>dict</code> Python (<code>set</code>, <code>bytes</code>, objeto qualquer)</td><td>InvalidInputError</td><td><code>valor não suportado em '&lt;caminho&gt;': &lt;tipo&gt;</code></td><td>Troque por tipos JSON (ou <code>datetime</code>, <code>date</code>, <code>time</code>, <code>Decimal</code>, <code>UUID</code>).</td><td>X10</td></tr>
+<tr><td>10</td><td>chave não <code>str</code> em <code>dict</code> Python</td><td>InvalidInputError</td><td><code>chave não textual em '&lt;caminho&gt;': &lt;chave!r&gt;</code></td><td>Use chaves de texto.</td><td>X11</td></tr>
+<tr><td>11</td><td><code>mode</code> inválido</td><td>ConfigurationError</td><td><code>modo inválido: '&lt;mode&gt;' (use auto, example ou spec)</code></td><td>Use um dos três valores.</td><td>X12</td></tr>
+<tr><td>12</td><td><code>max_depth</code> inválido</td><td>ConfigurationError</td><td><code>max_depth deve ser inteiro positivo</code></td><td>Passe <code>int</code> &ge; 1.</td><td>X13</td></tr>
+<tr><td>13</td><td><code>description</code> não <code>str</code></td><td>ConfigurationError</td><td><code>description deve ser texto</code></td><td>Passe texto ou <code>None</code>.</td><td>X39</td></tr>
+<tr><td>14</td><td>raiz parece JSON Schema em <code>auto</code></td><td>ConfigurationError</td><td><code>a entrada parece JSON Schema, que não é aceito; use mode='example' para tratá-la como exemplo</code></td><td>Reescreva no formato spec (<code>"$fields"</code>) ou force <code>mode="example"</code>.</td><td>X15</td></tr>
+<tr><td>15</td><td>nome de classe inválido</td><td>ConfigurationError</td><td><code>nome de classe inválido: '&lt;n&gt;'</code></td><td>Use <code>^[A-Za-z_][A-Za-z0-9_]{0,63}$</code> e não use palavra reservada.</td><td>X14</td></tr>
+<tr><td>16</td><td>nome explícito repetido</td><td>ConfigurationError</td><td><code>nome de classe repetido: '&lt;n&gt;'</code></td><td>Dê nomes distintos.</td><td>X36</td></tr>
+<tr><td>17</td><td>chave desconhecida no envelope, ou <code>$</code> fora do envelope</td><td>ConfigurationError</td><td><code>chave desconhecida no envelope: '&lt;k&gt;'</code> / <code>chave '&lt;k&gt;' só vale no envelope com $fields</code></td><td>Use só <code>$name</code>, <code>$description</code>, <code>$config</code>, <code>$fields</code>, e <code>$</code> só com <code>$fields</code>.</td><td>X33, X34</td></tr>
+<tr><td>18</td><td><code>$fields</code>/<code>fields</code> não é objeto</td><td>ConfigurationError</td><td><code>'fields' deve ser um objeto em '&lt;caminho&gt;'</code></td><td>Passe um objeto de campos.</td><td></td></tr>
+<tr><td>19</td><td>spec inválida (número, bool, null, lista com tamanho diferente de 1)</td><td>ConfigurationError</td><td><code>especificação inválida no campo '&lt;caminho&gt;'</code></td><td>Use string, lista de 1 elemento ou objeto.</td><td>X31, X32</td></tr>
+<tr><td>20</td><td>objeto aninhado sem campos</td><td>ConfigurationError</td><td><code>objeto sem campos no campo '&lt;caminho&gt;' (para chave livre use "dict")</code></td><td>Declare campos ou use <code>"dict"</code>.</td><td>X30</td></tr>
+<tr><td>21</td><td>tipo desconhecido</td><td>ConfigurationError</td><td><code>tipo desconhecido '&lt;nome&gt;' no campo '&lt;caminho&gt;'</code></td><td>Use um nome da tabela 4.3.</td><td>X16</td></tr>
+<tr><td>22</td><td>expressão mal formada</td><td>ConfigurationError</td><td><code>expressão de tipo inválida '&lt;expr&gt;' no campo '&lt;caminho&gt;'</code></td><td>Feche colchetes, remova <code>|</code> solto, use um argumento em <code>list</code>.</td><td>X17</td></tr>
+<tr><td>23</td><td>chave de <code>dict</code> não <code>str</code> na expressão</td><td>ConfigurationError</td><td><code>chave de dict deve ser str no campo '&lt;caminho&gt;'</code></td><td>Use <code>dict[str, V]</code> ou <code>dict[V]</code>.</td><td>X18</td></tr>
+<tr><td>24</td><td>chave desconhecida no descritor</td><td>ConfigurationError</td><td><code>chave desconhecida '&lt;k&gt;' no campo '&lt;caminho&gt;'</code></td><td>Confira a tabela 4.4 (ex.: <code>min_items</code> não existe, use <code>min_length</code>).</td><td>X25</td></tr>
+<tr><td>25</td><td>restrição incompatível com o tipo</td><td>ConfigurationError</td><td><code>restrição '&lt;k&gt;' não vale para o tipo '&lt;type&gt;' no campo '&lt;caminho&gt;'</code></td><td>Remova a restrição, ou use um tipo único (não união) que a aceite.</td><td>X19, X20, X38</td></tr>
+<tr><td>26</td><td>valor de restrição inválido (tipo, sinal, limites trocados, regex)</td><td>ConfigurationError</td><td><code>valor inválido para '&lt;k&gt;' no campo '&lt;caminho&gt;': &lt;detalhe&gt;</code></td><td>Ajuste o valor; sem lookahead/lookbehind em <code>pattern</code>; limite inferior &le; superior.</td><td>X21, X22, X23</td></tr>
+<tr><td>27</td><td><code>description</code>/<code>default</code>/<code>examples</code> em <code>items</code>/<code>values</code>/<code>variants</code></td><td>ConfigurationError</td><td><code>'&lt;k&gt;' só vale no nível do campo ('&lt;caminho&gt;')</code></td><td>Mova a chave para o descritor do campo.</td><td>X35</td></tr>
+<tr><td>28</td><td>falta chave obrigatória (<code>fields</code>, <code>choices</code>, <code>variants</code>)</td><td>ConfigurationError</td><td><code>falta '&lt;k&gt;' no campo '&lt;caminho&gt;'</code></td><td>Acrescente a chave.</td><td>X29</td></tr>
+<tr><td>29</td><td><code>choices</code> inválido</td><td>ConfigurationError</td><td><code>choices inválido no campo '&lt;caminho&gt;': &lt;detalhe&gt;</code></td><td>Lista não vazia, sem repetição; <code>enum</code> toda <code>str</code> ou toda <code>int</code>.</td><td>X26, X27</td></tr>
+<tr><td>30</td><td><code>union</code> com menos de 2 variantes</td><td>ConfigurationError</td><td><code>union precisa de ao menos 2 variantes no campo '&lt;caminho&gt;'</code></td><td>Acrescente variantes.</td><td>X28</td></tr>
+<tr><td>31</td><td>default inválido</td><td>ConfigurationError</td><td><code>default inválido no campo '&lt;caminho&gt;': &lt;mensagem&gt;</code></td><td>Dê um default que o tipo (com restrições) aceite.</td><td>X24</td></tr>
+<tr><td>32</td><td><code>config</code>/<code>$config</code> inválida</td><td>ConfigurationError</td><td><code>config inválida: '&lt;k&gt;'</code></td><td>Só <code>extra</code> (<code>ignore</code>, <code>forbid</code>, <code>allow</code>), <code>strict</code>, <code>frozen</code>.</td><td>X37</td></tr>
+<tr><td>33</td><td><code>create_model</code> falha</td><td>ConfigurationError</td><td><code>não foi possível criar a classe '&lt;nome&gt;': &lt;erro&gt;</code></td><td>Leia o erro do Pydantic anexado à mensagem.</td><td></td></tr>
+</tbody>
+</table></div>
+<p>Exemplos de chamadas que falham, com o erro nº da tabela:</p>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Chamada</th><th>Exceção</th><th>Erro nº</th></tr></thead>
+<tbody>
+<tr><td>X01</td><td><code>json_to_model(42)</code></td><td>InvalidInputError</td><td>1</td></tr>
+<tr><td>X02</td><td><code>json_to_model("   ")</code></td><td>InvalidInputError</td><td>2</td></tr>
+<tr><td>X03</td><td><code>json_to_model('{"a": 1,}')</code></td><td>InvalidInputError</td><td>3</td></tr>
+<tr><td>X04</td><td><code>json_to_model('{"a": 1, "a": 2}')</code></td><td>InvalidInputError</td><td>4</td></tr>
+<tr><td>X05</td><td><code>json_to_model('[{"a": 1}]')</code></td><td>InvalidInputError</td><td>5</td></tr>
+<tr><td>X06</td><td><code>json_to_model({})</code></td><td>InvalidInputError</td><td>6</td></tr>
+<tr><td>X07</td><td><code>json_to_model({"$fields": {}})</code></td><td>InvalidInputError</td><td>6</td></tr>
+<tr><td>X08</td><td><code>json_to_model(d40)</code> com <code>d40</code> = dict aninhado em 40 níveis (<code>d = {"v": 1}</code> e, 39 vezes, <code>d = {"n": d}</code>); <code>JsonModelBuilder(max_depth=50).build(d40)</code> funciona</td><td>InvalidInputError</td><td>7</td></tr>
+<tr><td>X09</td><td><code>json_to_model(ciclo)</code> com <code>c = {}; c["a"] = c</code></td><td>InvalidInputError</td><td>8</td></tr>
+<tr><td>X10</td><td><code>json_to_model({"a": {1, 2}})</code></td><td>InvalidInputError</td><td>9</td></tr>
+<tr><td>X11</td><td><code>json_to_model({1: "x"})</code></td><td>InvalidInputError</td><td>10</td></tr>
+<tr><td>X12</td><td><code>json_to_model({"a": 1}, mode="xml")</code></td><td>ConfigurationError</td><td>11</td></tr>
+<tr><td>X13</td><td><code>JsonModelBuilder(max_depth=0)</code></td><td>ConfigurationError</td><td>12</td></tr>
+<tr><td>X14</td><td><code>json_to_model({"a": 1}, "meu modelo")</code> e <code>json_to_model({"a": 1}, "class")</code></td><td>ConfigurationError</td><td>15</td></tr>
+<tr><td>X15</td><td><code>json_to_model({"type": "object", "properties": {"a": {"type": "integer"}}})</code></td><td>ConfigurationError</td><td>14</td></tr>
+<tr><td>X16</td><td><code>json_to_model({"$fields": {"a": "inteiro"}})</code></td><td>ConfigurationError</td><td>21</td></tr>
+<tr><td>X17</td><td><code>json_to_model({"$fields": {"a": "list[int"}})</code></td><td>ConfigurationError</td><td>22</td></tr>
+<tr><td>X18</td><td><code>json_to_model({"$fields": {"a": "dict[int, str]"}})</code></td><td>ConfigurationError</td><td>23</td></tr>
+<tr><td>X19</td><td><code>json_to_model({"$fields": {"a": {"type": "int", "min_length": 1}}})</code></td><td>ConfigurationError</td><td>25</td></tr>
+<tr><td>X20</td><td><code>json_to_model({"$fields": {"a": {"type": "int | str", "ge": 1}}})</code></td><td>ConfigurationError</td><td>25</td></tr>
+<tr><td>X21</td><td><code>json_to_model({"$fields": {"a": {"type": "str", "pattern": "("}}})</code></td><td>ConfigurationError</td><td>26</td></tr>
+<tr><td>X22</td><td><code>json_to_model({"$fields": {"a": {"type": "str", "pattern": "(?&lt;=a)b"}}})</code></td><td>ConfigurationError</td><td>26</td></tr>
+<tr><td>X23</td><td><code>json_to_model({"$fields": {"a": {"type": "int", "ge": 10, "le": 1}}})</code></td><td>ConfigurationError</td><td>26</td></tr>
+<tr><td>X24</td><td><code>json_to_model({"$fields": {"a": {"type": "int", "default": "x"}}})</code></td><td>ConfigurationError</td><td>31</td></tr>
+<tr><td>X25</td><td><code>json_to_model({"$fields": {"a": {"type": "int", "minimo": 1}}})</code></td><td>ConfigurationError</td><td>24</td></tr>
+<tr><td>X26</td><td><code>json_to_model({"$fields": {"a": {"type": "literal", "choices": []}}})</code></td><td>ConfigurationError</td><td>29</td></tr>
+<tr><td>X27</td><td><code>json_to_model({"$fields": {"a": {"type": "enum", "choices": ["x", 1]}}})</code></td><td>ConfigurationError</td><td>29</td></tr>
+<tr><td>X28</td><td><code>json_to_model({"$fields": {"a": {"type": "union", "variants": ["int"]}}})</code></td><td>ConfigurationError</td><td>30</td></tr>
+<tr><td>X29</td><td><code>json_to_model({"$fields": {"a": {"type": "object"}}})</code></td><td>ConfigurationError</td><td>28</td></tr>
+<tr><td>X30</td><td><code>json_to_model({"$fields": {"a": {}}})</code></td><td>ConfigurationError</td><td>20</td></tr>
+<tr><td>X31</td><td><code>json_to_model({"$fields": {"a": ["int", "str"]}})</code></td><td>ConfigurationError</td><td>19</td></tr>
+<tr><td>X32</td><td><code>json_to_model({"$fields": {"a": 5}})</code></td><td>ConfigurationError</td><td>19</td></tr>
+<tr><td>X33</td><td><code>json_to_model({"$fields": {"a": "int"}, "extra": 1})</code></td><td>ConfigurationError</td><td>17</td></tr>
+<tr><td>X34</td><td><code>json_to_model({"$name": "X", "a": "int"}, mode="spec")</code></td><td>ConfigurationError</td><td>17</td></tr>
+<tr><td>X35</td><td><code>json_to_model({"$fields": {"a": {"type": "list", "items": {"type": "int", "description": "x"}}}})</code></td><td>ConfigurationError</td><td>27</td></tr>
+<tr><td>X36</td><td><code>json_to_model({"$fields": {"a": {"type": "object", "name": "X", "fields": {"b": "int"}}, "c": {"type": "enum", "name": "X", "choices": ["y"]}}})</code></td><td>ConfigurationError</td><td>16</td></tr>
+<tr><td>X37</td><td><code>json_to_model({"$config": {"extra": "talvez"}, "$fields": {"a": "int"}})</code></td><td>ConfigurationError</td><td>32</td></tr>
+<tr><td>X38</td><td><code>json_to_model({"$fields": {"a": {"type": "date", "ge": "2024-01-01"}}})</code></td><td>ConfigurationError</td><td>25</td></tr>
+<tr><td>X39</td><td><code>json_to_model({"a": 1}, description=5)</code></td><td>ConfigurationError</td><td>13</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="completos">7. Exemplos completos</h2>
+
+<h3>C1: aninhado (modo exemplo), <code>json_to_model(C1, "Pedido")</code></h3>
+<div class="pair"><div><pre><code>{
+  "numero": 1042,
+  "pago": true,
+  "total": 199.9,
+  "cupom": null,
+  "cliente": {
+    "nome": "Ana Souza",
+    "email": "ana@exemplo.com",
+    "endereco": {"rua": "Rua A", "numero": "12B", "complemento": null}
+  }
+}</code></pre></div><div><pre><code>class Endereco(BaseModel):
+    rua: str
+    numero: str
+    complemento: Any = None
+
+class Cliente(BaseModel):
+    nome: str
+    email: str
+    endereco: Endereco
+
+class Pedido(BaseModel):
+    numero: int
+    pago: bool
+    total: float
+    cupom: Any = None
+    cliente: Cliente</code></pre></div></div>
+
+<h3>C2: lista de objetos heterogêneos (modo exemplo), <code>json_to_model(C2, "Produto")</code></h3>
+<div class="pair"><div><pre><code>{
+  "produto": "Fone X",
+  "avaliacoes": [
+    {"autor": "ana", "nota": 5, "tags": ["som", "bateria"], "resposta": {"texto": "Obrigado!", "data": "2024-05-02"}},
+    {"autor": "bia", "nota": 3.5, "tags": [], "verificada": true},
+    {"autor": null, "nota": 1, "tags": ["entrega"], "resposta": null}
+  ]
+}</code></pre></div><div><pre><code>class Resposta(BaseModel):
+    texto: str
+    data: str
+
+class Avaliacoes(BaseModel):
+    autor: str | None = None
+    nota: float
+    tags: list[str]
+    resposta: Resposta | None = None
+    verificada: bool | None = None
+
+class Produto(BaseModel):
+    produto: str
+    avaliacoes: list[Avaliacoes]</code></pre></div></div>
+<p><strong>Por quê:</strong> <code>autor</code> é <code>null</code> num irmão, então é anulável; <code>nota</code> mistura <code>int</code> e <code>float</code>, vira <code>float</code>, e está presente em todos, então é obrigatório; <code>tags</code> tem uma lista vazia que se funde com <code>list[str]</code>; <code>resposta</code> falta num irmão e é <code>null</code> em outro, vira <code>Resposta | None = None</code>; <code>verificada</code> só aparece num irmão, então é opcional; <code>data</code> fica <code>str</code> (sem inferir data).</p>
+
+<h3>C3: especificação com restrições, <code>json_to_model(C3)</code></h3>
+<p>Reproduz <code>prototypes/parsers/tasks/comment_analysis.py</code>. Critério de aceite: <code>json_to_model(C3).model_json_schema() == AnaliseComentario.model_json_schema()</code> (importado de <code>prototypes.parsers.tasks.comment_analysis</code>). A classe equivalente é a própria <code>AnaliseComentario</code> (com <code>PontoLevantado</code>) desse módulo.</p>
+<div class="pair"><div><pre><code>{
+  "$name": "AnaliseComentario",
+  "$description": "Análise estruturada de um comentário ou texto de opinião.",
+  "$fields": {
+    "sentimento_geral": {"type": "literal", "choices": ["positivo", "negativo", "neutro", "misto"], "description": "Sentimento predominante do texto inteiro"},
+    "score_sentimento": {"type": "float", "ge": -1, "le": 1, "description": "De -1 (muito negativo) a 1 (muito positivo)"},
+    "confianca": {"type": "float", "ge": 0, "le": 1, "description": "Confiança da classificação, de 0 a 1"},
+    "emocoes": {"type": "list[str]", "description": "Emoções percebidas, ex.: alegria, frustração, raiva, surpresa"},
+    "intencao": {"type": "literal", "choices": ["elogio", "reclamacao", "duvida", "sugestao", "relato", "outro"], "description": "O que a pessoa quer com o comentário"},
+    "pontos_levantados": {
+      "type": "list",
+      "description": "Todos os pontos que a pessoa levantou, um por item",
+      "items": {
+        "type": "object",
+        "name": "PontoLevantado",
+        "doc": "Um ponto específico que a pessoa mencionou no texto.",
+        "fields": {
+          "ponto": {"type": "str", "description": "O ponto em poucas palavras, ex.: 'entrega atrasada'"},
+          "aspecto": {"type": "str", "description": "Categoria do ponto, ex.: preço, entrega, atendimento, qualidade, usabilidade"},
+          "sentimento": {"type": "literal", "choices": ["positivo", "negativo", "neutro"], "description": "Sentimento da pessoa sobre ESTE ponto"},
+          "trecho": {"type": "str", "description": "Trecho do texto original que sustenta o ponto"}
+        }
+      }
+    },
+    "urgencia": {"type": "literal", "choices": ["baixa", "media", "alta"], "description": "Quão urgente é responder ou agir"},
+    "risco_churn": {"type": "bool", "description": "True se a pessoa ameaça cancelar, trocar de empresa ou não comprar de novo"},
+    "precisa_resposta": {"type": "bool", "description": "True se o comentário pede uma resposta da empresa"},
+    "idioma": {"type": "str", "description": "Código do idioma do texto, ex.: pt, en, es, it"},
+    "resumo": {"type": "str", "description": "Resumo do comentário em uma frase"},
+    "sugestao_resposta": {"type": "str?", "description": "Sugestão curta de resposta à pessoa, ou null se não precisar de resposta"}
+  }
+}</code></pre></div><div><pre><code>from prototypes.parsers.tasks.comment_analysis import AnaliseComentario
+
+# Equivalente: a própria AnaliseComentario
+# (com a classe aninhada PontoLevantado)
+# definida em tasks/comment_analysis.py.
+#
+# json_to_model(C3).model_json_schema()
+#   == AnaliseComentario.model_json_schema()</code></pre></div></div>
+
+<h2 id="limites">8. Limitações</h2>
+<table>
+<thead><tr><th>Não suportado</th><th>Por quê</th></tr></thead>
+<tbody>
+<tr><td>JSON Schema padrão como entrada (recusado em <code>auto</code> com mensagem clara)</td><td>Ler JSON Schema exigiria <code>$ref</code>, <code>allOf</code>, <code>oneOf</code>, <code>if/then</code> e formatos, ou seja, um segundo módulo, contra o objetivo de pacote pequeno. A recusa evita gerar em silêncio um modelo com campos <code>type</code>/<code>properties</code>.</td></tr>
+<tr><td>Cache de classes e geração de código-fonte</td><td>Fora do escopo; cada chamada cria classes novas e o módulo fica sem estado. O reaproveitamento fica com quem chama.</td></tr>
+<tr><td>Inferir data, UUID, e-mail ou URL de strings no modo exemplo</td><td>Uma amostra é sinal fraco; um tipo estreito errado faz o <code>TextParser</code> rejeitar saídas corretas. Use o modo especificação.</td></tr>
+<tr><td><code>Literal</code> e <code>Enum</code> no modo exemplo</td><td>Não há como inferir valores fixos de uma amostra. Só por descritor (<code>choices</code>) no modo spec.</td></tr>
+<tr><td><code>Enum</code> com valores mistos ou <code>bool</code>; <code>literal</code> com <code>null</code>, <code>float</code>, lista ou objeto</td><td>Misturar tipos num <code>Enum</code> não tem mixin coerente. Para aceitar nulo use <code>"literal?"</code>.</td></tr>
+<tr><td><code>Literal</code>, <code>Enum</code> ou objetos dentro de expressões de texto</td><td>A gramática de string é curta de propósito; use descritor.</td></tr>
+<tr><td><code>dict[K, V]</code> com chave diferente de <code>str</code>; <code>dict[str, T]</code> tipado no modo exemplo</td><td>Num exemplo não dá para distinguir mapa de chave livre de objeto com campos; o objeto vazio <code>{}</code> é o único caso sem campos e vira <code>dict[str, Any]</code>.</td></tr>
+<tr><td>"Obrigatório mas anulável" e chave <code>required</code></td><td>Menos uma chave e menos combinações inválidas; anulável implica default <code>None</code> nos dois modos.</td></tr>
+<tr><td><code>min_items</code> / <code>max_items</code></td><td>Um nome por conceito; use <code>min_length</code>/<code>max_length</code> (nomes do Pydantic v2). <code>min_items</code> cai no erro 24.</td></tr>
+<tr><td>Restrições <code>ge</code>/<code>le</code> em <code>date</code>, <code>datetime</code>, <code>time</code>, <code>timedelta</code></td><td>O Pydantic valida limites em datas, mas não os publica no JSON Schema: o LLM não os veria e gastaria tentativas.</td></tr>
+<tr><td>Restrições em tipos união (ex.: <code>"int | str"</code> com <code>ge</code>)</td><td>Com dois ou mais membros não nulos, nenhuma restrição vale (base indefinida).</td></tr>
+<tr><td><code>pattern</code> com lookahead ou lookbehind</td><td>O motor de regex do Pydantic é Rust e os rejeita.</td></tr>
+<tr><td><code>email</code> como <code>EmailStr</code></td><td><code>email-validator</code> não está instalado e não vale uma dependência; <code>email</code> é <code>str</code> com <code>pattern</code> (<code>EMAIL_PATTERN</code>). <code>url</code> é <code>AnyUrl</code> e aceita qualquer esquema (http, mailto, ftp).</td></tr>
+<tr><td><code>config</code> herdado pelas classes aninhadas</td><td>Cada <code>config</code>/<code>$config</code> vale só para a classe onde é declarado.</td></tr>
+<tr><td>Nome de classe com caracteres não ASCII ou mais de 64 caracteres</td><td>A raiz vira nome de tool no <code>ToolStrategy</code>; nomes derivados são sempre PascalCase ASCII, sem singularizar.</td></tr>
+<tr><td>Entradas além de <code>max_depth</code> (padrão 32), ciclos, <code>set</code>, <code>bytes</code>, chaves não textuais</td><td>Protege contra recursão infinita e entradas patológicas sem limitar JSONs reais. Aumente <code>max_depth</code> se precisar.</td></tr>
+</tbody>
+</table>
+
+</main>
+</div>
+</body>
+</html>
