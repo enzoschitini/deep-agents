@@ -1,0 +1,2123 @@
+{
+ "meta": {
+  "title": "deep_agents em três camadas: harness, agentes e front-end",
+  "language": "pt-BR",
+  "type": "refactoring",
+  "subject": "camadas",
+  "date": "2026-12-01",
+  "status": "aguardando aprovação",
+  "scope": "deep_agents/ (e os imports de tests/ e prototypes/)"
+ },
+ "sources": [
+  {
+   "id": "chat",
+   "kind": "chat",
+   "path": "",
+   "used_for": "O pedido: separar `deep_agents/` em harness (core), montagem de agentes e front-end, com um harness único para vários agentes e interfaces"
+  },
+  {
+   "id": "code",
+   "kind": "code",
+   "path": "deep_agents/",
+   "used_for": "Lidos por inteiro: `agent.py`, `bootstrap.py`, `config.py`, `prompts/`, `toolkit/`, `subagents/`, `memory/build_memory.py`, `model/` (gateway, config, regras), `attachments/`, `server/`, `streaming/streamer.py`, `tracing/snapshot.py` e `tracer.py`. Lidos em parte: `cli/`, `tracing_app/`, frontend JS, resto de `streaming/` e `tracing/`"
+  },
+  {
+   "id": "tests",
+   "kind": "code",
+   "path": "tests/",
+   "used_for": "Rodada numa cópia fora do repositório: 189 testes passam. Imports e `monkeypatch` que dependem dos caminhos atuais"
+  },
+  {
+   "id": "lib",
+   "kind": "code",
+   "path": ".venv/Lib/site-packages/deepagents (0.7.19)",
+   "used_for": "Como o `HarnessProfile` é registrado, mesclado e consultado por `create_deep_agent`"
+  },
+  {
+   "id": "conv",
+   "kind": "convention",
+   "path": "deep_agents/CLAUDE.md",
+   "used_for": "Convenções: botão Play, textos da interface em italiano, docstrings em português, o que o agente pode escrever"
+  },
+  {
+   "id": "prefs",
+   "kind": "convention",
+   "path": "preferências registradas",
+   "used_for": "Padrões de código Python, arquitetura em HTML antes do código, nenhuma documentação não pedida"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "source": "chat",
+   "text": "`deep_agents/` fica organizada em três grupos: harness, montagem de agentes e front-end.",
+   "covered_by": [
+    "AgentRuntime",
+    "build_spec",
+    "ChatService"
+   ]
+  },
+  {
+   "id": "R2",
+   "source": "chat",
+   "text": "O harness tem só o core: processamento, gestão de tools, memória, modelos e gestão de prompts. Nenhum valor de prompt, lista de tools ou nome de agente.",
+   "covered_by": [
+    "AgentBuilder",
+    "AgentPrompts",
+    "ToolkitBuilder",
+    "MemoryBuilder",
+    "SubagentBuilder"
+   ]
+  },
+  {
+   "id": "R3",
+   "source": "chat",
+   "text": "O que personaliza (modelo, prompts, regras, skills, tools, subagents, memória, limites) é montado fora do harness e entregue a ele.",
+   "covered_by": [
+    "AgentSpec",
+    "PromptSpec",
+    "MemorySettings",
+    "build_spec"
+   ]
+  },
+  {
+   "id": "R4",
+   "source": "chat",
+   "text": "Um agente novo é uma pasta nova que compõe peças do harness; o harness não é editado.",
+   "covered_by": [
+    "load_agent",
+    "AgentSpec",
+    "harness_profile_scope"
+   ]
+  },
+  {
+   "id": "R5",
+   "source": "chat",
+   "text": "O harness oferece um padrão único para qualquer front-end usar um agente: montar, trocar de modelo, conversar, receber eventos e arquivos.",
+   "covered_by": [
+    "AgentRuntime.start",
+    "AgentRuntime.create_agent"
+   ]
+  },
+  {
+   "id": "R6",
+   "source": "chat",
+   "text": "O front-end reúne as interfaces numa pasta, com lugar para as próximas (agentes, envio de arquivos) sem mexer no harness.",
+   "covered_by": [
+    "chat_loop",
+    "main",
+    "ChatService.state"
+   ]
+  },
+  {
+   "id": "R7",
+   "source": "code",
+   "text": "É refatoração: o agente atual recebe o mesmo prompt e as mesmas tools, a API web não muda, as conversas gravadas continuam aparecendo e os testes continuam passando.",
+   "covered_by": [
+    "build_spec",
+    "AgentRuntime.start",
+    "AgentBuilder.build"
+   ]
+  },
+  {
+   "id": "R8",
+   "source": "prefs",
+   "text": "Código novo: docstring curta, sem comentários, erro tratado e logado, cada classe testável sozinha.",
+   "covered_by": [
+    "AgentSpec",
+    "AgentRuntime",
+    "harness_profile_scope"
+   ]
+  }
+ ],
+ "constraints": [
+  {
+   "id": "C1",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "Os pontos de entrada rodam também pelo botão Play (ajustam o `sys.path` antes dos imports).",
+   "how": "Cada `__main__.py` movido ganha a nova profundidade no `parents[N]` e é executado pelo caminho do arquivo na verificação.",
+   "elements": [
+    "chat_loop",
+    "main"
+   ]
+  },
+  {
+   "id": "C2",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "Textos da interface em italiano, docstrings em português, nomes de código em inglês.",
+   "how": "Mensagens novas visíveis ao usuário (agente desconhecido) saem em italiano; docstrings em português.",
+   "elements": [
+    "load_agent"
+   ]
+  },
+  {
+   "id": "C3",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "O agente não escreve em prompts, código Python nem na memória.",
+   "how": "`WorkspaceAccess` passa a negar escrita nas três pastas de camadas, o que cobre prompts e memória no lugar novo.",
+   "elements": [
+    "WorkspaceAccess.permissions"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "S1",
+   "kind": "main",
+   "situation": "`python -m deep_agents.frontend.web.server` sem `--agent`.",
+   "expected": "Sobe o agente `laura` com o mesmo modelo, prompt, tools, sessões e anexos de hoje.",
+   "handled_by": [
+    "main",
+    "load_agent",
+    "AgentRuntime.start"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S2",
+   "kind": "main",
+   "situation": "`python -m deep_agents.frontend.cli` e uma pergunta com busca.",
+   "expected": "Mesma resposta, painel `Fonti` e gravação da sessão de hoje.",
+   "handled_by": [
+    "chat_loop",
+    "AgentRuntime.start"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S3",
+   "kind": "alternative",
+   "situation": "Criar o agente `vendas`: pasta `agents/vendas/` e uma linha no catálogo.",
+   "expected": "`--agent vendas` sobe com prompts, tools e dados próprios; nenhum arquivo de `harness/` ou `frontend/` muda.",
+   "handled_by": [
+    "load_agent",
+    "AgentSpec",
+    "AgentRuntime.start"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S4",
+   "kind": "alternative",
+   "situation": "Trocar de modelo (`/modello` ou seletor da web).",
+   "expected": "Agente reconstruído com o perfil do mesmo `AgentSpec`; memória, sessão e canal lateral continuam.",
+   "handled_by": [
+    "AgentRuntime.create_agent",
+    "ChatService.set_model"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S5",
+   "kind": "edge",
+   "situation": "Dois agentes montados no mesmo processo com o mesmo modelo e perfis diferentes.",
+   "expected": "Cada um vê só o próprio perfil. Hoje o segundo herda o primeiro (medido).",
+   "handled_by": [
+    "harness_profile_scope",
+    "AgentBuilder.build"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S6",
+   "kind": "edge",
+   "situation": "Agente sem a pasta `rules/` ou `skills/`.",
+   "expected": "Monta com listas vazias de memória e skills.",
+   "handled_by": [
+    "AgentPrompts.memory_files",
+    "AgentPrompts.skills"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S7",
+   "kind": "edge",
+   "situation": "Um subagent usa um grupo de tools que o agente principal desligou.",
+   "expected": "O subagent continua com a tool, como hoje, publicando no mesmo canal lateral.",
+   "handled_by": [
+    "SubagentBuilder.build",
+    "AgentSpec.group_factories"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S8",
+   "kind": "failure",
+   "situation": "`--agent vendass` (nome errado).",
+   "expected": "Sai com a lista dos agentes existentes; nada é criado em disco.",
+   "handled_by": [
+    "load_agent"
+   ],
+   "error": "AgentSpecError",
+   "evidence": "assumed"
+  },
+  {
+   "id": "S9",
+   "kind": "failure",
+   "situation": "Definição inválida: pasta de prompts inexistente, `summary_prompt` sem `{messages}`, subagent repetido ou grupo chamado `files`.",
+   "expected": "Erro na montagem da definição dizendo o campo; o agente não sobe pela metade.",
+   "handled_by": [
+    "AgentSpec.__post_init__",
+    "PromptSpec.__post_init__"
+   ],
+   "error": "AgentSpecError",
+   "evidence": "assumed"
+  },
+  {
+   "id": "S10",
+   "kind": "failure",
+   "situation": "Grupo, tool ou subagent desconhecido na definição.",
+   "expected": "`ValueError` com os disponíveis, como hoje.",
+   "handled_by": [
+    "ToolkitBuilder",
+    "SubagentBuilder.build"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S11",
+   "kind": "failure",
+   "situation": "`create_deep_agent` falha (sem chave de API, modelo inexistente) durante a troca de modelo.",
+   "expected": "O registro de perfis volta ao estado anterior; a web e a CLI mantêm o modelo que funcionava.",
+   "handled_by": [
+    "harness_profile_scope",
+    "ChatService.set_model"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S12",
+   "kind": "failure",
+   "situation": "O modelo tenta editar uma regra, um `SKILL.md` ou um JS da interface por `/workspace/`.",
+   "expected": "Permissão negada. Hoje a escrita em `/workspace/prompts/rules/01_idioma.md` é permitida (medido).",
+   "handled_by": [
+    "WorkspaceAccess.permissions"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S13",
+   "kind": "operational",
+   "situation": "Primeira execução depois da mudança, com conversas, anexos e rastreamento já gravados.",
+   "expected": "Tudo aparece: os dados continuam em `deep_agents/data/`.",
+   "handled_by": [
+    "build_spec",
+    "AgentRuntime.start"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S14",
+   "kind": "operational",
+   "situation": "Abrir `frontend/cli/__main__.py` ou `frontend/web/server/__main__.py` e apertar Play.",
+   "expected": "Roda como hoje, a partir de qualquer pasta.",
+   "handled_by": [
+    "chat_loop",
+    "main"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S15",
+   "kind": "operational",
+   "situation": "Alguém importa de `agents` dentro do harness, meses depois.",
+   "expected": "`tests/test_layers.py` falha apontando arquivo e linha.",
+   "handled_by": [
+    "external:tests/test_layers.py"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S16",
+   "kind": "operational",
+   "situation": "`uv run --with pytest python -m pytest tests` sem chaves de API.",
+   "expected": "Os 189 testes atuais (com imports atualizados) e os novos passam, sem rede e sem custo.",
+   "handled_by": [
+    "external:pytest"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S17",
+   "kind": "operational",
+   "situation": "Digitar o comando antigo `python -m deep_agents.cli`.",
+   "expected": "`No module named`: os comandos novos substituem os antigos, sem atalhos de compatibilidade.",
+   "handled_by": [
+    "external:quem digita o comando"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S18",
+   "kind": "operational",
+   "situation": "Abrir a interface de rastreamento com runs antigos e novos.",
+   "expected": "Os dois aparecem e o diff de configurações funciona: as chaves do snapshot não mudam.",
+   "handled_by": [
+    "build_config_snapshot"
+   ],
+   "evidence": "read"
+  }
+ ],
+ "flows": [
+  {
+   "id": "start",
+   "title": "Subir uma interface com um agente",
+   "caption": "Caminho comum à CLI, ao servidor web e ao despejo de eventos.",
+   "nodes": [
+    {
+     "id": "cmd",
+     "kind": "start",
+     "text": "Comando com --agent (opcional)",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "find",
+     "kind": "decision",
+     "text": "O agente está no catálogo?",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "load_agent.load_agent"
+     ]
+    },
+    {
+     "id": "unknown",
+     "kind": "fail",
+     "text": "Sai listando os agentes",
+     "row": 1,
+     "col": 2
+    },
+    {
+     "id": "define",
+     "kind": "step",
+     "text": "Montar a definição do agente",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "build_spec.build_spec"
+     ]
+    },
+    {
+     "id": "valid",
+     "kind": "decision",
+     "text": "Definição válida?",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "AgentSpec.__post_init__",
+      "PromptSpec.__post_init__"
+     ]
+    },
+    {
+     "id": "invalid",
+     "kind": "fail",
+     "text": "Sai dizendo o campo errado",
+     "row": 3,
+     "col": 2
+    },
+    {
+     "id": "services",
+     "kind": "step",
+     "text": "Criar memória, tools, rastreamento e anexos",
+     "row": 4,
+     "col": 1,
+     "implemented_by": [
+      "AgentRuntime.start"
+     ]
+    },
+    {
+     "id": "parts",
+     "kind": "step",
+     "text": "Montar prompt, tools e subagents",
+     "row": 5,
+     "col": 1,
+     "implemented_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "id": "create",
+     "kind": "decision",
+     "text": "Criado com o perfil isolado?",
+     "row": 6,
+     "col": 1,
+     "implemented_by": [
+      "harness_profile_scope.harness_profile_scope",
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "id": "broken",
+     "kind": "fail",
+     "text": "Restaura o registro e mostra o erro",
+     "row": 6,
+     "col": 2
+    },
+    {
+     "id": "ready",
+     "kind": "end",
+     "text": "Interface atende",
+     "row": 7,
+     "col": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "cmd",
+     "to": "find"
+    },
+    {
+     "from": "find",
+     "to": "unknown",
+     "label": "não"
+    },
+    {
+     "from": "find",
+     "to": "define",
+     "label": "sim"
+    },
+    {
+     "from": "define",
+     "to": "valid"
+    },
+    {
+     "from": "valid",
+     "to": "invalid",
+     "label": "não"
+    },
+    {
+     "from": "valid",
+     "to": "services",
+     "label": "sim"
+    },
+    {
+     "from": "services",
+     "to": "parts"
+    },
+    {
+     "from": "parts",
+     "to": "create"
+    },
+    {
+     "from": "create",
+     "to": "broken",
+     "label": "não"
+    },
+    {
+     "from": "create",
+     "to": "ready",
+     "label": "sim"
+    }
+   ]
+  },
+  {
+   "id": "model",
+   "title": "Trocar de modelo com a interface aberta",
+   "caption": "O único caminho que reconstrói o agente depois da subida.",
+   "nodes": [
+    {
+     "id": "ask",
+     "kind": "start",
+     "text": "Pedido de troca de modelo",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "rebuild",
+     "kind": "step",
+     "text": "Reconstruir com a mesma definição",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "AgentRuntime.create_agent"
+     ]
+    },
+    {
+     "id": "ok",
+     "kind": "decision",
+     "text": "Reconstruiu?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "ChatService.set_model"
+     ]
+    },
+    {
+     "id": "keep",
+     "kind": "fail",
+     "text": "Mantém o anterior e avisa",
+     "row": 2,
+     "col": 2
+    },
+    {
+     "id": "swap",
+     "kind": "end",
+     "text": "Passa a usar o novo",
+     "row": 3,
+     "col": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "ask",
+     "to": "rebuild"
+    },
+    {
+     "from": "rebuild",
+     "to": "ok"
+    },
+    {
+     "from": "ok",
+     "to": "keep",
+     "label": "não"
+    },
+    {
+     "from": "ok",
+     "to": "swap",
+     "label": "sim"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "name": "frontend",
+   "may_use": [
+    "agents",
+    "harness"
+   ],
+   "why": "Interfaces: sabem falar com pessoas. De `agents` usam só o catálogo; uma interface não importa outra."
+  },
+  {
+   "name": "agents",
+   "may_use": [
+    "harness"
+   ],
+   "why": "Valores e escolhas de cada agente. Não conhecem tela, terminal nem HTTP."
+  },
+  {
+   "name": "harness",
+   "may_use": [],
+   "why": "Mecanismo. Não importa `agents` nem `frontend`; tudo que varia chega por parâmetro."
+  }
+ ],
+ "classes": [
+  {
+   "name": "chat_loop",
+   "file": "frontend/cli/__main__.py",
+   "layer": "frontend",
+   "row": 0,
+   "col": 2,
+   "why": "Já é a entrada da CLI; passa a escolher o agente em vez de importar `bootstrap`.",
+   "stereotype": "function",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "chat_loop",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent_id",
+       "type": "str",
+       "why": "Vem de `--agent`, cujo padrão `laura` mantém o Play funcionando."
+      }
+     ],
+     "returns": "None",
+     "does": "Carrega a definição, sobe o runtime e abre o `ChatCLI`; em erro desenha a mensagem e sai com código 1.",
+     "why": "Ponto onde a CLI escolhe o agente.",
+     "used_by": [
+      "external:terminal ou botão Play"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "main",
+   "file": "frontend/web/server/__main__.py",
+   "layer": "frontend",
+   "row": 0,
+   "col": 1,
+   "why": "Já é a entrada do servidor; ganha o argumento `--agent`.",
+   "stereotype": "function",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "main",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Lê `--agent`, `--port`, `--host`; sobe o runtime e o servidor HTTP de hoje.",
+     "why": "Ponto onde a web escolhe o agente.",
+     "used_by": [
+      "external:terminal ou botão Play"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "ChatService",
+   "file": "frontend/web/server/chat_service.py",
+   "layer": "frontend",
+   "row": 1,
+   "col": 3,
+   "why": "Mantém o turno da web como está; troca os imports de `bootstrap` e da CLI pelo harness.",
+   "stereotype": "movida · alterada",
+   "attributes": [
+    {
+     "name": "backend",
+     "type": "AgentRuntime",
+     "why": "O runtime em uso; nome do atributo mantido para não reescrever a classe.",
+     "visibility": "+"
+    }
+   ],
+   "methods": [
+    {
+     "name": "state",
+     "visibility": "+",
+     "params": [],
+     "returns": "dict",
+     "does": "Acrescenta `suggestions` (de `backend.spec`) ao estado de hoje.",
+     "why": "A tela não conhece o agente; recebe dele.",
+     "used_by": [
+      "external:navegador (GET /api/state)"
+     ]
+    },
+    {
+     "name": "set_model",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "choice",
+       "type": "str",
+       "why": "O que a pessoa escolheu."
+      }
+     ],
+     "returns": "str | None",
+     "does": "Pede o agente novo a `create_agent`; só troca se não houver erro. Passa a usar `harness.model.catalog.resolve_choice`.",
+     "why": "Regra de troca da web, como hoje.",
+     "used_by": [
+      "external:navegador (POST /api/model)"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "load_agent",
+   "file": "agents/catalog.py",
+   "layer": "agents",
+   "row": 1,
+   "col": 1,
+   "why": "Único lugar que lista os agentes; o front-end não importa pastas de agentes.",
+   "stereotype": "function",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "load_agent",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent_id",
+       "type": "str",
+       "why": "Escolha de quem executa; o padrão `laura` fica no `argparse` de cada entrada."
+      }
+     ],
+     "returns": "AgentSpec",
+     "does": "Procura no dicionário `AGENTS`, chama a função do agente e confere que o `id` bate com a chave.",
+     "why": "Tradução de texto digitado para definição, igual para todas as interfaces.",
+     "used_by": [
+      "chat_loop.chat_loop",
+      "main.main",
+      "flow:find"
+     ],
+     "raises": [
+      "AgentSpecError"
+     ]
+    }
+   ],
+   "responsibility": "Entregar a definição de um agente pelo identificador.",
+   "changes_when": "entra ou sai um agente",
+   "keep_because": "Dentro de cada interface, as três entradas repetiriam a lista de agentes e passariam a importar suas pastas.",
+   "isolated_test": "Chamar com `laura` e conferir `spec.id`; com nome errado esperar `AgentSpecError` listando os ids."
+  },
+  {
+   "name": "build_spec",
+   "file": "agents/laura/agent.py",
+   "layer": "agents",
+   "row": 1,
+   "col": 0,
+   "why": "É o `bootstrap.py` mais os valores de `agent.py` e dos `config.py`, juntos na pasta do agente.",
+   "stereotype": "function",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "build_spec",
+     "visibility": "+",
+     "params": [],
+     "returns": "AgentSpec",
+     "does": "Monta `PromptSpec`, `HarnessProfile`, grupos (`tavily`, `vector_db`), subagents (`pesquisador`, `redator`), `workspace=PACKAGE_DIR`, `data_dir=DATA_DIR`.",
+     "why": "Cada agente tem a própria função de montagem; é o que se copia para criar outro.",
+     "used_by": [
+      "load_agent.load_agent",
+      "flow:define"
+     ],
+     "raises": [
+      "AgentSpecError"
+     ]
+    }
+   ],
+   "responsibility": "Declarar o agente Laura com os valores de hoje.",
+   "changes_when": "o agente Laura muda de modelo, texto, tool, subagent ou limite",
+   "keep_because": "No catálogo, cada agente novo faria o mesmo arquivo crescer e misturar valores de todos.",
+   "isolated_test": "Chamar sem rede e comparar modelo, nomes das tools, subagents e limites com os valores registrados antes da mudança."
+  },
+  {
+   "name": "PromptSpec",
+   "file": "harness/spec.py",
+   "layer": "harness",
+   "row": 2,
+   "col": 0,
+   "why": "Separa o valor dos prompts da gestão deles (`AgentPrompts`).",
+   "stereotype": "dataclass frozen",
+   "attributes": [
+    {
+     "name": "root",
+     "type": "Path",
+     "why": "Pasta com `rules/` e `skills/`, montada em `/prompts/`.",
+     "visibility": "+"
+    },
+    {
+     "name": "system_prompt",
+     "type": "str",
+     "why": "Hoje a constante `SYSTEM_PROMPT`.",
+     "visibility": "+"
+    },
+    {
+     "name": "today_prompt",
+     "type": "str",
+     "why": "Modelo do bloco da data, com `{today}`.",
+     "visibility": "+"
+    },
+    {
+     "name": "summary_prompt",
+     "type": "str",
+     "why": "Prompt do resumo de contexto; o começo dele marca as chamadas de resumo.",
+     "visibility": "+"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__post_init__",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Confere que `root` é pasta e que `{messages}` e `{today}` existem.",
+     "why": "Um prompt sem o marcador só falharia no meio de uma conversa longa.",
+     "used_by": [
+      "external:dataclass",
+      "flow:valid"
+     ],
+     "raises": [
+      "AgentSpecError"
+     ]
+    }
+   ],
+   "responsibility": "Guardar os textos de prompt de um agente já validados.",
+   "changes_when": "o harness passa a precisar de outro texto",
+   "keep_because": "Dentro de `AgentSpec`, `AgentPrompts` dependeria da definição inteira para ler quatro campos.",
+   "isolated_test": "Criar com um `summary_prompt` sem `{messages}` e esperar `AgentSpecError`."
+  },
+  {
+   "name": "AgentSpec",
+   "file": "harness/spec.py",
+   "layer": "harness",
+   "row": 2,
+   "col": 1,
+   "why": "É o contrato entre a montagem de agentes e o harness; hoje esses valores estão em seis arquivos.",
+   "stereotype": "dataclass frozen",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "str",
+     "why": "Identifica o agente no erro e no `--agent`; vira nome de pasta, por isso só `a-z0-9_-`.",
+     "visibility": "+"
+    },
+    {
+     "name": "model",
+     "type": "ModelConfig",
+     "why": "Modelo inicial, hoje a constante `MODEL` de `bootstrap.py`.",
+     "visibility": "+"
+    },
+    {
+     "name": "workspace",
+     "type": "Path",
+     "why": "Pasta montada em `/workspace/`. Hoje definida em três arquivos diferentes.",
+     "visibility": "+"
+    },
+    {
+     "name": "data_dir",
+     "type": "Path",
+     "why": "Onde ficam conversas, anexos e rastreamento deste agente, para dois agentes não se misturarem.",
+     "visibility": "+"
+    },
+    {
+     "name": "prompts",
+     "type": "PromptSpec",
+     "why": "Os textos e a pasta de regras e skills.",
+     "visibility": "+"
+    },
+    {
+     "name": "profile",
+     "type": "HarnessProfile",
+     "why": "Perfil do deepagents (base, sufixo, tools excluídas, middleware), usado direto, sem classe própria.",
+     "visibility": "+"
+    },
+    {
+     "name": "tool_groups",
+     "type": "Mapping[str, ToolFactory]",
+     "why": "A lista de tools do agente: nome do grupo para a função que o cria a partir do canal lateral.",
+     "visibility": "+"
+    },
+    {
+     "name": "toolkit",
+     "type": "Mapping[str, dict] | None",
+     "why": "Desligar um grupo ou escolher tools sem tirá-lo dos subagents; `None` liga tudo.",
+     "visibility": "+",
+     "default": "None"
+    },
+    {
+     "name": "subagents",
+     "type": "tuple[type[SubagentDef], ...]",
+     "why": "Papéis que o principal pode chamar.",
+     "visibility": "+",
+     "default": "()"
+    },
+    {
+     "name": "memory",
+     "type": "MemorySettings",
+     "why": "Banco e números do resumo de contexto.",
+     "visibility": "+",
+     "default": "MemorySettings()"
+    },
+    {
+     "name": "dynamic_subagents",
+     "type": "bool",
+     "why": "Liga a tool `eval` que despacha subagents.",
+     "visibility": "+",
+     "default": "False"
+    },
+    {
+     "name": "model_call_limit",
+     "type": "int",
+     "why": "Teto de chamadas ao modelo por resposta (hoje 10 em `config.py`).",
+     "visibility": "+",
+     "default": "10"
+    },
+    {
+     "name": "subagent_call_limit",
+     "type": "int",
+     "why": "Teto por tarefa delegada (hoje 6).",
+     "visibility": "+",
+     "default": "6"
+    },
+    {
+     "name": "dynamic_concurrency",
+     "type": "int",
+     "why": "Subagents dinâmicos em paralelo (hoje 6).",
+     "visibility": "+",
+     "default": "6"
+    },
+    {
+     "name": "suggestions",
+     "type": "tuple[tuple[str, str], ...]",
+     "why": "Botões da tela inicial; hoje fixos no JS com assuntos deste agente.",
+     "visibility": "+",
+     "default": "()"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__post_init__",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Valida `id`, `workspace`, nomes de subagent sem repetição e o nome reservado `files`.",
+     "why": "Falhar na subida, com o campo, em vez de no primeiro turno.",
+     "used_by": [
+      "external:dataclass",
+      "flow:valid"
+     ],
+     "raises": [
+      "AgentSpecError"
+     ]
+    },
+    {
+     "name": "group_factories",
+     "visibility": "+",
+     "params": [],
+     "returns": "dict[str, ToolFactory]",
+     "does": "Os `tool_groups` do agente mais `files` = `partial(FileTools, root=workspace)`.",
+     "why": "`attach_file` faz parte do contrato com o front-end e precisa do mesmo workspace do agente.",
+     "used_by": [
+      "AgentBuilder.__init__",
+      "AgentRuntime.start"
+     ]
+    },
+    {
+     "name": "toolkit_config",
+     "visibility": "+",
+     "params": [],
+     "returns": "dict[str, dict]",
+     "does": "Devolve `toolkit`; se `None`, todos os grupos ligados com todas as tools, na ordem declarada.",
+     "why": "Builder, runtime e snapshot precisam enxergar a mesma configuração efetiva.",
+     "used_by": [
+      "AgentBuilder.__init__",
+      "AgentRuntime.start",
+      "build_config_snapshot.build_config_snapshot"
+     ]
+    }
+   ],
+   "responsibility": "Descrever tudo o que torna um agente diferente de outro.",
+   "changes_when": "o harness aprende uma nova forma de personalizar",
+   "keep_because": "Sem ele, builder, runtime e snapshot receberiam uma dúzia de parâmetros soltos e o snapshot voltaria a importar o agente.",
+   "isolated_test": "Criar com `workspace` inexistente ou grupo `files` e esperar `AgentSpecError`; com dados válidos, `group_factories()` inclui `files`."
+  },
+  {
+   "name": "MemorySettings",
+   "file": "harness/spec.py",
+   "layer": "harness",
+   "row": 3,
+   "col": 0,
+   "why": "Os números de `memory/config.py` passam a ser escolha de cada agente.",
+   "stereotype": "dataclass frozen",
+   "attributes": [
+    {
+     "name": "database",
+     "type": "str",
+     "why": "`local_csv` ou `fake_vectorial`; os testes usam o segundo.",
+     "visibility": "+",
+     "default": "\"local_csv\""
+    },
+    {
+     "name": "trigger_tokens",
+     "type": "int",
+     "why": "Quando resumir o contexto.",
+     "visibility": "+",
+     "default": "100000"
+    },
+    {
+     "name": "trim_tokens",
+     "type": "int | None",
+     "why": "Teto do histórico enviado ao resumo.",
+     "visibility": "+",
+     "default": "None"
+    },
+    {
+     "name": "keep_messages",
+     "type": "int",
+     "why": "Mensagens recentes preservadas.",
+     "visibility": "+",
+     "default": "2"
+    }
+   ],
+   "methods": [],
+   "responsibility": "Guardar como a memória de um agente se comporta.",
+   "changes_when": "a memória ganha outro ajuste",
+   "keep_because": "Solto em `AgentSpec`, `MemoryBuilder` passaria a depender da definição inteira.",
+   "isolated_test": "Criar com padrões e conferir 100000, `None`, 2 e `local_csv`."
+  },
+  {
+   "name": "AgentRuntime",
+   "file": "harness/runtime.py",
+   "layer": "harness",
+   "row": 2,
+   "col": 2,
+   "why": "É o `Backend`/`build_backend` de `bootstrap.py` sem os valores do agente: o padrão que todo front-end consome.",
+   "stereotype": "dataclass",
+   "attributes": [
+    {
+     "name": "spec",
+     "type": "AgentSpec",
+     "why": "A definição em uso, para reconstruir e para o front-end ler as sugestões.",
+     "visibility": "+"
+    },
+    {
+     "name": "memory",
+     "type": "MemoryBuilder",
+     "why": "Sessão compartilhada entre reconstruções.",
+     "visibility": "+"
+    },
+    {
+     "name": "toolkit",
+     "type": "ToolkitBuilder",
+     "why": "Dono do canal lateral, que sobrevive à troca de modelo.",
+     "visibility": "+"
+    },
+    {
+     "name": "tracer",
+     "type": "Tracer",
+     "why": "Um só por processo.",
+     "visibility": "+"
+    },
+    {
+     "name": "attachments",
+     "type": "AttachmentStore",
+     "why": "Anexos das respostas.",
+     "visibility": "+"
+    },
+    {
+     "name": "stream_options",
+     "type": "StreamOptions",
+     "why": "Hoje `bootstrap.STREAMING`, com o marcador derivado do `summary_prompt`.",
+     "visibility": "+"
+    },
+    {
+     "name": "agent",
+     "type": "Any",
+     "why": "Agente compilado atual; a interface o substitui ao trocar de modelo.",
+     "visibility": "+",
+     "default": "None"
+    },
+    {
+     "name": "gateway",
+     "type": "LLMGateway | None",
+     "why": "Métricas e configuração do modelo atual.",
+     "visibility": "+",
+     "default": "None"
+    }
+   ],
+   "methods": [
+    {
+     "name": "start",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "spec",
+       "type": "AgentSpec",
+       "why": "Tudo o que varia entre agentes."
+      }
+     ],
+     "returns": "AgentRuntime",
+     "does": "classmethod. Cria `MemoryBuilder`, canal lateral, `ToolkitBuilder`, `StreamOptions`, `Tracer` e `AttachmentStore` sob `data_dir`; depois chama `create_agent(spec.model)`.",
+     "why": "Uma só montagem para CLI, web e despejo de eventos.",
+     "used_by": [
+      "chat_loop.chat_loop",
+      "main.main",
+      "flow:services"
+     ]
+    },
+    {
+     "name": "create_agent",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "config",
+       "type": "ModelConfig",
+       "why": "Modelo, temperatura e thinking escolhidos na hora."
+      }
+     ],
+     "returns": "tuple[Any, LLMGateway]",
+     "does": "Roda um `AgentBuilder` novo reaproveitando memória e toolkit. Não altera `agent` nem `gateway`.",
+     "why": "É a fábrica que CLI e web já usam; quem decide trocar é a interface, só se não der erro.",
+     "used_by": [
+      "AgentRuntime.start",
+      "ChatService.set_model",
+      "external:ChatCLI (/modello)",
+      "flow:rebuild"
+     ]
+    }
+   ],
+   "responsibility": "Manter os serviços vivos de um agente em execução.",
+   "changes_when": "um serviço novo passa a viver junto do agente",
+   "keep_because": "Dentro de `AgentBuilder`, cada troca de modelo recriaria memória e canal lateral e a sessão se perderia.",
+   "isolated_test": "`start` com um spec de `fake_vectorial` e modelo falso: um agente, uma pasta de dados temporária, nenhum acesso à rede."
+  },
+  {
+   "name": "AgentBuilder",
+   "file": "harness/builder.py",
+   "layer": "harness",
+   "row": 3,
+   "col": 2,
+   "why": "A classe de `agent.py`, agora sem nenhum valor próprio. Os métodos `build_*` continuam iguais.",
+   "stereotype": "movida · alterada",
+   "attributes": [
+    {
+     "name": "spec",
+     "type": "AgentSpec",
+     "why": "De onde cada `build_*` lê o que montar.",
+     "visibility": "+"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "spec",
+       "type": "AgentSpec",
+       "why": "Substitui as constantes importadas."
+      },
+      {
+       "name": "config",
+       "type": "ModelConfig",
+       "why": "Pode diferir de `spec.model` depois de uma troca."
+      },
+      {
+       "name": "memory",
+       "type": "MemoryBuilder | None",
+       "why": "Compartilhada pelo runtime; os testes omitem.",
+       "default": "None"
+      },
+      {
+       "name": "toolkit",
+       "type": "ToolkitBuilder | None",
+       "why": "Compartilhada pelo runtime; os testes omitem.",
+       "default": "None"
+      }
+     ],
+     "returns": "None",
+     "does": "Cria gateway, `AgentPrompts(spec.prompts, WorkspaceAccess(spec.workspace))` e, se omitidos, memória e toolkit a partir do spec.",
+     "why": "Único ponto que junta peças do agente.",
+     "used_by": [
+      "AgentRuntime.create_agent"
+     ]
+    },
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [],
+     "returns": "tuple[Any, LLMGateway]",
+     "does": "Monta os argumentos como hoje e chama `create_deep_agent` dentro de `harness_profile_scope(config.spec, spec.profile)`.",
+     "why": "O perfil só é lido durante a criação.",
+     "used_by": [
+      "AgentRuntime.create_agent",
+      "flow:parts",
+      "flow:create"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "harness_profile_scope",
+   "file": "harness/prompts/profile_scope.py",
+   "layer": "harness",
+   "row": 3,
+   "col": 3,
+   "why": "Substitui `HarnessProfiler.register`: o registro do deepagents é global por modelo e mescla perfis (medido).",
+   "stereotype": "function · context manager",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "harness_profile_scope",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "key",
+       "type": "str",
+       "why": "`provider:modelo`, a chave que o deepagents consulta."
+      },
+      {
+       "name": "profile",
+       "type": "HarnessProfile",
+       "why": "Perfil do agente sendo criado."
+      }
+     ],
+     "returns": "Iterator[None]",
+     "does": "Sob um `threading.Lock`: guarda a entrada atual de `_HARNESS_PROFILES[key]`, registra o perfil (mesclando com o embutido, como hoje), cede, e no `finally` devolve a entrada anterior ou a remove.",
+     "why": "Isola agentes que usam o mesmo modelo sem abrir mão do `HarnessProfile`.",
+     "used_by": [
+      "AgentBuilder.build",
+      "flow:create"
+     ]
+    }
+   ],
+   "responsibility": "Fazer um perfil valer só durante a criação de um agente.",
+   "changes_when": "o deepagents muda o registro de perfis",
+   "keep_because": "Dentro de `AgentBuilder`, o uso de uma API privada da biblioteca ficaria espalhado numa classe de montagem.",
+   "isolated_test": "Criar dois agentes com modelo falso e perfis diferentes: cada system prompt contém só a própria marca, e o registro volta ao que era mesmo com exceção."
+  },
+  {
+   "name": "build_config_snapshot",
+   "file": "harness/tracing/snapshot.py",
+   "layer": "harness",
+   "row": 3,
+   "col": 1,
+   "why": "Hoje importa `AgentPrompts`, `system`, `DEFAULT_SUBAGENTS` e `config`: o core lendo o agente.",
+   "stereotype": "function",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "build_config_snapshot",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model_config",
+       "type": "ModelConfig",
+       "why": "Modelo do run."
+      },
+      {
+       "name": "spec",
+       "type": "AgentSpec",
+       "why": "Fonte de prompts, tools, subagents e limites."
+      },
+      {
+       "name": "streaming",
+       "type": "StreamOptions",
+       "why": "Opções do run.",
+       "default": "None"
+      },
+      {
+       "name": "max_chars",
+       "type": "int",
+       "why": "Corte de textos longos, como hoje.",
+       "default": "100000"
+      }
+     ],
+     "returns": "dict",
+     "does": "Mesmas chaves e mesma regra de hoje (bloco que falha vira `error`), lidas do spec.",
+     "why": "O snapshot descreve o agente que rodou, qualquer que seja.",
+     "used_by": [
+      "AgentRuntime.start"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "AgentPrompts",
+   "file": "harness/prompts/agent_prompts.py",
+   "layer": "harness",
+   "row": 4,
+   "col": 1,
+   "why": "Continua sendo a gestão dos prompts; perde os textos e a pasta fixa.",
+   "stereotype": "movida · alterada",
+   "attributes": [
+    {
+     "name": "spec",
+     "type": "PromptSpec",
+     "why": "Os valores.",
+     "visibility": "+"
+    },
+    {
+     "name": "workspace",
+     "type": "WorkspaceAccess",
+     "why": "Montagem e permissões do disco.",
+     "visibility": "+"
+    }
+   ],
+   "methods": [
+    {
+     "name": "memory_files",
+     "visibility": "+",
+     "params": [],
+     "returns": "list[str]",
+     "does": "property. `.md` de `rules/` em ordem alfabética, em caminhos virtuais; vazio sem a pasta.",
+     "why": "Mesma convenção para todo agente.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "name": "skills",
+     "visibility": "+",
+     "params": [],
+     "returns": "list[str]",
+     "does": "property. `/prompts/skills/` se a pasta existir; senão lista vazia.",
+     "why": "Agente sem skills precisa montar.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "name": "permissions",
+     "visibility": "+",
+     "params": [],
+     "returns": "list[FilesystemPermission]",
+     "does": "property. Delegado ao workspace com `/prompts/` só leitura.",
+     "why": "Um ponto entrega os argumentos de prompt.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "ToolkitBuilder",
+   "file": "harness/toolkit/build_toolkit.py",
+   "layer": "harness",
+   "row": 4,
+   "col": 2,
+   "why": "Já faz a gestão das tools; perde `DEFAULT_GROUPS`, que importava tools concretas.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "config",
+       "type": "Mapping[str, dict]",
+       "why": "O que ligar."
+      },
+      {
+       "name": "channel",
+       "type": "SideChannel | None",
+       "why": "Compartilhado com os subagents.",
+       "default": "None"
+      },
+      {
+       "name": "groups",
+       "type": "Mapping[str, ToolFactory]",
+       "why": "Somente por nome; obrigatório: o harness não conhece grupo nenhum além de `files`."
+      }
+     ],
+     "returns": "None",
+     "does": "Igual a hoje; `build()` chama `groups[nome](channel)`.",
+     "why": "Grupos chegam de fora.",
+     "used_by": [
+      "AgentRuntime.start",
+      "AgentBuilder.__init__",
+      "SubagentBuilder.build"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "SubagentBuilder",
+   "file": "harness/subagents/build_subagents.py",
+   "layer": "harness",
+   "row": 4,
+   "col": 3,
+   "why": "Já monta os subagents; perde `DEFAULT_SUBAGENTS`.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "definitions",
+       "type": "Sequence[type[SubagentDef]]",
+       "why": "A lista do agente."
+      },
+      {
+       "name": "call_limit",
+       "type": "int",
+       "why": "Teto por tarefa, do spec."
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda a lista e o teto.",
+     "why": "Sem registro global.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "Any",
+       "why": "Modelo do gateway."
+      },
+      {
+       "name": "toolkit",
+       "type": "ToolkitBuilder",
+       "why": "Grupos e canal lateral."
+      }
+     ],
+     "returns": "list[dict]",
+     "does": "Como hoje, passando o teto a `spec`.",
+     "why": "Cada subagent só com as tools que declarou.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "MemoryBuilder",
+   "file": "harness/memory/build_memory.py",
+   "layer": "harness",
+   "row": 4,
+   "col": 4,
+   "why": "Já é a fachada da memória; perde o prompt de resumo e os números fixos.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "settings",
+       "type": "MemorySettings",
+       "why": "Banco e números."
+      },
+      {
+       "name": "data_dir",
+       "type": "Path",
+       "why": "Onde ficam CSV, títulos e fixadas."
+      }
+     ],
+     "returns": "None",
+     "does": "Escolhe o backend como hoje.",
+     "why": "Dados separados por agente.",
+     "used_by": [
+      "AgentRuntime.start",
+      "AgentBuilder.__init__"
+     ]
+    },
+    {
+     "name": "summarization",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "Any",
+       "why": "Quem resume."
+      },
+      {
+       "name": "backend",
+       "type": "Any",
+       "why": "Onde o deepagents guarda o histórico resumido."
+      },
+      {
+       "name": "prompt",
+       "type": "str",
+       "why": "`spec.prompts.summary_prompt`."
+      }
+     ],
+     "returns": "SummarizationMiddleware",
+     "does": "Mesmo middleware, com os números de `settings`.",
+     "why": "O harness não tem mais texto de resumo.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "AttachmentStore",
+   "file": "harness/attachments/store.py",
+   "layer": "harness",
+   "row": 2,
+   "col": 3,
+   "why": "Já guarda os anexos; pasta e workspace deixam de ter padrão calculado pelo caminho do arquivo.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "directory",
+       "type": "Path",
+       "why": "`data_dir/attachments`."
+      },
+      {
+       "name": "workspace",
+       "type": "Path",
+       "why": "O mesmo do agente."
+      }
+     ],
+     "returns": "None",
+     "does": "Sem padrões.",
+     "why": "Um workspace diferente do agente anexaria o arquivo errado.",
+     "used_by": [
+      "AgentRuntime.start"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "WorkspaceAccess",
+   "file": "harness/prompts/workspace.py",
+   "layer": "harness",
+   "row": 5,
+   "col": 1,
+   "why": "Já confina o disco; a raiz passa a vir do agente e as pastas de código ficam só leitura.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "root",
+       "type": "Path",
+       "why": "Workspace do agente."
+      },
+      {
+       "name": "protected",
+       "type": "Sequence[Path]",
+       "why": "Pastas sem escrita.",
+       "default": "paths.CODE_DIRS"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as duas.",
+     "why": "A proteção não depende mais de nomes escritos no glob.",
+     "used_by": [
+      "AgentBuilder.__init__"
+     ]
+    },
+    {
+     "name": "permissions",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "read_only_mounts",
+       "type": "Sequence[str]",
+       "why": "`/prompts/`.",
+       "default": "()"
+      }
+     ],
+     "returns": "list[FilesystemPermission]",
+     "does": "Regras de hoje, trocando `/workspace/memory/**` por um `deny write` para cada pasta protegida que esteja dentro de `root` (`harness/`, `agents/`, `frontend/`).",
+     "why": "Fecha a escrita em regras e skills pelo caminho `/workspace/`.",
+     "used_by": [
+      "AgentPrompts.permissions"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "SubagentDef",
+   "file": "harness/subagents/base.py",
+   "layer": "harness",
+   "row": 5,
+   "col": 3,
+   "why": "Contrato dos subagents; o teto deixa de ser importado de `config.py`.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "spec",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "Any",
+       "why": "Modelo do gateway."
+      },
+      {
+       "name": "tools",
+       "type": "list",
+       "why": "Já montadas."
+      },
+      {
+       "name": "call_limit",
+       "type": "int",
+       "why": "Teto vindo do agente."
+      }
+     ],
+     "returns": "dict",
+     "does": "Compila como hoje.",
+     "why": "O limite é personalização.",
+     "used_by": [
+      "SubagentBuilder.build"
+     ]
+    }
+   ],
+   "existing": true
+  },
+  {
+   "name": "FileTools",
+   "file": "harness/attachments/tool.py",
+   "layer": "harness",
+   "row": 4,
+   "col": 0,
+   "why": "A tool `attach_file` é observada pelo front-end: faz parte do padrão do harness, não de um agente.",
+   "stereotype": "movida · alterada",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "channel",
+       "type": "SideChannel",
+       "why": "Contrato de todo grupo."
+      },
+      {
+       "name": "root",
+       "type": "Path",
+       "why": "Workspace do agente, no lugar da constante."
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda a raiz usada por `attach_file`.",
+     "why": "Valida o caminho no workspace certo.",
+     "used_by": [
+      "AgentSpec.group_factories"
+     ]
+    }
+   ],
+   "existing": true
+  }
+ ],
+ "relations": [
+  {
+   "from": "chat_loop",
+   "to": "load_agent",
+   "kind": "uses",
+   "why": "Obtém a definição escolhida."
+  },
+  {
+   "from": "chat_loop",
+   "to": "AgentRuntime",
+   "kind": "creates",
+   "why": "A entrada da CLI sobe o agente escolhido."
+  },
+  {
+   "from": "main",
+   "to": "load_agent",
+   "kind": "uses",
+   "why": "Obtém a definição escolhida."
+  },
+  {
+   "from": "main",
+   "to": "AgentRuntime",
+   "kind": "creates",
+   "why": "A entrada web sobe o agente escolhido."
+  },
+  {
+   "from": "ChatService",
+   "to": "AgentRuntime",
+   "kind": "aggregates",
+   "why": "Usa o runtime criado pela entrada."
+  },
+  {
+   "from": "load_agent",
+   "to": "build_spec",
+   "kind": "uses",
+   "why": "Chama a função do agente escolhido."
+  },
+  {
+   "from": "build_spec",
+   "to": "AgentSpec",
+   "kind": "creates",
+   "why": "Declara o agente."
+  },
+  {
+   "from": "build_spec",
+   "to": "PromptSpec",
+   "kind": "creates",
+   "why": "Declara os textos."
+  },
+  {
+   "from": "AgentSpec",
+   "to": "PromptSpec",
+   "kind": "composes",
+   "why": "Os textos fazem parte da definição."
+  },
+  {
+   "from": "AgentSpec",
+   "to": "MemorySettings",
+   "kind": "composes",
+   "why": "Os ajustes de memória fazem parte da definição.",
+   "from_side": "bottom",
+   "to_side": "right"
+  },
+  {
+   "from": "AgentSpec",
+   "to": "FileTools",
+   "kind": "uses",
+   "why": "Acrescenta o grupo `files` com o workspace do agente."
+  },
+  {
+   "from": "AgentSpec",
+   "to": "SubagentDef",
+   "kind": "uses",
+   "why": "A definição lista as classes de subagent que o principal pode chamar."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "AgentSpec",
+   "kind": "aggregates",
+   "why": "Guarda a definição para reconstruir."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "AgentBuilder",
+   "kind": "creates",
+   "why": "Um builder por montagem."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "MemoryBuilder",
+   "kind": "composes",
+   "why": "Vive enquanto o runtime viver."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "ToolkitBuilder",
+   "kind": "composes",
+   "why": "Vive enquanto o runtime viver."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "AttachmentStore",
+   "kind": "composes",
+   "why": "Vive enquanto o runtime viver."
+  },
+  {
+   "from": "AgentRuntime",
+   "to": "build_config_snapshot",
+   "kind": "uses",
+   "why": "Entrega a função ao `Tracer`."
+  },
+  {
+   "from": "build_config_snapshot",
+   "to": "AgentSpec",
+   "kind": "uses",
+   "why": "Lê a definição em vez de importar o agente."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "AgentSpec",
+   "kind": "aggregates",
+   "why": "Lê o que montar."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "harness_profile_scope",
+   "kind": "uses",
+   "why": "Isola o perfil durante a criação."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "AgentPrompts",
+   "kind": "creates",
+   "why": "Gestão dos prompts do agente."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "WorkspaceAccess",
+   "kind": "creates",
+   "why": "Disco com a raiz do agente."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "ToolkitBuilder",
+   "kind": "uses",
+   "why": "Monta as tools."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "SubagentBuilder",
+   "kind": "creates",
+   "why": "Monta os subagents do spec."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "MemoryBuilder",
+   "kind": "uses",
+   "why": "Obtém o resumo de contexto."
+  },
+  {
+   "from": "AgentPrompts",
+   "to": "PromptSpec",
+   "kind": "aggregates",
+   "why": "Os valores que gerencia."
+  },
+  {
+   "from": "AgentPrompts",
+   "to": "WorkspaceAccess",
+   "kind": "aggregates",
+   "why": "Permissões do disco."
+  },
+  {
+   "from": "SubagentBuilder",
+   "to": "ToolkitBuilder",
+   "kind": "uses",
+   "why": "Cria a toolkit de cada subagent."
+  },
+  {
+   "from": "SubagentBuilder",
+   "to": "SubagentDef",
+   "kind": "uses",
+   "why": "Compila cada papel."
+  }
+ ],
+ "errors": [
+  {
+   "name": "AgentSpecError",
+   "parent": "ValueError",
+   "when": "Agente fora do catálogo ou definição inválida.",
+   "action": "A entrada mostra a mensagem e sai com código 1; nada foi criado."
+  }
+ ],
+ "sequences": [
+  {
+   "id": "start",
+   "title": "Subida do servidor web",
+   "participants": [
+    "main",
+    "load_agent",
+    "build_spec",
+    "AgentRuntime",
+    "AgentBuilder",
+    "harness_profile_scope"
+   ],
+   "messages": [
+    {
+     "from": "main",
+     "to": "load_agent",
+     "text": "load_agent(\"laura\")",
+     "kind": "call"
+    },
+    {
+     "from": "load_agent",
+     "to": "build_spec",
+     "text": "build_spec()",
+     "kind": "call"
+    },
+    {
+     "from": "build_spec",
+     "to": "load_agent",
+     "text": "AgentSpec validado",
+     "kind": "return"
+    },
+    {
+     "from": "load_agent",
+     "to": "main",
+     "text": "AgentSpec",
+     "kind": "return"
+    },
+    {
+     "from": "main",
+     "to": "AgentRuntime",
+     "text": "start(spec)",
+     "kind": "call"
+    },
+    {
+     "from": "AgentRuntime",
+     "to": "AgentRuntime",
+     "text": "create_agent(spec.model)",
+     "kind": "call"
+    },
+    {
+     "from": "AgentRuntime",
+     "to": "AgentBuilder",
+     "text": "build()",
+     "kind": "call"
+    },
+    {
+     "from": "AgentBuilder",
+     "to": "harness_profile_scope",
+     "text": "harness_profile_scope(config.spec, spec.profile)",
+     "kind": "call"
+    },
+    {
+     "from": "harness_profile_scope",
+     "to": "AgentBuilder",
+     "text": "perfil ativo: create_deep_agent(...)",
+     "kind": "return"
+    },
+    {
+     "from": "AgentBuilder",
+     "to": "AgentRuntime",
+     "text": "(agent, gateway)",
+     "kind": "return"
+    },
+    {
+     "from": "AgentRuntime",
+     "to": "main",
+     "text": "runtime",
+     "kind": "return"
+    }
+   ]
+  },
+  {
+   "id": "model",
+   "title": "Troca de modelo que falha",
+   "participants": [
+    "ChatService",
+    "AgentRuntime",
+    "AgentBuilder",
+    "harness_profile_scope"
+   ],
+   "messages": [
+    {
+     "from": "ChatService",
+     "to": "AgentRuntime",
+     "text": "create_agent(novo)",
+     "kind": "call"
+    },
+    {
+     "from": "AgentRuntime",
+     "to": "AgentBuilder",
+     "text": "build()",
+     "kind": "call"
+    },
+    {
+     "from": "AgentBuilder",
+     "to": "harness_profile_scope",
+     "text": "harness_profile_scope(novo.spec, spec.profile)",
+     "kind": "call"
+    },
+    {
+     "from": "harness_profile_scope",
+     "to": "AgentBuilder",
+     "text": "create_deep_agent levanta; registro restaurado",
+     "kind": "return"
+    },
+    {
+     "from": "AgentBuilder",
+     "to": "AgentRuntime",
+     "text": "a exceção original",
+     "kind": "return"
+    },
+    {
+     "from": "AgentRuntime",
+     "to": "ChatService",
+     "text": "a exceção original: mantém agent e gateway",
+     "kind": "return"
+    }
+   ]
+  }
+ ],
+ "patterns": {
+  "used": [
+   {
+    "name": "Injeção de dependências por uma definição (dataclass)",
+    "where": [
+     "AgentSpec",
+     "AgentBuilder"
+    ],
+    "signal": "O core importa valores concretos de um agente em oito arquivos.",
+    "without": "Criar o segundo agente exigiria copiar ou editar o harness."
+   },
+   {
+    "name": "Função fábrica num dicionário",
+    "where": [
+     "load_agent",
+     "build_spec"
+    ],
+    "signal": "Um texto digitado escolhe qual definição montar.",
+    "without": "Cada interface teria seu `if` por agente e importaria pastas de agentes."
+   },
+   {
+    "name": "Fachada",
+    "where": [
+     "AgentRuntime"
+    ],
+    "signal": "CLI, web e despejo de eventos precisam da mesma sequência de montagem.",
+    "without": "Três cópias da ligação entre memória, canal lateral, tracer e anexos."
+   },
+   {
+    "name": "Context manager",
+    "where": [
+     "harness_profile_scope"
+    ],
+    "signal": "Um estado global precisa valer só durante uma operação e voltar mesmo com erro.",
+    "without": "Perfis de agentes diferentes se misturam, como medido."
+   }
+  ],
+  "discarded": [
+   {
+    "name": "Plugins com descoberta automática de pastas",
+    "why": "Há um agente e o próximo será escrito no mesmo repositório: uma linha no dicionário é mais clara e achável por busca.",
+    "revisit": "Agentes vindos de outro repositório ou pacote."
+   },
+   {
+    "name": "Definição declarativa em YAML",
+    "why": "Tools e subagents são classes; o arquivo exigiria um registro de nomes e um validador para o que o Python já checa.",
+    "revisit": "Quem edita agentes não programa, ou agentes são criados pela interface."
+   },
+   {
+    "name": "Classe base `Agent` com Template Method",
+    "why": "Nenhum agente precisa mudar um passo da montagem; todos mudam só valores.",
+    "revisit": "Dois agentes precisando sobrescrever o mesmo `build_*`."
+   },
+   {
+    "name": "Servidor com vários agentes ao mesmo tempo",
+    "why": "A tela de agentes ainda não foi pedida; um processo por agente já funciona com `--agent`.",
+    "revisit": "Início da interface de agentes."
+   },
+   {
+    "name": "Atalhos de compatibilidade para os comandos antigos",
+    "why": "Recriariam na raiz as pastas que a mudança quer eliminar.",
+    "revisit": "Algum script externo que você não possa atualizar."
+   }
+  ]
+ },
+ "leaning": [
+  {
+   "element": "Limits",
+   "action": "merged",
+   "into": "AgentSpec",
+   "reason": "Três inteiros que mudam junto com a definição; a classe só acrescentava um nível de acesso."
+  },
+  {
+   "element": "ProfileSpec",
+   "action": "removed",
+   "reason": "Repetia campo a campo o `HarnessProfile` do deepagents, que o agente já pode criar direto."
+  },
+  {
+   "element": "AgentCatalog",
+   "action": "merged",
+   "into": "load_agent",
+   "reason": "Registrar em tempo de execução não tem quem chame; um dicionário e uma função bastam."
+  },
+  {
+   "element": "UnknownAgentError",
+   "action": "merged",
+   "into": "load_agent",
+   "reason": "Quem chama reage igual a `AgentSpecError`: mostra a mensagem e sai."
+  },
+  {
+   "element": "AgentSpec.name",
+   "action": "removed",
+   "reason": "Só uma tela de agentes futura usaria; hoje nada mostra o nome."
+  },
+  {
+   "element": "load_agent(agent_id) com valor padrão",
+   "action": "removed",
+   "reason": "Toda entrada passa o valor vindo do `argparse`, que já tem o padrão; um segundo padrão podia divergir."
+  },
+  {
+   "element": "build_spec",
+   "action": "kept",
+   "reason": "Só o catálogo chama, mas é o arquivo que se copia para criar um agente; dentro do catálogo todos os valores se misturariam."
+  },
+  {
+   "element": "PromptSpec",
+   "action": "kept",
+   "reason": "Poderia virar quatro campos do spec, mas `AgentPrompts` e o snapshot trabalham só com este grupo."
+  },
+  {
+   "element": "MemorySettings",
+   "action": "kept",
+   "reason": "`MemoryBuilder` é criado nos testes sem uma definição de agente inteira."
+  },
+  {
+   "element": "harness_profile_scope",
+   "action": "kept",
+   "reason": "Sem um segundo agente no processo não faria falta, mas testes já montam vários e a interface de agentes é o próximo passo declarado."
+  }
+ ]
+}

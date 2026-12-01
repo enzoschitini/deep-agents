@@ -1,0 +1,321 @@
+<section data-section="summary">
+<p><strong>Problema.</strong> Hoje só dá para ter um agente. O mecanismo (montar, rodar, gravar, rastrear) importa os valores desse agente: o rastreamento lê os prompts dele (<code>tracing/snapshot.py:98-126</code>), a memória importa o texto de resumo (<code>memory/build_memory.py:16</code>), a lista de tools e de subagents está dentro do mecanismo (<code>toolkit/build_toolkit.py:11</code>, <code>subagents/build_subagents.py:10</code>) e a web importa a CLI (<code>server/chat_service.py:22-23</code>).</p>
+<p><strong>Solução.</strong></p>
+<ul>
+<li>Três pastas com uma regra de dependência: <code>harness/</code> (mecanismo) não importa ninguém; <code>agents/</code> (montagem) usa o harness; <code>frontend/</code> (interfaces) usa o harness e, de <code>agents/</code>, só o catálogo.</li>
+<li>Um contrato, <code>AgentSpec</code>: tudo o que torna um agente diferente de outro. O harness recebe essa definição e não conhece valor nenhum.</li>
+<li><code>agents/laura/</code> declara o agente de hoje; <code>agents/shared/</code> guarda tools e subagents reaproveitáveis; criar outro agente é uma pasta e uma linha no catálogo.</li>
+<li><code>AgentRuntime</code> é o padrão que toda interface consome; as entradas ganham <code>--agent</code>.</li>
+<li>Uma regra automática (<code>tests/test_layers.py</code>) impede que a separação se desfaça com o tempo.</li>
+</ul>
+<div class="box warn"><strong>Duas falhas que a leitura encontrou, ambas medidas.</strong> (1) O perfil do harness do deepagents é global por modelo: um segundo agente com o mesmo modelo herda o texto do primeiro. (2) O agente consegue editar as próprias regras por <code>/workspace/prompts/rules/…</code>, apesar de <code>/prompts/</code> ser só leitura. O desenho corrige as duas.</div>
+<p><strong>O que não muda:</strong> o prompt que o modelo recebe, as tools e a ordem delas, a API web e o formato dos eventos, os dados em <code>deep_agents/data/</code>, os comandos dentro do chat. <strong>O que muda:</strong> os comandos para subir as interfaces (seção 11). Nada foi implementado.</p>
+</section>
+
+<section data-section="problem">
+<h3>Como funciona hoje</h3>
+<p><code>bootstrap.py</code> define um modelo, uma toolkit e uma lista de subagents e entrega um <code>Backend</code>. <code>agent.py</code> (<code>AgentBuilder</code>) junta modelo, prompt, tools, subagents e memória em <code>create_deep_agent</code>. A CLI, o servidor web e o despejo de eventos consomem esse <code>Backend</code>. A estrutura já separa bem os assuntos (uma pasta por recurso); o que falta é separar <em>mecanismo</em> de <em>escolha</em>.</p>
+<h3>O que impede um segundo agente</h3>
+<div class="scroll"><table>
+<tr><th>Dor</th><th>Onde</th><th>Efeito</th></tr>
+<tr><td>Um único modelo, toolkit e conjunto de subagents, em constantes</td><td><code>bootstrap.py:23, 35, 42</code></td><td>Segundo agente = copiar o arquivo e todas as entradas</td></tr>
+<tr><td>Pasta e texto dos prompts fixos; o builder cria <code>AgentPrompts()</code> sem argumentos</td><td><code>prompts/agent_prompts.py:24, 52</code>; <code>agent.py:53</code></td><td>Não há como passar outro prompt</td></tr>
+<tr><td>Perfil do harness lê constantes e registra globalmente</td><td><code>prompts/harness_profile.py:7-11, 58</code></td><td>Perfis de agentes se mesclam</td></tr>
+<tr><td>Registro de tools e de subagents importa as classes concretas</td><td><code>toolkit/build_toolkit.py:11</code>; <code>subagents/build_subagents.py:10</code></td><td>Tool nova edita o mecanismo</td></tr>
+<tr><td>Memória importa o prompt de resumo e constantes</td><td><code>memory/build_memory.py:15-16</code></td><td>Todo agente resume do mesmo jeito</td></tr>
+<tr><td>Rastreamento importa prompts, subagents e config do agente</td><td><code>tracing/snapshot.py:98-126</code></td><td>Registraria os prompts do agente errado</td></tr>
+<tr><td>Nomes de tools de um agente dentro do streaming</td><td><code>streaming/actions/labels.py:11-14</code></td><td>Mecanismo conhece personalização</td></tr>
+<tr><td>Web importa <code>bootstrap</code> e dois módulos da CLI</td><td><code>server/chat_service.py:21-23</code></td><td>Interfaces presas uma à outra e a um agente</td></tr>
+<tr><td>Sugestões da tela inicial fixas no JavaScript</td><td><code>frontend/js/views/composer.js:7</code></td><td>Todo agente sugeriria os mesmos assuntos</td></tr>
+<tr><td>O workspace é definido três vezes</td><td><code>prompts/workspace.py:22</code>; <code>attachments/paths.py:9</code>; <code>toolkit/tools/files.py:11</code></td><td>Mudar um esquece os outros</td></tr>
+</table></div>
+<h3>Riscos da mudança de pastas</h3>
+<p>Há 18 lugares que calculam caminhos a partir do próprio arquivo (<code>__file__</code>). Os que usam <code>parents[N]</code> ou <code>dirname</code> não dão erro quando a profundidade muda: passam a apontar para outra pasta. Dois exemplos: o histórico (<code>memory/build_memory.py:20</code>) apareceria vazio, gravando um CSV novo em outro lugar; o workspace (<code>prompts/workspace.py:22</code>) encolheria. Por isso os caminhos são centralizados antes de qualquer arquivo ser movido.</p>
+<p>Também mudam 205 linhas de import em 64 arquivos de <code>deep_agents/</code>, 74 em 18 arquivos de <code>tests/</code> e 6 em 4 arquivos de <code>prototypes/parsers/</code>.</p>
+<h3>Limites do que foi medido</h3>
+<p>Medido: a suíte atual (189 testes, numa cópia fora do repositório, sem chaves), a mistura de perfis, o isolamento proposto com <code>create_deep_agent</code> real e modelo falso, e as permissões de escrita. Não foi feita chamada a modelo real nem aberta a interface no navegador. A interface de rastreamento e boa parte do JavaScript foram lidas só nos pontos de acoplamento.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<ul>
+<li>Um harness e vários agentes e interfaces, com o próximo caso entrando como pasta nova.</li>
+<li>Equivalência: o agente atual se comporta como antes.</li>
+</ul>
+<h3>Fora do escopo</h3>
+<ul>
+<li>Criar a interface de agentes, o envio de arquivos ou um segundo agente de produto.</li>
+<li>Mudar o fluxo de um turno na CLI ou na web.</li>
+<li>Traduzir os textos da interface.</li>
+</ul>
+<h3>O que tornaria a solução um fracasso</h3>
+<ul>
+<li>Só mover pastas, deixando o harness importar valores de um agente.</li>
+<li>Criar camadas, registros ou configurações que ninguém usa ainda.</li>
+<li>Perder conversas, anexos ou rastreamento já gravados.</li>
+</ul>
+{{requirements}}
+<h3>Restrições do projeto</h3>
+<p>Não há ADRs. Valem as convenções abaixo.</p>
+{{constraints}}
+<h3>Contrato preservado</h3>
+<ul>
+<li>System prompt, regras, skills e caminhos virtuais (<code>/prompts/…</code>, <code>/workspace/…</code>) iguais.</li>
+<li>Tools do principal na mesma ordem; subagents <code>pesquisador</code> e <code>redator</code>.</li>
+<li>Rotas HTTP, eventos SSE e comandos <code>/…</code> da CLI.</li>
+<li>Arquivos de dados, formatos e local; variáveis <code>DEEP_AGENTS_TRACING</code> e <code>DEEP_AGENTS_DEBUG</code>.</li>
+<li>Botão Play nas entradas.</li>
+</ul>
+<h3>Mudanças de comportamento</h3>
+<ul>
+<li>Comandos de subida com os caminhos novos (sem atalhos para os antigos).</li>
+<li>O agente deixa de poder escrever em <code>harness/</code>, <code>agents/</code> e <code>frontend/</code>.</li>
+<li><code>GET /api/state</code> ganha a chave <code>suggestions</code>.</li>
+<li>O hash de configuração do rastreamento muda uma vez (permissões novas e paralelismo gravado como número).</li>
+<li>Na linha de atividade, uma busca com mais de ~78 caracteres é cortada mantendo as aspas, porque os dois resumos próprios de tool saem e vale o genérico (lido no código).</li>
+</ul>
+</section>
+
+<section data-section="approaches">
+<h3>Quanto mudar</h3>
+<div class="scroll"><table>
+<tr><th>Caminho</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Só mover pastas e consertar imports</td><td>Rápido, risco baixo</td><td>O harness continua importando o agente; o segundo agente ainda exige editar o core</td><td>Não atende o pedido</td></tr>
+<tr><td><strong>Mover, criar o contrato <code>AgentSpec</code> e um catálogo</strong></td><td>Agente novo sem tocar no harness; regra verificável</td><td>Imports e comandos mudam; testes ajustados</td><td><strong>Escolhido</strong></td></tr>
+<tr><td>Três pacotes instaláveis, plugins, agentes em YAML, servidor multiagente</td><td>Distribuição separada</td><td>Muita infraestrutura sem segundo consumidor</td><td>Cedo demais (seção 13)</td></tr>
+</table></div>
+<h3>Onde ficam as tools e os subagents concretos</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Biblioteca dentro do harness</td><td>Reuso óbvio</td><td>Integrações (Tavily, Pinecone) e prompts de subagent viram core</td><td>Contraria o pedido: lista de tools e subagents são personalização</td></tr>
+<tr><td><strong><code>agents/shared/</code></strong></td><td>Reuso entre agentes sem entrar no core</td><td>Mais um nível de pasta</td><td><strong>Escolhido</strong>. Exceção: <code>attach_file</code>, que o front-end observa</td></tr>
+<tr><td>Cada agente copia as suas</td><td>Isolamento total</td><td>Correção repetida em cada cópia</td><td>Não</td></tr>
+</table></div>
+<h3>Como isolar o perfil do harness</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Um agente por processo, recusando o segundo</td><td>Só API pública</td><td>Impede a futura tela de agentes e testes com dois agentes</td><td>Alternativa se você não aceitar API privada</td></tr>
+<tr><td><strong>Registrar, criar e restaurar sob trava</strong></td><td>Mantém o <code>HarnessProfile</code> e o comportamento atual; medido</td><td>Usa <code>_HARNESS_PROFILES</code>, privado: uma atualização pode quebrar (um teste avisa)</td><td><strong>Escolhido</strong></td></tr>
+<tr><td>Abandonar o perfil e montar tudo no <code>system_prompt</code></td><td>Sem estado global</td><td>Muda o prompt e perde exclusão de tools</td><td>Não é refatoração</td></tr>
+</table></div>
+</section>
+
+<section data-section="architecture">
+<h3>Árvore proposta</h3>
+<pre>deep_agents/
+├── harness/                      mecanismo: não importa agents nem frontend
+│   ├── paths.py                  novo · PACKAGE_DIR, DATA_DIR, CODE_DIRS (único lugar que usa __file__ para dados)
+│   ├── spec.py                   novo · AgentSpec, PromptSpec, MemorySettings, AgentSpecError
+│   ├── builder.py                ← agent.py · AgentBuilder
+│   ├── runtime.py                ← bootstrap.py (parte genérica) · AgentRuntime
+│   ├── results.py                ← utils/json_manager.py
+│   ├── model/                    ← model/  + catalog.py (← cli/models.py: AVAILABLE_MODELS, resolve_choice)
+│   │                             metrics.py recebe format_metrics (← cli/renderer.py)
+│   ├── prompts/                  agent_prompts.py, workspace.py, user_instructions.py,
+│   │                             profile_scope.py (substitui harness_profile.py)
+│   ├── toolkit/                  build_toolkit.py, base.py, side_channel.py
+│   ├── subagents/                base.py, build_subagents.py
+│   ├── memory/                   build_memory.py, storage/ (CSV, fake, contrato)
+│   ├── attachments/              store.py, paths.py, docx.py, tool.py (← toolkit/tools/files.py)
+│   ├── streaming/                ← streaming/ (sem o __main__.py)
+│   └── tracing/                  ← tracing/ + repository.py (← tracing_app/repository.py)
+├── agents/                       montagem: usa só o harness
+│   ├── catalog.py                novo · AGENTS, DEFAULT_AGENT, load_agent
+│   ├── shared/
+│   │   ├── tools/tavily.py       ← toolkit/tools/tavily.py
+│   │   ├── tools/vector_db/      tool.py + pinecone_client.py, pinecone_retriever.py, config.py (← memory/storage/vector_store/)
+│   │   └── subagents/            researcher.py, writer.py, doc.md
+│   └── laura/
+│       ├── agent.py              novo · build_spec()  (← bootstrap.py, config.py, memory/config.py)
+│       ├── texts.py              ← prompts/system.py
+│       ├── profile.py            ← prompts/harness_profile.py (HarnessProfile e CountCallings)
+│       └── prompts/              rules/ e skills/ (montada em /prompts/)
+├── frontend/                     interfaces: nenhuma importa outra
+│   ├── cli/                      ← cli/
+│   ├── web/server/               ← server/
+│   ├── web/chat/                 ← frontend/ (HTML, JS, CSS, fontes)
+│   ├── tracing/                  ← tracing_app/ (sem repository.py)
+│   └── events/__main__.py        ← streaming/__main__.py
+├── data/                         sem mudança
+└── docs/                         sem mudança (system_prompt/_comum.py ganha o import novo)</pre>
+<p>Saem: <code>agent.py</code>, <code>bootstrap.py</code>, <code>config.py</code>, <code>memory/config.py</code>, <code>utils/</code>. A pasta <code>prompts/</code> montada para o agente passa a conter só regras e skills; hoje ela também expõe os <code>.py</code> em <code>/prompts/</code>, que nenhuma regra usa.</p>
+{{layers}}
+<h3>Onde as peças são montadas</h3>
+<p>Dois pontos. <code>agents/laura/agent.py</code> escolhe os valores. <code>AgentRuntime.start</code> cria os objetos a partir deles. As interfaces só chamam <code>load_agent</code> e <code>start</code>.</p>
+<h3>Decisões técnicas</h3>
+<div class="scroll"><table>
+<tr><th>Decisão</th><th>Razão</th></tr>
+<tr><td>A definição do agente é Python (dataclass imutável)</td><td>Tools e subagents são classes; o erro aparece na subida, sem parser</td></tr>
+<tr><td>A pasta da interface chama <code>frontend/</code> e inclui a parte Python (servidor, CLI, rastreamento)</td><td>Tudo o que fala com uma pessoa fica no terceiro grupo</td></tr>
+<tr><td><code>TraceRepository</code> vai para o harness</td><td>A web (resumo de uso) e a interface de rastreamento leem os mesmos dados; sem isso uma interface importaria a outra</td></tr>
+<tr><td><code>data_dir</code> por agente; Laura usa <code>deep_agents/data/</code></td><td>Agentes não misturam sessões; nenhum dado é migrado</td></tr>
+<tr><td><code>summary_marker</code> derivado de <code>summary_prompt[:40]</code> dentro do runtime</td><td>Hoje o valor é copiado à mão em <code>bootstrap.py</code> para streaming e rastreamento</td></tr>
+<tr><td>Namespace sem <code>deep_agents/__init__.py</code>, como hoje</td><td>Não é necessário para a mudança; as pastas antigas, mesmo com <code>__pycache__</code>, devem ser apagadas</td></tr>
+</table></div>
+</section>
+
+<section data-section="flow">
+{{flow:start}}
+{{flow:model}}
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que viaja</th></tr>
+<tr><td>Comando → catálogo</td><td><code>agent_id</code> (texto)</td></tr>
+<tr><td>Catálogo → definição → runtime</td><td><code>AgentSpec</code></td></tr>
+<tr><td>Runtime → builder</td><td><code>spec</code>, <code>ModelConfig</code>, <code>MemoryBuilder</code>, <code>ToolkitBuilder</code></td></tr>
+<tr><td>Builder → interface</td><td><code>(agent, gateway)</code></td></tr>
+<tr><td>Interface → turno</td><td>mensagens; volta <code>StreamEvent</code> (sem mudança)</td></tr>
+</table></div>
+<h3>Análise</h3>
+<ul>
+<li><strong>Custo:</strong> nada na subida chama o modelo. Os custos continuam nos turnos. Toda validação acontece antes de criar pastas de dados.</li>
+<li><strong>Ponto de compromisso:</strong> a primeira escrita em disco é a criação de <code>data_dir</code> pela memória. Rodar de novo é seguro.</li>
+<li><strong>Estado:</strong> memória, canal lateral, tracer e anexos vivem no runtime e sobrevivem à troca de modelo; agente e gateway são substituídos juntos.</li>
+<li><strong>Concorrência:</strong> o único estado global novo a proteger é o registro de perfis, sob trava. Duas interfaces no mesmo <code>data_dir</code> continuam com o risco de hoje (CSV sem trava entre processos).</li>
+</ul>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo: entradas do front-end, montagem do agente, contrato (<code>AgentSpec</code>) e mecanismo. As setas só descem de camada. Borda tracejada marca classes que já existem; as marcadas como <em>movida · alterada</em> mostram apenas os membros que mudam. Classes que só trocam de pasta (<code>LLMGateway</code>, <code>AgentStreamer</code>, <code>Tracer</code>, <code>SideChannel</code>, <code>ToolGroup</code>, repositórios de memória) ficam fora do desenho.</p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Regra comum às classes novas: docstring curta, sem comentários, erro logado onde nasce. Nas existentes, assinaturas não citadas continuam iguais.</p>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+<h3>Subida</h3>
+<p>A definição é validada antes de qualquer objeto do runtime existir. O perfil só vale durante <code>create_deep_agent</code>.</p>
+{{sequence:start}}
+<h3>Troca de modelo que falha</h3>
+<p>Nada precisa ser desfeito: o runtime não guarda o agente novo e o registro de perfis volta sozinho. A CLI se comporta igual em <code>ChatCLI._apply_config</code>.</p>
+{{sequence:model}}
+</section>
+
+<section data-section="errors">
+{{errors}}
+<ul>
+<li><strong>Nasce e é traduzido:</strong> <code>AgentSpecError</code> nasce em <code>load_agent</code> e nos <code>__post_init__</code>; a entrada o transforma em mensagem em italiano e código de saída 1.</li>
+<li><strong>Passam intactos:</strong> erros do provedor, <code>ValueError</code> de tool ou subagent desconhecido e <code>KeyboardInterrupt</code>, tratados como hoje.</li>
+<li><strong>Repetições:</strong> nenhuma nova. Continuam <code>max_retries=2</code> e <code>timeout=120</code> do modelo.</li>
+<li><strong>Logs:</strong> mesmos nomes (<code>deep_agents.tracing</code>, <code>deep_agents.pricing</code> e <code>__name__</code>); cada erro é logado uma vez; nunca registrar chaves nem o conteúdo do <code>.env</code>.</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>O que a pessoa vê</th><th>Estado depois</th></tr>
+<tr><td>Agente desconhecido</td><td>Nome pedido e lista dos existentes</td><td>Nada criado</td></tr>
+<tr><td>Definição inválida</td><td>Campo e valor</td><td>Nada criado</td></tr>
+<tr><td>Falta chave de API na subida</td><td>Mensagem de hoje com modelo e erro</td><td>Pasta de dados pode ter sido criada, vazia</td></tr>
+<tr><td>Troca de modelo falha</td><td>Aviso de hoje</td><td>Modelo anterior em uso</td></tr>
+<tr><td>Agente tenta escrever em pasta protegida</td><td>O modelo recebe "permissão negada"</td><td>Arquivo intacto</td></tr>
+</table></div>
+</section>
+
+<section data-section="usage">
+<h3>Comandos (da raiz do repositório)</h3>
+<div class="scroll"><table>
+<tr><th>Hoje</th><th>Depois</th><th>Custo</th></tr>
+<tr><td><code>python -m deep_agents.cli</code></td><td><code>python -m deep_agents.frontend.cli [--agent laura]</code></td><td>só ao perguntar</td></tr>
+<tr><td><code>python -m deep_agents.server --port 5000</code></td><td><code>python -m deep_agents.frontend.web.server --port 5000 [--agent laura]</code></td><td>só ao perguntar</td></tr>
+<tr><td><code>python -m deep_agents.tracing_app --port 5001</code></td><td><code>python -m deep_agents.frontend.tracing --port 5001 [--data-dir PASTA]</code></td><td>nenhum</td></tr>
+<tr><td><code>python -m deep_agents.streaming "pergunta"</code></td><td><code>python -m deep_agents.frontend.events "pergunta" [--agent laura]</code></td><td>chama o modelo</td></tr>
+<tr><td><code>python -m deep_agents.tracing.backfill_costs</code></td><td><code>python -m deep_agents.harness.tracing.backfill_costs</code></td><td>nenhum</td></tr>
+<tr><td><code>uv run --with pytest python -m pytest tests</code></td><td>igual</td><td>nenhum</td></tr>
+</table></div>
+<h3>Criar um agente</h3>
+<p>Pasta <code>agents/vendas/</code> com <code>agent.py</code>, <code>prompts/</code> e <code>workspace/</code>; depois uma linha em <code>agents/catalog.py</code>.</p>
+<pre><code>"""Agente de vendas. Teste: `python -m deep_agents.frontend.cli --agent vendas` (chama o modelo)."""
+
+
+def build_spec() -> AgentSpec:
+    """Definição do agente de vendas."""
+    here = Path(__file__).resolve().parent
+    return AgentSpec(
+        id="vendas",
+        model=ModelConfig.from_spec("anthropic:claude-sonnet-5-5"),
+        workspace=here / "workspace",
+        data_dir=DATA_DIR / "vendas",
+        prompts=PromptSpec(root=here / "prompts", system_prompt=SYSTEM, today_prompt=TODAY, summary_prompt=SUMMARY),
+        profile=HarnessProfile(excluded_tools=frozenset({"execute"})),
+        tool_groups={"vector_db": VectorDbTools},
+    )</code></pre>
+<p><code>excluded_tools</code> com <code>execute</code> é uma escolha de cada agente: sem ela o perfil não esconde o shell.</p>
+<h3>Como testar</h3>
+<ul>
+<li><code>tests/test_layers.py</code> (novo): lê os imports com <code>ast</code> e falha se uma camada importar quem não pode ou uma interface importar outra.</li>
+<li><code>tests/test_agents.py</code> (novo): definição inválida, agente desconhecido, dois agentes com o mesmo modelo, agente sem regras, escrita negada, com modelo falso.</li>
+<li>Os testes atuais continuam, com imports novos. Mudam de verdade: <code>test_chat_service_stream</code> (o double ganha <code>spec</code> e <code>stream_options</code>), <code>test_streaming_e2e</code> e <code>dev_seed</code> (usam <code>replace(spec.memory, trigger_tokens=…)</code> no lugar de alterar a constante), <code>test_tracing</code> (assinatura do snapshot), <code>test_vector_db_agent</code> (resumo genérico e prompts do spec).</li>
+</ul>
+<h3>Onde mexer</h3>
+<div class="scroll"><table>
+<tr><th>Preciso…</th><th>Faço…</th><th>Não toco em…</th></tr>
+<tr><td>Mudar prompt, modelo ou limite da Laura</td><td><code>agents/laura/</code></td><td>harness, frontend</td></tr>
+<tr><td>Uma tool nova</td><td><code>agents/shared/tools/</code> e a lista do agente</td><td>harness</td></tr>
+<tr><td>Um subagent novo</td><td><code>agents/shared/subagents/</code> e a lista do agente</td><td>harness</td></tr>
+<tr><td>Um banco de memória novo</td><td><code>harness/memory/storage/</code> e <code>MemorySettings.database</code></td><td>frontend</td></tr>
+<tr><td>Uma interface nova</td><td><code>frontend/&lt;nome&gt;/</code> usando <code>load_agent</code> e <code>AgentRuntime</code></td><td>harness, agentes</td></tr>
+<tr><td>Tela de agentes (futuro)</td><td>Página em <code>web/chat/</code>, rota que lista o catálogo e um runtime por agente</td><td>harness (previsto, não desenhado)</td></tr>
+<tr><td>Envio de arquivos (futuro)</td><td>Rota no servidor gravando no workspace do agente</td><td>agentes; a indexação para busca pedirá desenho próprio</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+<li>Dependências só para baixo; verificado por <code>tests/test_layers.py</code>.</li>
+<li><code>harness/</code> não contém texto de prompt, nome de agente, de tool concreta ou de subagent; verificado por busca no teste de camadas por <code>Laura</code>, <code>pesquisador</code>, <code>redator</code>, <code>internet_search</code>, <code>similarity_search</code>.</li>
+<li>Caminhos de dados vêm de <code>harness/paths.py</code> ou do spec.</li>
+<li>Classes e funções novas com docstring curta; sem comentários novos; erro tratado e logado uma vez. Código só movido não é reescrito.</li>
+<li>Docstring no topo de cada arquivo executável movido com o comando de teste, o que confere e o custo.</li>
+<li>Docstrings em português, textos de tela em italiano, nomes em inglês.</li>
+<li>Mover com <code>git mv</code>, em commit separado das mudanças de conteúdo, para o histórico acompanhar os arquivos.</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>Segunda passada</h3>
+<p>A primeira versão tinha 23 classes; a final tem 20, com os mesmos requisitos e cenários.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<div class="scroll"><table>
+<tr><th>#</th><th>Passo</th><th>Entrega</th><th>Verificação</th></tr>
+<tr><td>0</td><td>Registrar a referência antes de mudar</td><td>Com modelo falso: system prompt enviado (data normalizada), nomes das tools, subagents, permissões e snapshot de configuração; lista de sessões lida dos dados</td><td>189 testes passam</td></tr>
+<tr><td>1</td><td><code>harness/paths.py</code> e troca dos caminhos calculados, sem mover nada</td><td>Um lugar para os caminhos</td><td>Testes; mesmos caminhos impressos</td></tr>
+<tr><td>2</td><td><code>git mv</code> do que não conhece o agente: model, streaming, tracing, memory, toolkit, subagents, attachments</td><td>Núcleo no lugar</td><td>Testes</td></tr>
+<tr><td>3</td><td><code>spec.py</code>, <code>builder.py</code>, <code>runtime.py</code>, <code>profile_scope.py</code>; tirar valores do harness</td><td>Contrato</td><td>Testes de definição e de isolamento</td></tr>
+<tr><td>4</td><td><code>agents/laura</code>, <code>agents/shared</code>, <code>catalog.py</code>; apagar os arquivos antigos</td><td>Montagem</td><td>Comparação com a referência do passo 0</td></tr>
+<tr><td>5</td><td>Mover as interfaces, <code>--agent</code>, sugestões vindas do estado</td><td>Front-end</td><td><code>--help</code> e subida de cada entrada pelo módulo e pelo caminho do arquivo; navegador com modelo falso</td></tr>
+<tr><td>6</td><td>Proteção de escrita no workspace</td><td>Falha fechada</td><td>Teste de permissões</td></tr>
+<tr><td>7</td><td><code>test_layers.py</code>; agente descartável nos testes; imports de <code>prototypes/</code> e <code>docs/system_prompt</code></td><td>Separação garantida</td><td>Suíte completa; <code>--help</code> dos protótipos; <code>git status</code> sem dados novos</td></tr>
+<tr><td>8</td><td>Uma pergunta com modelo real</td><td>Prova final</td><td>Resposta, fontes e rastreamento. Tem custo: só com o seu ok</td></tr>
+</table></div>
+<h3>Resultado</h3>
+<p>A preencher depois da implementação.</p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>Os comandos mudam</strong>, sem atalhos para os antigos. <code>README.md</code> e <code>deep_agents/CLAUDE.md</code> citam os comandos e a estrutura de hoje, e <code>docs/arquitetura_agente.md</code> descreve o desenho antigo: não os atualizo sem você pedir.</li>
+<li><strong>Escrita do agente bloqueada</strong> em <code>harness/</code>, <code>agents/</code> e <code>frontend/</code>. Hoje ele pode alterar regras, skills e o JavaScript da interface. Alternativa: manter como está.</li>
+<li><strong>Tools e subagents concretos em <code>agents/shared/</code></strong>, não no harness. Alternativa: uma biblioteca dentro do harness.</li>
+<li><strong>Isolamento do perfil usa API privada</strong> do deepagents (0.7.19). Alternativa: um agente por processo.</li>
+<li><strong>Um agente por processo</strong> nas interfaces, escolhido por <code>--agent</code>. A tela de agentes exigirá um desenho próprio.</li>
+<li><strong>O agente atual se chama <code>laura</code></strong>, o nome que o system prompt já usa.</li>
+<li><strong>Workspace da Laura continua sendo <code>deep_agents/</code> inteiro.</strong> Por isso o agente ainda lê o projeto e <em>continua podendo escrever em <code>data/</code></em>, inclusive no histórico de conversas (medido). Um agente novo com o mesmo workspace veria os dados dos outros: recomendo uma pasta própria por agente.</li>
+<li><strong>Arquivos fora de <code>deep_agents/</code> serão tocados</strong>: <code>tests/</code>, 4 arquivos de <code>prototypes/parsers/</code> e <code>docs/system_prompt/_comum.py</code>, só nos imports e no que os testes exigem.</li>
+<li><strong>Textos em italiano e data em português continuam no harness</strong> (rótulos de atividade, métricas, bloco da data). Um agente em outro idioma pediria mover esses textos para a definição.</li>
+<li><strong>Regras e skills não são compartilhadas</strong> entre agentes: cada um tem a sua pasta. Revisitar quando o segundo agente repetir arquivos.</li>
+<li><strong>Visto e fora do escopo:</strong> estão no git arquivos gerados pelo agente (<code>grafico_laliga.html</code>, <code>grafico_precos.html</code>, <code>principais_produtos.html</code>, <code>tabela_laliga.csv</code>, <code>data/attachments/</code>) e <code>Studio Deep Agents.html</code>; não os movo nem apago. <code>agent_result.json</code> continua único para todos os agentes. O <code>data/.gitignore</code> não cobre <code>attachments/</code> nem <code>session_stars.json</code>, então um agente novo também os deixaria visíveis ao git.</li>
+<li><strong>Suposto, a confirmar na implementação:</strong> um agente sem pasta de regras ou skills monta normalmente no deepagents.</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Relatórios em <code>deep_agents/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>: <code>index.html</code> (gerado) e <code>source/</code> (modelo e texto). Refatorações enfatizam o contrato preservado e a prova de equivalência. O status passa de "aguardando aprovação" a "implementado" quando o resultado for preenchido. Um relatório implementado não é reescrito: a próxima mudança ganha a própria pasta.</p>
+</section>
