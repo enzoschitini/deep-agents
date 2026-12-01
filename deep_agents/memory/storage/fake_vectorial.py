@@ -8,12 +8,17 @@ o contrato `MemoryRepository`.
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from collections import Counter
+from collections.abc import Collection
 from datetime import datetime, timezone
 
 from deep_agents.memory.storage.storage_memory import MemoryRecord, MemoryRepository
+
+
+logger = logging.getLogger(__name__)
 
 
 def _fake_embedding(text: str) -> Counter[str]:
@@ -54,6 +59,16 @@ class FakeVectorialDatabase(MemoryRepository):
         before = len(self._rows)
         self._rows = [(r, emb) for r, emb in self._rows if r.session_id != session_id]
         return before - len(self._rows)
+
+    def delete_messages(self, record_ids: Collection[str]) -> int:
+        """Apaga as linhas com os IDs `record_ids`."""
+        try:
+            wanted, before = set(record_ids), len(self._rows)
+            self._rows = [(r, emb) for r, emb in self._rows if r.id not in wanted]
+            return before - len(self._rows)
+        except TypeError:
+            logger.exception("IDs inválidos para apagar: %r", record_ids)
+            raise
 
     def delete_all(self) -> int:
         count = len(self._rows)

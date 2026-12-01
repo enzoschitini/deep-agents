@@ -26,7 +26,7 @@ class LLMGateway:
         config: ModelConfig,
         *,
         rules: dict[str, ProviderRules] | None = None,
-        prices: dict[str, tuple[float, float]] | None = None,
+        prices: dict[str, Any] | None = None,   # None = tabela de `pricing.py`; {} = não calcular custo
         on_call_end: Callable[[CallMetrics], None] | None = None,
         extra_callbacks: list[BaseCallbackHandler] | None = None,
         model: Any = None,   # injeção (testes): modelo já pronto

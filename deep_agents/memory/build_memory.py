@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,8 @@ from deep_agents.memory.storage.local_csv import LocalCSV
 from deep_agents.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
 from deep_agents.memory.config import KEEP_MESSAGES, SUMMARY_TRIGGER_TOKENS, TRIM_TOKENS_TO_SUMMARIZE
 from deep_agents.prompts.system import SUMMARY_PROMPT
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_CSV = Path(__file__).resolve().parents[1] / "data" / "local_database.csv"   # deep_agents/data/ (fora do git)
 _CHAT_ROLE = {"human": "user", "ai": "assistant"}  # papéis no formato de mensagens do chat
@@ -39,13 +42,23 @@ class MemoryBuilder:
         session_id: str | None = None,
         file_path: str | Path | None = None,
     ) -> None:
-        self.storage = StorageMemory(self._resolve_database(database, file_path), self._titles_file(database, file_path))
+        self.storage = StorageMemory(self._resolve_database(database, file_path), self._titles_file(database, file_path),
+                                     self._stars_file(database, file_path))
         self.session_id = session_id or self._unique_session_id()
 
     @staticmethod
     def _titles_file(database: str, file_path: str | Path | None) -> Path | None:
         """Onde ficam os nomes das sessões: ao lado do CSV (o vetorial fake vive em RAM, então os nomes também)."""
         return Path(file_path or DEFAULT_CSV).with_name("session_titles.json") if database == "local_csv" else None
+
+    @staticmethod
+    def _stars_file(database: str, file_path: str | Path | None) -> Path | None:
+        """Onde ficam as sessões fixadas: ao lado do CSV (o vetorial fake só em RAM)."""
+        try:
+            return Path(file_path or DEFAULT_CSV).with_name("session_stars.json") if database == "local_csv" else None
+        except (TypeError, ValueError):
+            logger.exception("caminho de banco inválido: %r", file_path)
+            raise
 
     @staticmethod
     def _resolve_database(database: str, file_path: str | Path | None) -> MemoryRepository:
@@ -102,6 +115,27 @@ class MemoryBuilder:
     def rename_session(self, session_id: str, title: str) -> None:
         self.storage.rename_session(session_id, title)
 
+    def star_session(self, session_id: str, starred: bool) -> None:
+        """Fixa ou solta a sessão `session_id`."""
+        try:
+            self.storage.star_session(session_id, starred)
+        except OSError:
+            logger.exception("falha ao fixar a sessão %s", session_id)
+            raise
+
+    def replace_last_turn(self, user_text: str, ai_text: str) -> str:
+        """Troca a última pergunta e resposta da sessão atual por `user_text` e `ai_text`.
+
+        Grava a troca nova antes de apagar a antiga: se a gravação falhar, nada se perde."""
+        try:
+            old = [record.id for record in self.storage.get_messages(self.session_id)[-2:]]
+            answer_id = self.record_turn(user_text, ai_text)
+            self.storage.delete_messages(old)
+            return answer_id
+        except Exception:
+            logger.exception("falha ao substituir o último turno da sessão %s", self.session_id)
+            raise
+
     def delete_session(self, session_id: str) -> int:
         """Apaga a sessão e devolve quantas mensagens saíram. Se era a atual, abre uma nova vazia."""
         removed = self.storage.delete_session(session_id)
@@ -125,7 +159,7 @@ class MemoryBuilder:
             for m in self.storage.get_messages(self.session_id)
         ]
 
-    def record_turn(self, user_text: str, ai_text: str) -> None:
-        """Grava na sessão atual a mensagem do usuário e a resposta do agente."""
+    def record_turn(self, user_text: str, ai_text: str) -> str:
+        """Grava na sessão atual a mensagem do usuário e a resposta do agente. Devolve o ID da resposta."""
         self.storage.save_message(self.session_id, "human", user_text)
-        self.storage.save_message(self.session_id, "ai", ai_text)
+        return self.storage.save_message(self.session_id, "ai", ai_text).id

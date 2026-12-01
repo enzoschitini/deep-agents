@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manutenção — executar os arquivos pelo botão Play</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent-soft:#e7edfb;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent-soft:#232f4d;--code:#232936}}
+body{max-width:900px;margin:0 auto;padding:32px 20px 64px;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:25px;line-height:1.25;margin:0 0 6px}
+h2{font-size:19px;margin:36px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:12.8px}
+pre code{background:none;padding:0;font-size:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft)}
+.meta{color:var(--soft);font-size:13.5px}
+</style>
+</head>
+<body>
+<h1>Executar os arquivos do parser pelo botão Play</h1>
+<p class="meta">Tipo: manutenção · Data: 2026-11-29 · Status: concluído · Revê uma decisão da <a href="../2026-11-29-refatoracao-parser/index.html">refatoração</a></p>
+
+<h2>Sintoma e reprodução</h2>
+<pre><code>python prototypes/parsers/cli.py
+ModuleNotFoundError: No module named 'prototypes'</code></pre>
+<p>10 dos 13 arquivos com teste isolado falhavam assim. Só passavam os que não importam o pacote: <code>errors</code>, <code>fakes</code> e o <code>schema</code> da tarefa.</p>
+
+<h2>Causa raiz</h2>
+<p>Ao rodar um arquivo pelo caminho, o Python procura imports a partir da pasta do arquivo, não da raiz do repositório. O projeto não estava instalado no ambiente virtual (<code>source = { virtual = "." }</code> no <code>uv.lock</code>), então o pacote <code>prototypes</code> só era encontrado com <code>python -m</code> a partir da raiz. A refatoração aceitou esse limite, e ele não atende ao uso pelo botão Play.</p>
+
+<h2>Correções possíveis</h2>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Decisão</th></tr>
+<tr><td>Ajustar o <code>sys.path</code> em cada arquivo</td><td>Não muda o projeto</td><td>O mesmo bloco repetido em onze arquivos</td><td>Descartada</td></tr>
+<tr><td>Arquivo <code>.pth</code> criado à mão no ambiente</td><td>Uma linha</td><td>Não é versionado; some ao recriar o ambiente</td><td>Descartada</td></tr>
+<tr><td><strong>Instalar o projeto em modo editável</strong></td><td>Vale para qualquer arquivo e pasta, versionado, sem mudar código</td><td>Acrescenta a ferramenta de build <code>hatchling</code></td><td><strong>Escolhida</strong></td></tr>
+</table></div>
+
+<h2>O que mudou</h2>
+<pre><code>[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["deep_agents", "prototypes"]</code></pre>
+<p>Em <code>pyproject.toml</code>; o <code>uv.lock</code> passou o projeto de virtual para editável. Em um ambiente novo, <code>uv sync</code> ou o primeiro <code>uv run</code> instalam o projeto. Os ajustes de <code>sys.path</code> em <code>__main__.py</code> e <code>teste.py</code> deixaram de ser necessários com o projeto instalado, e foram mantidos.</p>
+
+<h2>Verificação</h2>
+<div class="scroll"><table>
+<tr><th>Verificação</th><th>Resultado</th></tr>
+<tr><td>13 arquivos pelo caminho, da raiz e de fora do repositório</td><td>13 de 13 passaram (antes, 3)</td></tr>
+<tr><td>13 arquivos com <code>python -m</code></td><td>13 de 13 passaram</td></tr>
+<tr><td><code>teste.py --offline</code></td><td>10 de 10 cenários</td></tr>
+<tr><td>Testes do repositório</td><td>165 passaram, o mesmo de antes da mudança</td></tr>
+</table></div>
+</body>
+</html>

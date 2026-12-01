@@ -1,0 +1,45 @@
+@font-face { font-family: "Inter Variable"; src: url("../fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif-4-latin.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif-4-latin-italic.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #191919);
+  --side: light-dark(#f9f9f9, #1f1f1f);
+  --raised: light-dark(#ffffff, #303030);
+  --overlay: light-dark(#ffffff, #2a2a2a);
+  --code: light-dark(#f7f7f7, #141414);
+  --text: light-dark(#131313, #ffffffed);
+  --text-2: light-dark(#383838, #c2c2c2);
+  --muted: light-dark(#0000008c, #ffffff91);
+  --faint: light-dark(#00000066, #ffffff66);
+  --hover: light-dark(#0000000d, #ffffff13);
+  --active: light-dark(#00000014, #ffffff21);
+  --line: light-dark(#0000001a, #ffffff14);
+  --line-strong: light-dark(#00000029, #ffffff29);
+  --user: light-dark(#0000000d, #ffffff0d);
+  --shadow: light-dark(#00000013, #00000033);
+  --accent: #d97757;
+  --chart: light-dark(#2a78d6, #3987e5);
+  --answer-font: var(--serif);
+  --answer-size: 15.5px;
+  --message-size: 15px;
+  --brand: #c6613f;
+  --link: light-dark(#1757ac, #6aabf1);
+  --err: light-dark(#b42318, #ff8a80);
+  --err-bg: light-dark(#b4231814, #ff8a801a);
+  --ok: light-dark(#17795a, #5fd3a4);
+  --sans: "Inter Variable", system-ui, "Segoe UI", sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  --side-width: 288px;
+  --rail-width: 52px;
+  --column: 752px;
+  --home-column: 672px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-font="sans"] { --answer-font: var(--sans); }
+:root[data-font="system"] { --answer-font: system-ui, "Segoe UI", sans-serif; }
+:root[data-size="small"] { --answer-size: 14px; --message-size: 13.5px; }
+:root[data-size="large"] { --answer-size: 18px; --message-size: 17px; }

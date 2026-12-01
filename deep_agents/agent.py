@@ -17,6 +17,7 @@ from deep_agents.memory.build_memory import MemoryBuilder  # noqa: E402
 from deep_agents.model.llm_gateway import LLMGateway  # noqa: E402
 from deep_agents.model.model_config import ModelConfig  # noqa: E402
 from deep_agents.prompts.agent_prompts import AgentPrompts  # noqa: E402
+from deep_agents.prompts.user_instructions import UserInstructionsMiddleware  # noqa: E402
 from deep_agents.subagents.build_subagents import SubagentBuilder  # noqa: E402
 from deep_agents.toolkit.build_toolkit import ToolkitBuilder  # noqa: E402
 
@@ -84,6 +85,10 @@ class AgentBuilder:
             return []
         return [CodeInterpreterMiddleware(subagents=True, max_subagent_concurrency=self.dynamic.get("max_concurrency") or DYNAMIC_MAX_CONCURRENCY)]
 
+    def build_instructions(self) -> list[Any]:
+        """Preferências pessoais enviadas pela interface web (sem elas o prompt não muda)."""
+        return [UserInstructionsMiddleware()]
+
     def build_memory(self) -> dict[str, Any]:
         """Argumentos de memória do `create_deep_agent`: o middleware que resume o contexto da conversa."""
         summarizer = self.memory.summarization(self.build_model(), self.prompts.backend)
@@ -100,5 +105,5 @@ class AgentBuilder:
         return agent, self.gateway
 
     def _with_dynamic(self, memory_args: dict[str, Any]) -> dict[str, Any]:
-        """Acrescenta o middleware dos subagents dinâmicos (se ligado) aos do `build_memory`."""
-        return {**memory_args, "middleware": [*memory_args["middleware"], *self.build_dynamic()]}
+        """Acrescenta aos middlewares do `build_memory` os subagents dinâmicos (se ligados) e as preferências."""
+        return {**memory_args, "middleware": [*memory_args["middleware"], *self.build_dynamic(), *self.build_instructions()]}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaLiga — pontos por clube</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1120;color:#e8edf7}*{box-sizing:border-box}body{margin:0;padding:32px 18px}main{max-width:1080px;margin:auto}header{margin-bottom:24px}.eyebrow{color:#55dbc0;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:700}h1{font-size:clamp(26px,5vw,40px);margin:10px 0}p{color:#aab8ce;line-height:1.6}.notice{background:#302819;border:1px solid #796032;border-radius:12px;padding:14px 18px;color:#f3d79f;font-size:14px}.panel{background:#131d30;border:1px solid #26334a;border-radius:18px;padding:24px;margin-top:24px}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:24px}h2{font-size:19px;margin:0}label{font-size:14px;color:#aab8ce}select{font:inherit;color:#e8edf7;background:#0b1120;border:1px solid #40506b;border-radius:8px;padding:8px;margin-left:8px}.row{display:grid;grid-template-columns:32px 215px 1fr 38px;align-items:center;gap:12px;margin:13px 0;font-size:14px}.rank{color:#8394ad;font-variant-numeric:tabular-nums}.club{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.track{height:23px;background:#1c2a41;border-radius:5px;overflow:hidden}.bar{height:100%;background:linear-gradient(90deg,#269bc9,#55dbc0);border-radius:5px;transition:width .3s}.value{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.row:first-child .bar{background:linear-gradient(90deg,#dca82c,#ffe19a)}.axis{display:grid;grid-template-columns:32px 215px 1fr 38px;gap:12px;font-size:12px;color:#8394ad;margin-top:20px}.ticks{display:flex;justify-content:space-between}.hint{font-size:12px;margin-bottom:0}footer{font-size:13px;margin:22px 2px;color:#aab8ce;line-height:1.8}a{color:#55dbc0}details{margin-top:20px}summary{cursor:pointer;color:#aab8ce}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:18px;white-space:nowrap}th,td{padding:11px;text-align:right;border-bottom:1px solid #26334a}th:nth-child(2),td:nth-child(2){text-align:left}th{color:#aab8ce}@media(max-width:620px){body{padding:20px 10px}.panel{padding:18px 12px}.row,.axis{grid-template-columns:23px 124px 1fr 28px;gap:7px}.row{font-size:12px}.track{height:20px}.notice{font-size:12px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Futebol · Campeonato espanhol</div><h1>LaLiga: pontos por clube</h1><p>Temporada 2026/27, conforme identificada no CSV fornecido · 20 clubes</p></header>
+<div class="notice"><strong>Atenção à atualização:</strong> este gráfico reproduz o arquivo <strong>tabela_laliga.csv</strong>, que registra consulta em 30/11/2026. A exatidão dos dados e a atualização em tempo real não foram verificadas nesta visualização. Não é uma classificação ao vivo.</div>
+<section class="panel" aria-labelledby="chart-title"><div class="chart-head"><h2 id="chart-title">Classificação por pontos</h2><label for="limit">Exibir<select id="limit"><option value="20">Todos os clubes</option><option value="10">Top 10</option><option value="5">Top 5</option></select></label></div>
+<div id="chart" role="img" aria-label="Gráfico de barras horizontais dos pontos por clube, na ordem de classificação registrada no CSV."></div>
+<div class="axis" aria-hidden="true"><span></span><span></span><div class="ticks"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span></div><span></span></div>
+<p class="hint">Escala: pontos. Passe o cursor sobre uma barra para consultar os números do clube.</p>
+<details><summary>Ver tabela completa e dados do gráfico</summary><div class="table-wrap"><table><caption>Dados reproduzidos do CSV, sem atualização pela internet</caption><thead><tr><th>Pos.</th><th>Clube</th><th>PTS</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody id="table"></tbody></table></div></details>
+</section>
+<footer>Arquivo de origem: tabela_laliga.csv. Fonte indicada no CSV: <a href="https://www.laliga.com/laliga-easports/clasificacion" target="_blank" rel="noopener noreferrer">classificação oficial da LaLiga</a>.<br>Visualização independente, sem conexão com serviços externos. A posição segue o CSV; clubes podem ter quantidades diferentes de jogos.</footer>
+</main>
+<script>
+const clubs=[
+[1,'FC Barcelona',36,13,12,0,1,51,15,36],
+[2,'Real Madrid',33,13,11,0,2,33,11,22],
+[3,'Atlético de Madrid',31,13,10,1,2,26,10,16],
+[4,'Real Betis',27,13,8,3,2,21,16,5],
+[5,'Real Sociedad',22,13,7,1,5,23,23,0],
+[6,'Sevilla FC',19,13,5,4,4,18,20,-2],
+[7,'R. Racing Club',17,13,5,2,6,20,32,-12],
+[8,'Athletic Club',16,12,4,4,4,15,12,3],
+[9,'Deportivo Alavés',16,13,4,4,5,18,18,0],
+[10,'Villarreal CF',15,13,4,3,6,19,18,1],
+[11,'RCD Espanyol de Barcelona',15,13,4,3,6,14,14,0],
+[12,'RC Deportivo',15,13,3,6,4,16,17,-1],
+[13,'CA Osasuna',15,13,4,3,6,13,23,-10],
+[14,'Celta',13,13,2,7,4,11,12,-1],
+[15,'Levante UD',12,13,2,6,5,17,22,-5],
+[16,'Rayo Vallecano',12,12,3,3,6,15,22,-7],
+[17,'Valencia CF',12,13,3,3,7,9,20,-11],
+[18,'Getafe CF',12,13,3,3,7,8,21,-13],
+[19,'Elche CF',11,13,2,5,6,15,21,-6],
+[20,'Málaga CF',5,13,0,5,8,9,24,-15]
+];
+function draw(){const chart=document.getElementById('chart');chart.replaceChildren();const selected=clubs.slice(0,Number(document.getElementById('limit').value));selected.forEach(c=>{const row=document.createElement('div');row.className='row';const rank=document.createElement('span');rank.className='rank';rank.textContent=c[0]+'º';const name=document.createElement('span');name.className='club';name.textContent=c[1];name.title=c[1];const track=document.createElement('div');track.className='track';track.title=`${c[1]}: ${c[2]} pontos | ${c[3]} jogos | ${c[4]} vitórias | ${c[5]} empates | ${c[6]} derrotas | Saldo: ${c[9]}`;const bar=document.createElement('div');bar.className='bar';bar.style.width=(c[2]/40*100)+'%';track.append(bar);const value=document.createElement('span');value.className='value';value.textContent=c[2];row.append(rank,name,track,value);chart.append(row);});chart.setAttribute('aria-label','Pontos por clube: '+selected.map(c=>c[1]+', '+c[2]+' pontos').join('; '));}
+clubs.forEach(c=>{const tr=document.createElement('tr');c.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});document.getElementById('table').append(tr)});
+document.getElementById('limit').addEventListener('change',draw);draw();
+</script></body></html>

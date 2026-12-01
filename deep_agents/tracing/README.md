@@ -27,6 +27,18 @@ Regras: segredos nunca são gravados (chaves como `api_key`, `authorization`, `h
 `[redacted]`); textos acima de `max_str_chars` são cortados com um aviso do tamanho original; o tracing nunca
 derruba a resposta (todo erro dele é engolido e logado em `deep_agents.tracing`).
 
+**Custo** (`cost_usd`, em USD): calculado a cada chamada pela tabela de `model/pricing.py`, separando entrada comum,
+leitura e gravação de cache e saída. Modelo sem preço fica `null`. Para preencher runs gravados sem custo (usa os
+preços atuais, não troca valor já salvo e faz backup da pasta antes):
+
+```bash
+python -m deep_agents.tracing.backfill_costs --dry-run   # só mostra
+python -m deep_agents.tracing.backfill_costs
+```
+
+As chamadas feitas por dentro dos subagents dinâmicos (tool `eval`) não passam pelos callbacks: ficam fora dos tokens
+e do custo.
+
 ## Passo 2: estrutura dos arquivos
 
 ```

@@ -575,9 +575,10 @@ def generate(out: Path, *, runs: int = 25, seed: int = 7, running: bool = True, 
         origin = "cli" if s.session in (1, 3) else "web"
         with contextlib.redirect_stdout(sink), mock.patch.object(build_memory, "SUMMARY_TRIGGER_TOKENS", 200 if s.summary else build_memory.SUMMARY_TRIGGER_TOKENS):
             builder = AgentBuilder(cfg, memory=MemoryBuilder(database="fake_vectorial"),
-                                   toolkit=ToolkitBuilder(TOOLKIT, channel=channels[s.session], groups={"tavily": group}),
+                                   # só o Tavily, que tem versão falsa: o seed roda offline (sem Pinecone)
+                                   toolkit=ToolkitBuilder({"tavily": TOOLKIT["tavily"]}, channel=channels[s.session], groups={"tavily": group}),
                                    subagents=SubagentBuilder(v.subagents))
-            builder.gateway = LLMGateway(cfg, model=fake, prices=v.prices)
+            builder.gateway = LLMGateway(cfg, model=fake, prices=v.prices or {})
             builder.prompts = VariantPrompts(v.extra_prompt, v.first_used)
             agent, gateway = builder.build()
             handle = AgentStreamer(agent, gateway, options=STREAMING, channel=channels[s.session], tracer=tracer, origin=origin).start(messages)

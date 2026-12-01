@@ -1,0 +1,4530 @@
+{
+ "meta": {
+  "title": "Plantão de incidentes com subagentes: arquitetura da refatoração",
+  "language": "pt-BR",
+  "type": "refactoring",
+  "subject": "subagentes",
+  "date": "2026-12-01",
+  "status": "aguardando aprovação",
+  "scope": "prototypes/subagents/"
+ },
+ "sources": [
+  {
+   "id": "chat",
+   "kind": "chat",
+   "path": "",
+   "used_for": "O pedido: `quero refatorar a pasta prototypes/subagents`"
+  },
+  {
+   "id": "code",
+   "kind": "code",
+   "path": "prototypes/subagents/*.py",
+   "used_for": "Os 7 módulos Python (1.030 linhas), lidos por inteiro: estrutura, dores e contrato a preservar"
+  },
+  {
+   "id": "data",
+   "kind": "data",
+   "path": "prototypes/subagents/incidents/, skills/",
+   "used_for": "Formato real dos dados que as ferramentas leem; arquivo de log que falta"
+  },
+  {
+   "id": "usage",
+   "kind": "doc",
+   "path": "prototypes/subagents/usage.md",
+   "used_for": "Comandos, flags e limites prometidos a quem usa"
+  },
+  {
+   "id": "langdoc",
+   "kind": "doc",
+   "path": "prototypes/subagents/documentation.md",
+   "used_for": "Doc do LangChain que o protótipo demonstra. Lidos só os títulos das seções; o texto (2.981 linhas) não foi relido"
+  },
+  {
+   "id": "smoke",
+   "kind": "convention",
+   "path": ".claude/skills/doc-to-agent/scripts/smoke_test.py",
+   "used_for": "Único código fora da pasta que a executa: define o que `agent.py`, `run_agent.py` e `usage.md` precisam continuar oferecendo"
+  },
+  {
+   "id": "conv",
+   "kind": "convention",
+   "path": ".claude/skills/doc-to-agent/references/conventions.md",
+   "used_for": "Convenção que gerou a pasta: layout, idioma, observabilidade"
+  },
+  {
+   "id": "memory",
+   "kind": "convention",
+   "path": "preferências registradas do usuário",
+   "used_for": "Docstrings curtas, zero comentários, erro tratado e logado em todo método, guia de teste no arquivo, nem simples nem robusto demais"
+  },
+  {
+   "id": "parsers",
+   "kind": "code",
+   "path": "prototypes/parsers/",
+   "used_for": "Refatoração anterior já aprovada: `@guarded`, logs, ponto de montagem, `teste.py` e o botão Play"
+  },
+  {
+   "id": "history",
+   "kind": "data",
+   "path": "git: b9424d5^:prototypes/subagents/reports/INC-2043-postmortem.md",
+   "used_for": "Post-mortem antigo, escrito pelo agente, que cita três linhas do log perdido"
+  },
+  {
+   "id": "lib",
+   "kind": "code",
+   "path": ".venv: deepagents 0.7.19, langchain 1.5.2, langgraph 1.2.24",
+   "used_for": "Comportamento real de pausas, fork, streaming e ferramentas, sondado com modelo falso"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Os mesmos comandos, flags, comandos de chat e textos de resposta continuam valendo",
+   "source": "code",
+   "covered_by": [
+    "PlaygroundCli.run",
+    "ChatSession.run",
+    "Option"
+   ]
+  },
+  {
+   "id": "R2",
+   "text": "O que o modelo recebe continua igual: prompts, descrições, nomes, docstrings e esquemas das ferramentas, roster e skills",
+   "source": "code",
+   "covered_by": [
+    "Toolset.build",
+    "RosterBuilder.build",
+    "AgentBuilder.build"
+   ]
+  },
+  {
+   "id": "R3",
+   "text": "O teste externo `smoke_test.py` continua passando",
+   "source": "smoke",
+   "covered_by": [
+    "agent.build_agent",
+    "run_agent.main"
+   ]
+  },
+  {
+   "id": "R4",
+   "text": "Uma responsabilidade por classe, testável sozinha, sem rede e sem chave",
+   "source": "memory",
+   "covered_by": [
+    "Terminal",
+    "TurnRenderer",
+    "IncidentStore",
+    "RoutedModel",
+    "FlowTest"
+   ]
+  },
+  {
+   "id": "R5",
+   "text": "Todo método trata e registra o erro uma única vez; logs com `info` ligável",
+   "source": "memory",
+   "covered_by": [
+    "errors.guarded",
+    "errors.guarded_tool",
+    "configure_logging.configure_logging"
+   ]
+  },
+  {
+   "id": "R6",
+   "text": "Nenhum comentário; docstrings curtas; cada arquivo roda pelo botão Play e diz como testá-lo",
+   "source": "memory",
+   "covered_by": [
+    "FlowTest.run_offline",
+    "run_agent.main"
+   ]
+  },
+  {
+   "id": "R7",
+   "text": "A próxima mudança tem lugar óbvio: opção, subagente, modo de exibição ou comando novo sem mexer no que funciona",
+   "source": "memory",
+   "covered_by": [
+    "Option",
+    "RosterBuilder.build",
+    "TurnRenderer",
+    "ChatSession._command"
+   ]
+  },
+  {
+   "id": "R8",
+   "text": "Nada inútil: nenhuma classe, opção ou camada sem uso hoje",
+   "source": "memory",
+   "covered_by": [
+    "PlaygroundCli",
+    "errors"
+   ]
+  },
+  {
+   "id": "R9",
+   "text": "As falhas reproduzidas (F1 a F10) deixam de acontecer, cada uma com comportamento definido",
+   "source": "code",
+   "covered_by": [
+    "IncidentStore._path",
+    "TurnRunner.run",
+    "ApprovalPrompt.decide",
+    "ChatSession._turn",
+    "agent.create_builder"
+   ]
+  }
+ ],
+ "constraints": [
+  {
+   "id": "C1",
+   "source": "smoke",
+   "status": "accepted",
+   "statement": "`agent.py` expõe `DEFAULT_MODEL` e `build_agent(model=...)`, tem até 140 linhas e nenhuma tabela ou prompt; `run_agent.py --help` sai com 0; `usage.md` existe; nenhum módulo passa de 220 linhas",
+   "how": "`agent.py` vira só o ponto de montagem, com `DEFAULT_MODEL`, `create_builder` e `build_agent`; a construção sai para `agent_builder.py`, o terminal para `cli/`, e nenhum arquivo previsto passa de 220 linhas",
+   "elements": [
+    "agent.build_agent",
+    "run_agent.main"
+   ]
+  },
+  {
+   "id": "C2",
+   "source": "memory",
+   "status": "accepted",
+   "statement": "Docstrings curtas, zero comentários, erro tratado e logado em todo método, logs configuráveis, teste no fim do arquivo, guia de comando na docstring do arquivo",
+   "how": "O mesmo padrão já aprovado em `prototypes/parsers`; as explicações que hoje estão em comentários viram docstrings do método ou do módulo que elas descrevem",
+   "elements": [
+    "errors.guarded",
+    "configure_logging.configure_logging",
+    "RosterBuilder.build",
+    "FlowTest.run_offline"
+   ]
+  },
+  {
+   "id": "C3",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "O agente fala português; nomes de código em inglês; o que o modelo lê é português",
+   "how": "Prompts, descrições e docstrings das ferramentas não mudam de texto; nomes novos ficam em inglês; docstrings do código passam ao português, como em `prototypes/parsers`",
+   "elements": [
+    "Toolset.build",
+    "RosterBuilder.build"
+   ]
+  },
+  {
+   "id": "C4",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "Módulos irmãos são importados pelo nome solto e `agent.py` ajusta o `sys.path`; o motor de `run_agent.py` é copiado sem alteração entre protótipos; comentários ligam o código à regra da doc",
+   "how": "Não é seguida nestes três pontos: prevalecem as preferências do usuário e a refatoração de `parsers`, mais recentes. Os imports viram absolutos, o motor sai de `run_agent.py` e os comentários viram docstrings",
+   "elements": [
+    "run_agent.main",
+    "PlaygroundCli.run"
+   ],
+   "conflict": "Convenção do `doc-to-agent` contra as preferências do usuário e contra a falha medida F6. Rodar a skill de novo sobre esta pasta traria de volta a estrutura antiga"
+  },
+  {
+   "id": "C5",
+   "source": "conv",
+   "status": "accepted",
+   "statement": "`FilesystemBackend(root_dir=pasta do protótipo, virtual_mode=True)` é o backend padrão: o agente não escreve fora da pasta",
+   "how": "O backend e os caminhos virtuais ficam iguais; a raiz passa a ser `workspace/`, dentro da pasta, porque hoje o agente consegue apagar o próprio código (medido)",
+   "elements": [
+    "AgentBuilder.build",
+    "IncidentStore"
+   ],
+   "conflict": "A convenção diz a pasta do protótipo; o desenho usa uma subpasta dela. Alternativa na seção 15"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "S1",
+   "kind": "main",
+   "situation": "Pergunta única: `python prototypes/subagents/run_agent.py`",
+   "expected": "Roda o incidente INC-2043 em silêncio, escreve só o texto final no stdout e sai com 0",
+   "handled_by": [
+    "PlaygroundCli._ask_once",
+    "SilentRenderer.render"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S2",
+   "kind": "main",
+   "situation": "Chat: uma pergunta que dispara delegações",
+   "expected": "Cada chamada, resultado e modo de contexto aparece na tela; a resposta vem com marcadores em verde; volta a esperar",
+   "handled_by": [
+    "ChatSession._turn",
+    "UpdatesRenderer.render",
+    "Transcript.call"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S3",
+   "kind": "alternative",
+   "situation": "`--stream events`, no chat ou em pergunta única",
+   "expected": "Um painel por subagente com início, chamadas e status, e a resposta com o título `agente`",
+   "handled_by": [
+    "EventsRenderer.render",
+    "EventsRenderer._panel"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S4",
+   "kind": "alternative",
+   "situation": "`/roster gp-off` no meio da conversa",
+   "expected": "Monta o agente novo e avisa `conversa reiniciada`; a conversa anterior some, como hoje",
+   "handled_by": [
+    "ChatSession._switch",
+    "AgentBuilder.build"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S5",
+   "kind": "alternative",
+   "situation": "`/context deep` ou `/stream events`",
+   "expected": "Vale no próximo turno, sem remontar o agente nem reiniciar a conversa",
+   "handled_by": [
+    "ChatSession._switch",
+    "Selection.with_choice"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S6",
+   "kind": "alternative",
+   "situation": "`--interrupt on` e a pessoa aprova ou recusa a escrita",
+   "expected": "Uma pergunta por ação pausada; aprovada, grava; recusada, o modelo recebe `O humano rejeitou a ação.` e conclui",
+   "handled_by": [
+    "ApprovalPrompt.decide",
+    "TurnRunner.run"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S7",
+   "kind": "edge",
+   "situation": "Duas delegações ao fork pausam ao mesmo tempo",
+   "expected": "Pergunta pelas duas e retoma cada uma pelo id; hoje quebra com `RuntimeError` (F3)",
+   "handled_by": [
+    "ApprovalPrompt.decide",
+    "TurnRunner.run"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S8",
+   "kind": "edge",
+   "situation": "Pausa de aprovação com `--stream events`",
+   "expected": "Pergunta como nos outros modos; hoje a pausa é ignorada e a resposta sai vazia (F4)",
+   "handled_by": [
+    "TurnRunner.run",
+    "EventsRenderer.render"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S9",
+   "kind": "edge",
+   "situation": "Log com mais linhas que `log_analyst_max_lines`",
+   "expected": "Devolve as primeiras e avisa quantas ficaram de fora, com o mesmo texto de hoje",
+   "handled_by": [
+    "Toolset.build",
+    "IncidentStore.log_lines"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S10",
+   "kind": "edge",
+   "situation": "`shared_lookup` com termo que não está no runbook",
+   "expected": "`[consulta de X] nada no runbook sobre 'termo'.`, e a consulta entra no journal",
+   "handled_by": [
+    "Toolset.build",
+    "IncidentStore.runbook_lines",
+    "LookupJournal.record"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S11",
+   "kind": "edge",
+   "situation": "Modelo devolve o conteúdo em blocos, com raciocínio",
+   "expected": "Só os blocos de texto são mostrados",
+   "handled_by": [
+    "TurnRunner._answer_text"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S12",
+   "kind": "edge",
+   "situation": "`/journal log-analyst` sem nenhuma consulta desse agente",
+   "expected": "`nenhuma consulta registrada para log-analyst.`",
+   "handled_by": [
+    "ChatScreens.journal",
+    "LookupJournal.entries"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S13",
+   "kind": "edge",
+   "situation": "Linha vazia ou só com espaços no chat",
+   "expected": "Pede outra linha, sem chamar o modelo",
+   "handled_by": [
+    "ChatSession.run"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S14",
+   "kind": "failure",
+   "situation": "`/interrupt talvez`, `/roster xyz` ou comando desconhecido",
+   "expected": "Aviso em vermelho (`valor inválido` com os aceitos, ou `comando desconhecido`); agente e escolhas ficam como estavam",
+   "handled_by": [
+    "ChatSession._switch",
+    "ChatSession._command"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S15",
+   "kind": "failure",
+   "situation": "Rede ou provedor falha no meio de um turno do chat",
+   "expected": "Uma linha de erro com a causa, o aviso `o turno falhou; a conversa continua` e o prompt de volta; hoje o programa cai e a conversa se perde (F5)",
+   "handled_by": [
+    "ChatSession._turn",
+    "TurnRunner.run"
+   ],
+   "evidence": "measured",
+   "error": "PlaygroundError"
+  },
+  {
+   "id": "S16",
+   "kind": "failure",
+   "situation": "O mesmo em pergunta única",
+   "expected": "Uma linha de erro no stderr, stdout sem resposta, código 1",
+   "handled_by": [
+    "PlaygroundCli.run"
+   ],
+   "evidence": "assumed",
+   "error": "PlaygroundError"
+  },
+  {
+   "id": "S17",
+   "kind": "failure",
+   "situation": "A troca de opção não consegue montar o agente",
+   "expected": "O agente e a escolha anteriores continuam valendo; hoje a escolha já foi trocada quando a montagem falha, e a exceção encerra o chat",
+   "handled_by": [
+    "ChatSession._switch",
+    "AgentBuilder.build"
+   ],
+   "evidence": "read",
+   "error": "PlaygroundError"
+  },
+  {
+   "id": "S18",
+   "kind": "failure",
+   "situation": "Código de incidente com `..`, barra, letra de unidade ou vazio",
+   "expected": "`ERROR: código de incidente inválido`; nada é lido nem gravado; hoje grava fora de `/reports` e informa o contrário (F2)",
+   "handled_by": [
+    "IncidentStore._path"
+   ],
+   "evidence": "measured",
+   "error": "IncidentDataError"
+  },
+  {
+   "id": "S19",
+   "kind": "failure",
+   "situation": "Log ou métricas do incidente não existem",
+   "expected": "`ERROR: não há log de INC-2043 em /incidents/logs/`, sem caminho do disco, e uma linha no log da aplicação (F1, F9)",
+   "handled_by": [
+    "IncidentStore._read",
+    "errors.guarded_tool"
+   ],
+   "evidence": "measured",
+   "error": "IncidentDataError"
+  },
+  {
+   "id": "S20",
+   "kind": "failure",
+   "situation": "Pausa de aprovação sem teclado (entrada redirecionada ou fechada)",
+   "expected": "O turno termina com `aprovação sem resposta` e nada é gravado; recusar sozinho poderia repetir o pedido sem fim, pago a cada volta",
+   "handled_by": [
+    "ApprovalPrompt._decision",
+    "TurnRunner.run"
+   ],
+   "evidence": "measured",
+   "error": "PlaygroundError"
+  },
+  {
+   "id": "S21",
+   "kind": "failure",
+   "situation": "Ctrl+C durante um turno do chat",
+   "expected": "Cancela o turno, avisa e volta ao prompt; a próxima mensagem funciona na mesma conversa",
+   "handled_by": [
+    "ChatSession._turn"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S22",
+   "kind": "operational",
+   "situation": "Ctrl+C, Ctrl+Z ou `/exit` no prompt do chat",
+   "expected": "Encerra com código 0, sem traceback",
+   "handled_by": [
+    "ChatSession.run"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S23",
+   "kind": "operational",
+   "situation": "Rodar qualquer arquivo pelo botão Play, com `python arquivo.py` ou `python -m`",
+   "expected": "Os três funcionam, e cada arquivo com classe ou função roda o próprio teste sem rede (exceções na seção 12); hoje 3 dos 6 módulos não importam com `-m`",
+   "handled_by": [
+    "run_agent.main",
+    "FlowTest.run_offline"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S24",
+   "kind": "operational",
+   "situation": "`using_skills` e `subagents` importados no mesmo processo",
+   "expected": "Cada um usa o seu `build_agent`; hoje `subagents` usa o do outro protótipo (F6)",
+   "handled_by": [
+    "agent.build_agent"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S25",
+   "kind": "operational",
+   "situation": "Clonar o repositório em outra máquina e rodar o prompt padrão",
+   "expected": "O log do INC-2043 está no git e o `log-analyst` trabalha; hoje o `.gitignore` o exclui (F1)",
+   "handled_by": [
+    "IncidentStore.log_lines"
+   ],
+   "evidence": "measured"
+  },
+  {
+   "id": "S26",
+   "kind": "operational",
+   "situation": "`--log-level INFO`",
+   "expected": "Mostra montagem, retomadas e trocas no stderr; o stdout continua só com a conversa",
+   "handled_by": [
+    "configure_logging.configure_logging",
+    "PlaygroundCli.run"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S27",
+   "kind": "operational",
+   "situation": "O agente usa `delete` ou `edit_file` em `/agent.py`",
+   "expected": "O arquivo não existe na raiz que ele vê; hoje a chamada apaga o arquivo do protótipo (F10)",
+   "handled_by": [
+    "AgentBuilder.build"
+   ],
+   "evidence": "measured"
+  }
+ ],
+ "flows": [
+  {
+   "id": "main",
+   "title": "Da linha de comando ao resultado",
+   "caption": "O chat e o turno têm desenho próprio abaixo.",
+   "nodes": [
+    {
+     "id": "start",
+     "kind": "start",
+     "text": "Pessoa executa run_agent.py com flags",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "read",
+     "kind": "step",
+     "text": "Preparar o ambiente e ler as flags",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "run_agent._prepare_environment",
+      "PlaygroundCli._read_arguments"
+     ]
+    },
+    {
+     "id": "valid",
+     "kind": "decision",
+     "text": "As opções existem?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "PlaygroundCli._read_arguments"
+     ]
+    },
+    {
+     "id": "bad_args",
+     "kind": "fail",
+     "text": "Mostra o uso, código 2",
+     "row": 2,
+     "col": 2
+    },
+    {
+     "id": "prepare",
+     "kind": "step",
+     "text": "Configurar os logs e criar as peças",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "configure_logging.configure_logging",
+      "agent.create_builder"
+     ]
+    },
+    {
+     "id": "build",
+     "kind": "step",
+     "text": "Montar o agente escolhido",
+     "row": 4,
+     "col": 1,
+     "implemented_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "id": "built",
+     "kind": "decision",
+     "text": "Montou?",
+     "row": 5,
+     "col": 1,
+     "implemented_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "id": "bad_build",
+     "kind": "fail",
+     "text": "Uma linha de erro, código 1",
+     "row": 5,
+     "col": 2
+    },
+    {
+     "id": "which",
+     "kind": "decision",
+     "text": "Chat ou pergunta única?",
+     "row": 6,
+     "col": 1,
+     "implemented_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "id": "chat",
+     "kind": "step",
+     "text": "Conversar até a pessoa sair",
+     "row": 7,
+     "col": 0,
+     "implemented_by": [
+      "PlaygroundCli._chat",
+      "ChatSession.run"
+     ]
+    },
+    {
+     "id": "chat_end",
+     "kind": "end",
+     "text": "Encerra, código 0",
+     "row": 8,
+     "col": 0
+    },
+    {
+     "id": "once",
+     "kind": "step",
+     "text": "Executar um turno",
+     "row": 7,
+     "col": 1,
+     "implemented_by": [
+      "PlaygroundCli._ask_once",
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "id": "once_ok",
+     "kind": "decision",
+     "text": "O turno concluiu?",
+     "row": 8,
+     "col": 1,
+     "implemented_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "id": "once_fail",
+     "kind": "fail",
+     "text": "Uma linha de erro, código 1",
+     "row": 8,
+     "col": 2
+    },
+    {
+     "id": "once_end",
+     "kind": "end",
+     "text": "Resposta no stdout, código 0",
+     "row": 9,
+     "col": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "start",
+     "to": "read"
+    },
+    {
+     "from": "read",
+     "to": "valid"
+    },
+    {
+     "from": "valid",
+     "to": "bad_args",
+     "label": "não"
+    },
+    {
+     "from": "valid",
+     "to": "prepare",
+     "label": "sim"
+    },
+    {
+     "from": "prepare",
+     "to": "build"
+    },
+    {
+     "from": "build",
+     "to": "built"
+    },
+    {
+     "from": "built",
+     "to": "bad_build",
+     "label": "não"
+    },
+    {
+     "from": "built",
+     "to": "which",
+     "label": "sim"
+    },
+    {
+     "from": "which",
+     "to": "chat",
+     "label": "--chat"
+    },
+    {
+     "from": "which",
+     "to": "once",
+     "label": "pergunta"
+    },
+    {
+     "from": "chat",
+     "to": "chat_end"
+    },
+    {
+     "from": "once",
+     "to": "once_ok"
+    },
+    {
+     "from": "once_ok",
+     "to": "once_end",
+     "label": "sim"
+    },
+    {
+     "from": "once_ok",
+     "to": "once_fail",
+     "label": "não"
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "title": "Uma conversa",
+   "caption": "Todas as voltas param na espera, e só a pessoa a encerra. Nenhuma falha sai da conversa.",
+   "nodes": [
+    {
+     "id": "c_start",
+     "kind": "start",
+     "text": "Agente montado, abertura na tela",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "c_wait",
+     "kind": "step",
+     "text": "Esperar uma linha",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession.run"
+     ]
+    },
+    {
+     "id": "c_what",
+     "kind": "decision",
+     "text": "O que chegou?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession.run"
+     ]
+    },
+    {
+     "id": "c_end",
+     "kind": "end",
+     "text": "Encerra sem traceback",
+     "row": 2,
+     "col": 3
+    },
+    {
+     "id": "c_turn",
+     "kind": "step",
+     "text": "Executar o turno",
+     "row": 3,
+     "col": 0,
+     "implemented_by": [
+      "ChatSession._turn",
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "id": "c_show",
+     "kind": "step",
+     "text": "Mostrar resposta ou aviso de falha",
+     "row": 4,
+     "col": 0,
+     "implemented_by": [
+      "ChatSession._turn",
+      "Terminal.notice"
+     ]
+    },
+    {
+     "id": "c_kind",
+     "kind": "decision",
+     "text": "O comando troca uma opção?",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession._command"
+     ]
+    },
+    {
+     "id": "c_screen",
+     "kind": "step",
+     "text": "Mostrar a tela pedida",
+     "row": 4,
+     "col": 2,
+     "implemented_by": [
+      "ChatSession._command",
+      "ChatScreens.roster",
+      "ChatScreens.journal"
+     ]
+    },
+    {
+     "id": "c_rebuild",
+     "kind": "step",
+     "text": "Validar a escolha e, se preciso, montar o agente novo",
+     "row": 4,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession._switch",
+      "Selection.with_choice",
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "id": "c_ok",
+     "kind": "decision",
+     "text": "Deu certo?",
+     "row": 5,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession._switch"
+     ]
+    },
+    {
+     "id": "c_swap",
+     "kind": "step",
+     "text": "Adotar a escolha e o agente novos",
+     "row": 6,
+     "col": 1,
+     "implemented_by": [
+      "ChatSession._switch"
+     ]
+    },
+    {
+     "id": "c_keep",
+     "kind": "step",
+     "text": "Manter os anteriores e dizer o motivo",
+     "row": 6,
+     "col": 2,
+     "implemented_by": [
+      "ChatSession._switch"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "c_start",
+     "to": "c_wait"
+    },
+    {
+     "from": "c_wait",
+     "to": "c_what"
+    },
+    {
+     "from": "c_what",
+     "to": "c_end",
+     "label": "/exit, fim, Ctrl+C",
+     "from_side": "right",
+     "to_side": "left"
+    },
+    {
+     "from": "c_what",
+     "to": "c_turn",
+     "label": "pergunta",
+     "from_side": "left",
+     "to_side": "top"
+    },
+    {
+     "from": "c_what",
+     "to": "c_kind",
+     "label": "comando"
+    },
+    {
+     "from": "c_turn",
+     "to": "c_show"
+    },
+    {
+     "from": "c_show",
+     "to": "c_wait",
+     "from_side": "left",
+     "to_side": "left"
+    },
+    {
+     "from": "c_kind",
+     "to": "c_rebuild",
+     "label": "sim"
+    },
+    {
+     "from": "c_kind",
+     "to": "c_screen",
+     "label": "não",
+     "from_side": "right",
+     "to_side": "top"
+    },
+    {
+     "from": "c_screen",
+     "to": "c_wait",
+     "from_side": "right",
+     "to_side": "right"
+    },
+    {
+     "from": "c_rebuild",
+     "to": "c_ok"
+    },
+    {
+     "from": "c_ok",
+     "to": "c_swap",
+     "label": "sim"
+    },
+    {
+     "from": "c_ok",
+     "to": "c_keep",
+     "label": "não",
+     "from_side": "right",
+     "to_side": "top"
+    },
+    {
+     "from": "c_swap",
+     "to": "c_wait",
+     "from_side": "left",
+     "to_side": "left"
+    },
+    {
+     "from": "c_keep",
+     "to": "c_wait",
+     "from_side": "right",
+     "to_side": "right"
+    }
+   ]
+  },
+  {
+   "id": "turn",
+   "title": "Um turno, com as pausas",
+   "caption": "O mesmo laço serve aos três modos de exibição. Hoje são três laços diferentes.",
+   "nodes": [
+    {
+     "id": "t_start",
+     "kind": "start",
+     "text": "Pergunta da pessoa e escolhas atuais",
+     "row": 0,
+     "col": 2
+    },
+    {
+     "id": "t_send",
+     "kind": "step",
+     "text": "Mandar ao agente e mostrar o andamento",
+     "row": 1,
+     "col": 2,
+     "implemented_by": [
+      "TurnRunner.run",
+      "TurnRenderer.render"
+     ]
+    },
+    {
+     "id": "t_ok",
+     "kind": "decision",
+     "text": "A execução falhou?",
+     "row": 2,
+     "col": 2,
+     "implemented_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "id": "t_fail",
+     "kind": "fail",
+     "text": "Turno falhou, com a causa",
+     "row": 2,
+     "col": 3
+    },
+    {
+     "id": "t_pause",
+     "kind": "decision",
+     "text": "Ficou alguma ação pausada?",
+     "row": 3,
+     "col": 2,
+     "implemented_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "id": "t_answer",
+     "kind": "step",
+     "text": "Mostrar a resposta final",
+     "row": 4,
+     "col": 2,
+     "implemented_by": [
+      "TurnRenderer.show_answer",
+      "TurnRunner._answer_text"
+     ]
+    },
+    {
+     "id": "t_end",
+     "kind": "end",
+     "text": "Turno concluído",
+     "row": 5,
+     "col": 2
+    },
+    {
+     "id": "t_ask",
+     "kind": "step",
+     "text": "Perguntar por cada ação pausada",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "ApprovalPrompt.decide",
+      "ApprovalPrompt._decision"
+     ]
+    },
+    {
+     "id": "t_reply",
+     "kind": "decision",
+     "text": "A pessoa respondeu?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "ApprovalPrompt._decision"
+     ]
+    },
+    {
+     "id": "t_silent",
+     "kind": "fail",
+     "text": "Aprovação sem resposta, nada gravado",
+     "row": 2,
+     "col": 0
+    },
+    {
+     "id": "t_resume",
+     "kind": "step",
+     "text": "Preparar a retomada, uma resposta por id",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "ApprovalPrompt.decide"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "t_start",
+     "to": "t_send"
+    },
+    {
+     "from": "t_send",
+     "to": "t_ok"
+    },
+    {
+     "from": "t_ok",
+     "to": "t_fail",
+     "label": "sim"
+    },
+    {
+     "from": "t_ok",
+     "to": "t_pause",
+     "label": "não"
+    },
+    {
+     "from": "t_pause",
+     "to": "t_answer",
+     "label": "não"
+    },
+    {
+     "from": "t_answer",
+     "to": "t_end"
+    },
+    {
+     "from": "t_pause",
+     "to": "t_ask",
+     "label": "sim"
+    },
+    {
+     "from": "t_ask",
+     "to": "t_reply",
+     "from_side": "top",
+     "to_side": "bottom"
+    },
+    {
+     "from": "t_reply",
+     "to": "t_silent",
+     "label": "não"
+    },
+    {
+     "from": "t_reply",
+     "to": "t_resume",
+     "label": "sim",
+     "from_side": "top",
+     "to_side": "bottom"
+    },
+    {
+     "from": "t_resume",
+     "to": "t_send"
+    }
+   ]
+  },
+  {
+   "id": "tool",
+   "title": "Uma ferramenta que lê ou grava dados do incidente",
+   "nodes": [
+    {
+     "id": "f_start",
+     "kind": "start",
+     "text": "Subagente chama a ferramenta com o código",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "f_id",
+     "kind": "decision",
+     "text": "O código é um nome simples?",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "IncidentStore._path"
+     ]
+    },
+    {
+     "id": "f_bad",
+     "kind": "end",
+     "text": "ERROR ao modelo; nada tocado no disco",
+     "row": 1,
+     "col": 2
+    },
+    {
+     "id": "f_kind",
+     "kind": "decision",
+     "text": "Lê ou grava?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "Toolset.build"
+     ]
+    },
+    {
+     "id": "f_write",
+     "kind": "step",
+     "text": "Gravar em /reports",
+     "row": 3,
+     "col": 0,
+     "implemented_by": [
+      "IncidentStore.save_postmortem"
+     ]
+    },
+    {
+     "id": "f_done",
+     "kind": "end",
+     "text": "Confirmação com o caminho virtual",
+     "row": 4,
+     "col": 0
+    },
+    {
+     "id": "f_exists",
+     "kind": "decision",
+     "text": "O arquivo existe e tem conteúdo?",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "IncidentStore._read"
+     ]
+    },
+    {
+     "id": "f_missing",
+     "kind": "end",
+     "text": "ERROR ao modelo, sem caminho do disco",
+     "row": 3,
+     "col": 2
+    },
+    {
+     "id": "f_format",
+     "kind": "step",
+     "text": "Cortar conforme o contexto e formatar",
+     "row": 4,
+     "col": 1,
+     "implemented_by": [
+      "Toolset.build"
+     ]
+    },
+    {
+     "id": "f_end",
+     "kind": "end",
+     "text": "Texto ao modelo",
+     "row": 5,
+     "col": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "f_start",
+     "to": "f_id"
+    },
+    {
+     "from": "f_id",
+     "to": "f_bad",
+     "label": "não"
+    },
+    {
+     "from": "f_id",
+     "to": "f_kind",
+     "label": "sim"
+    },
+    {
+     "from": "f_kind",
+     "to": "f_write",
+     "label": "grava"
+    },
+    {
+     "from": "f_kind",
+     "to": "f_exists",
+     "label": "lê"
+    },
+    {
+     "from": "f_write",
+     "to": "f_done"
+    },
+    {
+     "from": "f_exists",
+     "to": "f_missing",
+     "label": "não"
+    },
+    {
+     "from": "f_exists",
+     "to": "f_format",
+     "label": "sim"
+    },
+    {
+     "from": "f_format",
+     "to": "f_end"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "name": "entrada",
+   "may_use": [
+    "cli",
+    "agente",
+    "base"
+   ],
+   "why": "Ponto de execução e teste do fluxo: prepara o processo e nada mais"
+  },
+  {
+   "name": "cli",
+   "may_use": [
+    "agente",
+    "base"
+   ],
+   "why": "Terminal e conversa. O agente nunca a importa: pode ser usado num notebook ou no `smoke_test.py` sem ela"
+  },
+  {
+   "name": "agente",
+   "may_use": [
+    "dados",
+    "base"
+   ],
+   "why": "Montagem do agente, roster, ferramentas e opções. Não escreve no terminal nem lê o teclado"
+  },
+  {
+   "name": "dados",
+   "may_use": [
+    "base"
+   ],
+   "why": "Arquivos do incidente. Não importa LangChain: testável com uma pasta temporária"
+  },
+  {
+   "name": "base",
+   "may_use": [],
+   "why": "Erros e logs. Não importa nada do pacote, para qualquer módulo poder usá-la sem ciclo"
+  }
+ ],
+ "classes": [
+  {
+   "name": "run_agent",
+   "file": "run_agent.py",
+   "layer": "entrada",
+   "row": 0,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Pôr o processo em condições de rodar e devolver o código de saída.",
+   "changes_when": "Muda o jeito de iniciar o programa: `.env`, codificação do terminal, código de saída.",
+   "why": "É o comando que as pessoas e o `smoke_test.py` já usam; precisa existir com este nome. Fica sem regra para que importá-lo não tenha efeito.",
+   "keep_because": "Juntar a `PlaygroundCli` faria todo teste da linha de comando ler o `.env` e reconfigurar o stdout.",
+   "isolated_test": "`python prototypes/subagents/run_agent.py --help` mostra as flags e sai com 0, sem custo.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "main",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "argv",
+       "type": "list[str]",
+       "why": "vem de `sys.argv` na execução e de uma lista fixa no teste"
+      }
+     ],
+     "returns": "int",
+     "does": "Chama `_prepare_environment` e `PlaygroundCli().run(argv)`; converte `PlaygroundError` que escapar em 1.",
+     "why": "É o único lugar que decide o código de saída do processo.",
+     "used_by": [
+      "external:pessoa no terminal",
+      "external:smoke_test.py"
+     ]
+    },
+    {
+     "name": "_prepare_environment",
+     "visibility": "-",
+     "params": [],
+     "returns": "None",
+     "does": "Carrega o `.env` da raiz do repositório e põe stdout e stderr em UTF-8.",
+     "why": "Hoje o `.env` é lido ao importar `agent.py`; aqui, importar o agente deixa de alterar o ambiente. Sem UTF-8 as molduras quebram no terminal do Windows.",
+     "used_by": [
+      "run_agent.main"
+     ]
+    }
+   ],
+   "stereotype": "módulo de funções"
+  },
+  {
+   "name": "FlowTest",
+   "file": "teste.py",
+   "layer": "entrada",
+   "row": 0,
+   "col": 1,
+   "existing": false,
+   "responsibility": "Conferir o fluxo inteiro, da linha de comando ao texto na tela.",
+   "changes_when": "Surge um cenário novo de ponta a ponta para conferir.",
+   "why": "A prova de que a refatoração não mudou o comportamento precisa rodar sem API; o `smoke_test.py` só confere um turno trivial.",
+   "keep_because": "Os testes no fim de cada arquivo não pegam erro de ligação entre as peças; juntar a um deles o prenderia a um módulo só.",
+   "isolated_test": "`uv run python prototypes/subagents/teste.py --offline`: cada cenário imprime `PASSOU` ou `FALHOU`; termina em `13 de 13`.",
+   "attributes": [
+    {
+     "name": "_log_level",
+     "type": "str",
+     "visibility": "-",
+     "why": "o mesmo nível vale para todos os cenários da execução"
+    }
+   ],
+   "methods": [
+    {
+     "name": "run_offline",
+     "visibility": "+",
+     "params": [],
+     "returns": "int",
+     "does": "Roda 13 cenários com `RoutedModel`: S1, S2, S3, S4, S6, S7, S8, S14, S15, S16, S18, S19 e S20. Compara código de saída e trechos do texto. Grava numa pasta temporária, nunca em `workspace/reports`.",
+     "why": "Confere sem custo tudo que esta refatoração promete.",
+     "used_by": [
+      "external:pessoa no terminal"
+     ],
+     "returns_why": "0 se todos passarem, 1 se algum falhar"
+    },
+    {
+     "name": "run_real",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "argv",
+       "type": "list[str]",
+       "why": "flags e pergunta repassadas ao programa real"
+      }
+     ],
+     "returns": "int",
+     "does": "Chama `run_agent.main` com o modelo real e logs `INFO`.",
+     "why": "Único modo com custo; fica separado para nunca rodar por engano no teste offline.",
+     "used_by": [
+      "external:pessoa no terminal"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "RoutedModel",
+   "file": "fakes.py",
+   "layer": "entrada",
+   "row": 0,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Responder no lugar do modelo conforme quem está perguntando.",
+   "changes_when": "O LangChain muda o que exige de um modelo de chat.",
+   "why": "Subagentes rodam em paralelo: um roteiro em ordem fixa, como o `ScriptedModel` de `parsers`, entregaria a resposta de um subagente a outro.",
+   "keep_because": "Dentro de `teste.py` os testes no fim de `agent_builder.py` e `cli/turn.py` não poderiam usá-lo sem importar o teste inteiro.",
+   "isolated_test": "`uv run python prototypes/subagents/fakes.py`: pergunta do coordenador e de um fork recebem respostas diferentes.",
+   "attributes": [
+    {
+     "name": "answer",
+     "type": "Callable[[list, list], AIMessage | str | Exception]",
+     "visibility": "+",
+     "why": "função que recebe mensagens e nomes das tools e decide a resposta"
+    },
+    {
+     "name": "calls",
+     "type": "list",
+     "visibility": "+",
+     "why": "registra cada chamada para o teste contar e conferir o que chegou ao modelo"
+    }
+   ],
+   "methods": [
+    {
+     "name": "bind_tools",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "tools",
+       "type": "list",
+       "why": "o LangChain entrega as ferramentas de cada agente antes de chamar o modelo"
+      }
+     ],
+     "returns": "RoutedModel",
+     "does": "Devolve uma cópia que guarda os nomes das tools e divide a mesma lista `calls`.",
+     "why": "Sem ele o agente não monta; a cópia evita que subagentes paralelos troquem os nomes uns dos outros.",
+     "used_by": [
+      "external:LangChain"
+     ]
+    },
+    {
+     "name": "_generate",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "messages",
+       "type": "list",
+       "why": "o LangChain entrega o histórico; é por ele que se descobre quem pergunta"
+      }
+     ],
+     "returns": "ChatResult",
+     "does": "Chama `answer`, registra e devolve; se a resposta for uma exceção, levanta-a.",
+     "why": "É o método que o LangChain chama em todo modelo de chat.",
+     "used_by": [
+      "FlowTest.run_offline",
+      "external:LangChain"
+     ]
+    }
+   ],
+   "stereotype": "BaseChatModel falso"
+  },
+  {
+   "name": "PlaygroundCli",
+   "file": "cli/app.py",
+   "layer": "cli",
+   "row": 1,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Transformar a linha de comando em uma conversa ou uma pergunta única.",
+   "changes_when": "Muda uma flag geral ou o modo de executar.",
+   "why": "É o ponto de montagem do terminal: único lugar que cria as peças de `cli/`.",
+   "keep_because": "Em `run_agent` as flags e a ligação das peças não poderiam ser testadas sem ler o `.env`.",
+   "isolated_test": "Com `builder_factory` que usa `RoutedModel` e um `Terminal` em memória: `run(['oi'])` devolve 0 e escreve a resposta; com modelo que falha devolve 1.",
+   "attributes": [
+    {
+     "name": "_builder_factory",
+     "type": "Callable[..., AgentBuilder]",
+     "visibility": "-",
+     "why": "como criar o construtor do agente; o teste passa um com modelo falso"
+    },
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "única saída e entrada de texto"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "builder_factory",
+       "type": "Callable[..., AgentBuilder]",
+       "why": "o programa omite e usa o real; o teste passa o falso",
+       "default": "create_builder"
+      },
+      {
+       "name": "terminal",
+       "type": "Terminal | None",
+       "why": "o programa omite e usa o terminal real; o teste passa um em memória",
+       "default": "None"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "É por onde o teste do fluxo entra sem API.",
+     "used_by": [
+      "run_agent.main",
+      "FlowTest.run_offline"
+     ]
+    },
+    {
+     "name": "run",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "argv",
+       "type": "list[str]",
+       "why": "argumentos crus, para o teste simular o terminal"
+      }
+     ],
+     "returns": "int",
+     "does": "Lê as flags, configura os logs, cria journal e construtor e escolhe `_chat` ou `_ask_once`. `PlaygroundError` vira 1.",
+     "why": "Dá o código de saída a partir do que aconteceu, sem `sys.exit`.",
+     "used_by": [
+      "run_agent.main",
+      "FlowTest.run_offline"
+     ]
+    },
+    {
+     "name": "_read_arguments",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "argv",
+       "type": "list[str]",
+       "why": "os mesmos argumentos de `run`"
+      }
+     ],
+     "returns": "Namespace",
+     "does": "Monta o `argparse`: `question`, `--chat`, `--model`, `--analyst-model`, `--log-level` e uma flag por entrada de `OPTIONS`.",
+     "why": "As flags das opções nascem da tabela; hoje são repetidas à mão em dois lugares.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "name": "_chat",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "builder",
+       "type": "AgentBuilder",
+       "why": "criado em `run` com o modelo pedido"
+      },
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "escolhas das flags"
+      },
+      {
+       "name": "screens",
+       "type": "ChatScreens",
+       "why": "criado em `run` com o journal e o modelo"
+      }
+     ],
+     "returns": "None",
+     "does": "Cria o `TurnRunner` com `UpdatesRenderer` e `EventsRenderer` e roda a `ChatSession`.",
+     "why": "Ligação específica do chat: modos de exibição e identificador `chat` da conversa.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "name": "_ask_once",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "builder",
+       "type": "AgentBuilder",
+       "why": "criado em `run` com o modelo pedido"
+      },
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "escolhas das flags"
+      },
+      {
+       "name": "question",
+       "type": "str",
+       "why": "texto das flags ou `DEFAULT_PROMPT`"
+      }
+     ],
+     "returns": "None",
+     "does": "Cria o `TurnRunner` com `SilentRenderer` e `EventsRenderer`, monta o agente e executa um turno.",
+     "why": "Na pergunta única o modo `updates` é silencioso; trocar o renderizador evita um `if` no meio do turno.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ChatSession",
+   "file": "cli/chat.py",
+   "layer": "cli",
+   "row": 2,
+   "col": 1,
+   "existing": false,
+   "responsibility": "Conduzir a conversa, do primeiro prompt ao `/exit`.",
+   "changes_when": "Muda o que a pessoa pode fazer entre um turno e outro.",
+   "why": "Guarda o estado da conversa (agente e escolhas em vigor) e garante que nenhuma falha a encerre.",
+   "keep_because": "Em `PlaygroundCli` misturaria flags do processo com estado de conversa; foi o que fez a função `chat` atual chegar a 62 linhas.",
+   "isolated_test": "Com `Terminal` que digita `oi`, `/roster xyz`, `/exit` e um modelo que falha na primeira: a saída tem o aviso de falha, o de valor inválido e o programa termina.",
+   "attributes": [
+    {
+     "name": "_builder",
+     "type": "AgentBuilder",
+     "visibility": "-",
+     "why": "monta o agente novo quando uma opção muda"
+    },
+    {
+     "name": "_selection",
+     "type": "Selection",
+     "visibility": "-",
+     "why": "escolhas em vigor; substituída, nunca alterada"
+    },
+    {
+     "name": "_runner",
+     "type": "TurnRunner",
+     "visibility": "-",
+     "why": "executa cada pergunta"
+    },
+    {
+     "name": "_screens",
+     "type": "ChatScreens",
+     "visibility": "-",
+     "why": "mostra o que os comandos de consulta pedem"
+    },
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "lê a linha e mostra avisos"
+    },
+    {
+     "name": "_agent",
+     "type": "CompiledStateGraph | None",
+     "visibility": "-",
+     "why": "agente em vigor; vazio até `run` montá-lo",
+     "default": "None"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "builder",
+       "type": "AgentBuilder",
+       "why": "recebido pronto: a sessão não sabe de modelo nem de chave"
+      },
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "escolhas iniciais vindas das flags"
+      },
+      {
+       "name": "runner",
+       "type": "TurnRunner",
+       "why": "já traz os modos de exibição do chat"
+      },
+      {
+       "name": "screens",
+       "type": "ChatScreens",
+       "why": "já traz o journal e o modelo para mostrar"
+      },
+      {
+       "name": "terminal",
+       "type": "Terminal",
+       "why": "trocável por um falso, para o teste digitar linhas"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências; não monta nada.",
+     "why": "Tudo que é externo ou pago entra por aqui.",
+     "used_by": [
+      "PlaygroundCli._chat"
+     ]
+    },
+    {
+     "name": "run",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Monta o agente, mostra a abertura e repete: lê uma linha, ignora vazia, manda comandos para `_command` e o resto para `_turn`. Fim de entrada ou Ctrl+C no prompt encerra.",
+     "why": "É o laço da conversa.",
+     "used_by": [
+      "PlaygroundCli._chat"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    },
+    {
+     "name": "_command",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "line",
+       "type": "str",
+       "why": "linha inteira; é aqui que se separa o nome do argumento"
+      }
+     ],
+     "returns": "bool",
+     "does": "`/exit` devolve falso; nome de opção vai para `_switch` (`/roster` sem valor mostra o roster); `/journal`, `/preamble` e `/help` mostram a tela; o resto avisa `comando desconhecido`. As telas ficam num dicionário nome → método.",
+     "why": "Comando novo é uma entrada no dicionário; opção nova não precisa de nenhuma, porque os nomes vêm de `OPTIONS`.",
+     "used_by": [
+      "ChatSession.run"
+     ],
+     "returns_why": "falso quando a pessoa pediu para sair"
+    },
+    {
+     "name": "_switch",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "nome da opção, igual ao do comando"
+      },
+      {
+       "name": "key",
+       "type": "str",
+       "why": "valor digitado, ainda não conferido"
+      }
+     ],
+     "returns": "None",
+     "does": "Valor fora de `OPTIONS[name].choices` avisa `valor inválido — use: ...`, como hoje, sem erro. Senão cria a seleção nova, monta o agente se `rebuilds`, e só então troca `_selection` e `_agent`. Se a montagem falhar, avisa e não troca nada.",
+     "why": "A ordem criar, montar, trocar é o que mantém o estado anterior (S17); hoje a escolha muda antes da montagem.",
+     "used_by": [
+      "ChatSession._command"
+     ]
+    },
+    {
+     "name": "_turn",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "question",
+       "type": "str",
+       "why": "o texto digitado, que vira a mensagem do turno"
+      }
+     ],
+     "returns": "None",
+     "does": "Chama o `TurnRunner`; em `PlaygroundError` avisa `o turno falhou; a conversa continua`, em Ctrl+C avisa `turno cancelado`.",
+     "why": "Contém a falha no turno: hoje ela derruba o programa e a conversa em memória (F5).",
+     "used_by": [
+      "ChatSession.run"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ChatScreens",
+   "file": "cli/screens.py",
+   "layer": "cli",
+   "row": 3,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Mostrar o estado do protótipo na tela.",
+   "changes_when": "Muda o que uma tela de consulta exibe.",
+   "why": "Cada tela explica um conceito da doc (roster, journal, preâmbulo do fork); nenhuma altera agente ou conversa.",
+   "keep_because": "Dentro de `ChatSession` as telas seriam metade da classe e mudariam por motivo de apresentação, não de conversa.",
+   "isolated_test": "Com `Terminal` em memória: `roster` com lista vazia escreve `sem ferramenta task`; `journal('x')` vazio escreve `nenhuma consulta registrada para x.`",
+   "attributes": [
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "onde escreve o texto já formatado"
+    },
+    {
+     "name": "_journal",
+     "type": "LookupJournal",
+     "visibility": "-",
+     "why": "o mesmo que as ferramentas preenchem"
+    },
+    {
+     "name": "_model",
+     "type": "str",
+     "visibility": "-",
+     "why": "nome do modelo mostrado na abertura"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "terminal",
+       "type": "Terminal",
+       "why": "saída trocável no teste"
+      },
+      {
+       "name": "journal",
+       "type": "LookupJournal",
+       "why": "compartilhado com as ferramentas; sobrevive à troca de agente"
+      },
+      {
+       "name": "model",
+       "type": "str",
+       "why": "a abertura mostra o modelo pedido nas flags"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "As telas só precisam destes três para existir.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "name": "banner",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "mostra cada opção com seu rótulo e cor"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve logotipo, modelo, opções em vigor e legenda, como hoje.",
+     "why": "Abertura é uma tela como as outras.",
+     "used_by": [
+      "ChatSession.run"
+     ]
+    },
+    {
+     "name": "help",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Lista os comandos: um por entrada de `OPTIONS`, com os valores, e os fixos.",
+     "why": "A ajuda nasce da mesma tabela dos comandos e não desatualiza.",
+     "used_by": [
+      "ChatSession._command"
+     ]
+    },
+    {
+     "name": "roster",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "specs",
+       "type": "list[dict]",
+       "why": "o roster montado para as escolhas em vigor"
+      },
+      {
+       "name": "mode",
+       "type": "RosterMode",
+       "why": "diz o que houve com o `general-purpose` e se `task` existe"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve nome, tipo, tools, campos e descrição de cada subagente, o destino do `general-purpose` e o veredito sobre `task`.",
+     "why": "Recebe os dados prontos: hoje a tela remonta o roster e repete a regra de quando `task` existe.",
+     "used_by": [
+      "ChatSession._command"
+     ]
+    },
+    {
+     "name": "journal",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "argument",
+       "type": "str",
+       "why": "vazio mostra tudo, `clear` limpa, outro texto filtra por agente"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve ou limpa as consultas ao `shared_lookup`.",
+     "why": "É o equivalente local do filtro por `lc_agent_name` no LangSmith.",
+     "used_by": [
+      "ChatSession._command"
+     ]
+    },
+    {
+     "name": "preamble",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Mostra o preâmbulo real do fork na versão instalada e o addendum que não é usado.",
+     "why": "Única parte que lê um nome privado do `deepagents`; isolada e com alternativa se ele sumir.",
+     "used_by": [
+      "ChatSession._command"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TurnRunner",
+   "file": "cli/turn.py",
+   "layer": "cli",
+   "row": 2,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Levar uma pergunta até a resposta final, passando pelas pausas.",
+   "changes_when": "Muda o ciclo de um turno: pausa, retomada, término.",
+   "why": "Hoje há três laços (`turn`, `turn_events`, `one_shot`) com comportamentos diferentes nas pausas; é a causa de F3 e F4.",
+   "keep_because": "Em cada renderizador o laço voltaria a ser três; em `ChatSession` a pergunta única não poderia usá-lo.",
+   "isolated_test": "Com agente falso que pausa duas vezes e `ApprovalPrompt` falso: um único `run` faz duas chamadas e mostra a resposta.",
+   "attributes": [
+    {
+     "name": "_renderers",
+     "type": "Mapping[str, TurnRenderer]",
+     "visibility": "-",
+     "why": "modos de exibição por nome, escolhidos por quem monta"
+    },
+    {
+     "name": "_approvals",
+     "type": "ApprovalPrompt",
+     "visibility": "-",
+     "why": "quem responde às pausas"
+    },
+    {
+     "name": "_thread_id",
+     "type": "str",
+     "visibility": "-",
+     "why": "identifica a conversa no checkpointer"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "renderers",
+       "type": "Mapping[str, TurnRenderer]",
+       "why": "o chat e a pergunta única passam conjuntos diferentes"
+      },
+      {
+       "name": "approvals",
+       "type": "ApprovalPrompt",
+       "why": "trocável no teste por respostas fixas"
+      },
+      {
+       "name": "thread_id",
+       "type": "str",
+       "why": "`chat` ou `one-shot`, como hoje"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "O mesmo objeto serve a todos os turnos de uma conversa.",
+     "used_by": [
+      "PlaygroundCli._chat",
+      "PlaygroundCli._ask_once"
+     ]
+    },
+    {
+     "name": "run",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent",
+       "type": "CompiledStateGraph",
+       "why": "muda quando uma opção remonta o agente, por isso não é atributo"
+      },
+      {
+       "name": "question",
+       "type": "str",
+       "why": "texto da pessoa"
+      },
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "dá o modo de exibição e o contexto deste turno"
+      }
+     ],
+     "returns": "None",
+     "does": "Manda a pergunta pelo renderizador; enquanto `agent.get_state(config).interrupts` tiver pausas, pede as decisões e retoma; no fim mostra a última mensagem. Falha do modelo ou da rede sai como `PlaygroundError`, já registrada pelo `@guarded` do primeiro método que a recebeu.",
+     "why": "Ler as pausas do estado, e não do fluxo, funciona igual nos três modos (medido).",
+     "used_by": [
+      "ChatSession._turn",
+      "PlaygroundCli._ask_once"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    },
+    {
+     "name": "_answer_text",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "message",
+       "type": "BaseMessage",
+       "why": "última mensagem da conversa"
+      }
+     ],
+     "returns": "str",
+     "does": "Devolve o texto; se o conteúdo vier em blocos, junta só os de texto.",
+     "why": "Modelos com raciocínio devolvem uma lista, que apareceria como código Python na tela.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TurnRenderer",
+   "file": "cli/renderers.py",
+   "layer": "cli",
+   "row": 3,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Dizer o que um modo de exibição precisa oferecer ao turno.",
+   "changes_when": "O turno passa a precisar de outra coisa de quem exibe.",
+   "why": "Há três implementações reais hoje; o turno não deve saber qual está em uso.",
+   "keep_because": "Sem o contrato o `TurnRunner` voltaria a escolher entre três funções com `if`.",
+   "isolated_test": "É só contrato: cada implementação é conferida sozinha.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "render",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent",
+       "type": "CompiledStateGraph",
+       "why": "cada modo o aciona de um jeito"
+      },
+      {
+       "name": "payload",
+       "type": "dict | Command",
+       "why": "pergunta nova ou retomada de pausa"
+      },
+      {
+       "name": "config",
+       "type": "dict",
+       "why": "identifica a conversa"
+      },
+      {
+       "name": "context",
+       "type": "IncidentContext",
+       "why": "repassado a todos os subagentes"
+      }
+     ],
+     "returns": "None",
+     "does": "Executa até terminar ou pausar, exibindo o andamento.",
+     "why": "Exibir e executar são inseparáveis no streaming: quem consome o fluxo é quem o faz andar.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "name": "show_answer",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resposta já reduzida a texto"
+      }
+     ],
+     "returns": "None",
+     "does": "Mostra a resposta final no estilo do modo.",
+     "why": "A pergunta única escreve só o texto; o chat escreve com título e marcadores coloridos.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    }
+   ],
+   "stereotype": "Protocol"
+  },
+  {
+   "name": "UpdatesRenderer",
+   "file": "cli/renderers.py",
+   "layer": "cli",
+   "row": 4,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Exibir o turno como uma lista de chamadas e resultados.",
+   "changes_when": "Muda a leitura do fluxo `stream_mode=updates`.",
+   "why": "É o modo padrão do chat.",
+   "keep_because": "Depende de outro formato de evento que `EventsRenderer`; juntos seriam um `if` em cada passo.",
+   "isolated_test": "Com um agente falso cujo `stream` devolve a mesma chamada duas vezes: escreve uma linha só.",
+   "attributes": [
+    {
+     "name": "_transcript",
+     "type": "Transcript",
+     "visibility": "-",
+     "why": "escreve cada evento"
+    },
+    {
+     "name": "_seen",
+     "type": "set[str]",
+     "visibility": "-",
+     "why": "ids já mostrados: a chamada reaparece ao retomar uma pausa"
+    }
+   ],
+   "methods": [
+    {
+     "name": "render",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent",
+       "type": "CompiledStateGraph",
+       "why": "consome `agent.stream`"
+      },
+      {
+       "name": "payload",
+       "type": "dict | Command",
+       "why": "pergunta nova ou retomada de pausa"
+      },
+      {
+       "name": "config",
+       "type": "dict",
+       "why": "identifica a conversa"
+      },
+      {
+       "name": "context",
+       "type": "IncidentContext",
+       "why": "repassado ao agente"
+      }
+     ],
+     "returns": "None",
+     "does": "Percorre as atualizações; para cada mensagem nova escreve a chamada ou o resultado.",
+     "why": "Implementa o contrato com `stream_mode=updates`.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "name": "show_answer",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resposta final já reduzida a texto"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve a resposta com o título `agente`.",
+     "why": "Formato do chat.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EventsRenderer",
+   "file": "cli/renderers.py",
+   "layer": "cli",
+   "row": 4,
+   "col": 4,
+   "existing": false,
+   "responsibility": "Exibir o turno como um painel por subagente.",
+   "changes_when": "Muda a API `stream_events(version='v3')`, ainda experimental.",
+   "why": "Demonstra a seção de streaming da doc.",
+   "keep_because": "É a parte mais exposta a mudança da biblioteca; isolada, a troca não toca o modo padrão.",
+   "isolated_test": "Com um agente falso que devolve um painel vazio: escreve abertura e status, sem erro.",
+   "attributes": [
+    {
+     "name": "_transcript",
+     "type": "Transcript",
+     "visibility": "-",
+     "why": "formata chamadas e resposta"
+    },
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "desenha as bordas do painel"
+    }
+   ],
+   "methods": [
+    {
+     "name": "render",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent",
+       "type": "CompiledStateGraph",
+       "why": "consome `agent.stream_events`"
+      },
+      {
+       "name": "payload",
+       "type": "dict | Command",
+       "why": "pergunta nova ou retomada de pausa"
+      },
+      {
+       "name": "config",
+       "type": "dict",
+       "why": "identifica a conversa"
+      },
+      {
+       "name": "context",
+       "type": "IncidentContext",
+       "why": "repassado ao agente"
+      }
+     ],
+     "returns": "None",
+     "does": "Intercala `messages` e `subagents`; o painel é esvaziado antes do próximo item, porque depois o conteúdo se perde.",
+     "why": "Implementa o contrato com as projeções v3.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "name": "show_answer",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resposta final já reduzida a texto"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve a resposta com o título `agente`.",
+     "why": "Formato do painel, também na pergunta única, como hoje.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "name": "_panel",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "handle",
+       "type": "object",
+       "why": "subagente em andamento entregue pelo fluxo"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve início, chamadas, texto e status de um subagente.",
+     "why": "Separa o desenho do painel do consumo do fluxo, que tem ordem obrigatória.",
+     "used_by": [
+      "EventsRenderer.render"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SilentRenderer",
+   "file": "cli/renderers.py",
+   "layer": "cli",
+   "row": 4,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Executar o turno sem mostrar o andamento.",
+   "changes_when": "Muda o que a pergunta única escreve no stdout.",
+   "why": "A pergunta única é usada com saída redirecionada: só o texto final pode aparecer.",
+   "keep_because": "Sem ele a pergunta única voltaria a ter o seu próprio laço de pausas, que é onde F3 se repete.",
+   "isolated_test": "Com agente falso: nada é escrito durante `render`; `show_answer('a')` escreve `a`.",
+   "attributes": [
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "escreve só a resposta"
+    }
+   ],
+   "methods": [
+    {
+     "name": "render",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent",
+       "type": "CompiledStateGraph",
+       "why": "usa `agent.invoke`"
+      },
+      {
+       "name": "payload",
+       "type": "dict | Command",
+       "why": "pergunta nova ou retomada de pausa"
+      },
+      {
+       "name": "config",
+       "type": "dict",
+       "why": "identifica a conversa"
+      },
+      {
+       "name": "context",
+       "type": "IncidentContext",
+       "why": "repassado ao agente"
+      }
+     ],
+     "returns": "None",
+     "does": "Executa e não escreve nada.",
+     "why": "Implementa o contrato com `invoke`.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    },
+    {
+     "name": "show_answer",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resposta final já reduzida a texto"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve o texto puro.",
+     "why": "Formato atual da pergunta única.",
+     "used_by": [
+      "TurnRunner.run"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ApprovalPrompt",
+   "file": "cli/turn.py",
+   "layer": "cli",
+   "row": 3,
+   "col": 4,
+   "existing": false,
+   "responsibility": "Obter da pessoa uma decisão para cada ação pausada.",
+   "changes_when": "Muda o que a pessoa pode responder (por exemplo, editar a ação).",
+   "why": "Traduz pausas do LangGraph em perguntas e respostas em uma retomada.",
+   "keep_because": "Em `TurnRunner` o teste do ciclo precisaria de um teclado; e as decisões possíveis mudam sem que o ciclo mude.",
+   "isolated_test": "Com duas pausas e respostas `s` e `n`: devolve um `Command` com os dois ids, um aprovado e um recusado.",
+   "attributes": [
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "faz a pergunta e lê a resposta"
+    },
+    {
+     "name": "_transcript",
+     "type": "Transcript",
+     "visibility": "-",
+     "why": "mostra a ação pausada"
+    }
+   ],
+   "methods": [
+    {
+     "name": "decide",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "interrupts",
+       "type": "tuple[Interrupt, ...]",
+       "why": "todas as pausas pendentes, não só a primeira"
+      }
+     ],
+     "returns": "Command",
+     "does": "Pergunta por cada ação de cada pausa e devolve `Command(resume={id: {'decisions': [...]}})`.",
+     "why": "O LangGraph exige o id quando há mais de uma pausa; usá-lo sempre evita dois caminhos.",
+     "used_by": [
+      "TurnRunner.run"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    },
+    {
+     "name": "_decision",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "request",
+       "type": "dict",
+       "why": "nome e argumentos da ação"
+      }
+     ],
+     "returns": "dict",
+     "does": "Mostra a ação e pergunta `aprovar? [s/N]`; `s` ou `y` aprova, o resto recusa. `None` (fim de entrada) levanta `PlaygroundError`.",
+     "why": "Uma decisão por ação; e a falta de teclado é erro, não recusa (S20).",
+     "used_by": [
+      "ApprovalPrompt.decide"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Transcript",
+   "file": "cli/transcript.py",
+   "layer": "cli",
+   "row": 5,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Dar forma legível ao que o agente faz.",
+   "changes_when": "Muda como uma chamada, um resultado ou uma resposta aparece.",
+   "why": "É a linguagem visual do protótipo: cores por tipo de ação, destaque da delegação e da skill ativada.",
+   "keep_because": "Em `Terminal`, que não sabe nada de agentes, levaria nomes de ferramentas para a camada de cores.",
+   "isolated_test": "Com `Terminal` em memória: `format_call('task', {...log-analyst})` contém `delegando → log-analyst (isolated)`.",
+   "attributes": [
+    {
+     "name": "_terminal",
+     "type": "Terminal",
+     "visibility": "-",
+     "why": "pinta e escreve"
+    },
+    {
+     "name": "_context_modes",
+     "type": "Mapping[str, str]",
+     "visibility": "-",
+     "why": "modo de contexto de cada subagente, para mostrar na delegação"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "terminal",
+       "type": "Terminal",
+       "why": "saída trocável no teste"
+      },
+      {
+       "name": "context_modes",
+       "type": "Mapping[str, str]",
+       "why": "recebido de `subagents.SUBAGENT_MODES`: a formatação não importa o roster"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "Basta isto para formatar qualquer evento.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ]
+    },
+    {
+     "name": "format_call",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "nome da ferramenta, que define a cor"
+      },
+      {
+       "name": "args",
+       "type": "dict",
+       "why": "argumentos, condensados em uma linha"
+      }
+     ],
+     "returns": "str",
+     "does": "Monta a linha da chamada; em `task` acrescenta `◆ delegando`, em leitura de `SKILL.md` acrescenta `◆ ativando`.",
+     "why": "Usada em três contextos com margens diferentes: lista, painel e pausa.",
+     "used_by": [
+      "Transcript.call",
+      "Transcript.paused",
+      "EventsRenderer._panel"
+     ]
+    },
+    {
+     "name": "call",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "nome da ferramenta"
+      },
+      {
+       "name": "args",
+       "type": "dict",
+       "why": "argumentos da chamada"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve a chamada com a seta `→`.",
+     "why": "Linha comum aos dois modos que mostram andamento.",
+     "used_by": [
+      "UpdatesRenderer.render",
+      "EventsRenderer.render"
+     ]
+    },
+    {
+     "name": "result",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "message",
+       "type": "ToolMessage",
+       "why": "resultado devolvido ao agente"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve até 90 caracteres com `←`, ou até 200 com `✗` se for erro.",
+     "why": "Erro fica mais longo para dar o que fazer.",
+     "used_by": [
+      "UpdatesRenderer.render"
+     ]
+    },
+    {
+     "name": "paused",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "request",
+       "type": "dict",
+       "why": "ação que espera decisão"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve o selo `PAUSADO` e a ação.",
+     "why": "A pausa mostra a ação no mesmo formato das chamadas.",
+     "used_by": [
+      "ApprovalPrompt._decision"
+     ]
+    },
+    {
+     "name": "answer",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resposta final já reduzida a texto"
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve o título `agente` e o texto, com os marcadores `[tipo:nome]` em verde.",
+     "why": "Marcadores são a prova visual de quais peças atuaram.",
+     "used_by": [
+      "UpdatesRenderer.show_answer",
+      "EventsRenderer.show_answer"
+     ]
+    },
+    {
+     "name": "_is_error",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "resultado em uma linha"
+      }
+     ],
+     "returns": "bool",
+     "does": "Reconhece `ERROR`, permissão negada e recusa humana.",
+     "why": "A regra de prefixo é o contrato com `errors.guarded_tool`; fica num lugar só.",
+     "used_by": [
+      "Transcript.result"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Terminal",
+   "file": "cli/terminal.py",
+   "layer": "cli",
+   "row": 5,
+   "col": 1,
+   "existing": false,
+   "responsibility": "Ler e escrever texto no terminal, com ou sem cor.",
+   "changes_when": "Muda o meio: cores, destino, leitura do teclado.",
+   "why": "Teclado e tela são externos; sem esta classe nenhum teste do chat roda sozinho.",
+   "keep_because": "Espalhar `print` e `input`, como hoje (43 linhas com `print(` em `run_agent.py`), impede testar e capturar a conversa.",
+   "isolated_test": "Com `output=StringIO()` e `reader` que devolve linhas fixas: `paint` sem cor devolve o texto puro, `ask` devolve a linha, e `None` quando o `reader` levanta `EOFError`.",
+   "attributes": [
+    {
+     "name": "_output",
+     "type": "TextIO",
+     "visibility": "-",
+     "why": "destino do texto"
+    },
+    {
+     "name": "_reader",
+     "type": "Callable[[str], str]",
+     "visibility": "-",
+     "why": "lê uma linha do teclado ou do teste"
+    },
+    {
+     "name": "_color",
+     "type": "bool",
+     "visibility": "-",
+     "why": "se usa códigos de cor"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "output",
+       "type": "TextIO | None",
+       "why": "o programa omite e usa o stdout; o teste passa memória",
+       "default": "None"
+      },
+      {
+       "name": "reader",
+       "type": "Callable[[str], str]",
+       "why": "o programa omite e usa o teclado; o teste passa linhas",
+       "default": "input"
+      }
+     ],
+     "returns": "None",
+     "does": "Decide o uso de cor por `isatty`, `FORCE_COLOR` e `NO_COLOR`, como hoje.",
+     "why": "Único lugar que consulta o ambiente sobre cor.",
+     "used_by": [
+      "PlaygroundCli.__init__"
+     ]
+    },
+    {
+     "name": "paint",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "texto a colorir"
+      },
+      {
+       "name": "*styles",
+       "type": "str",
+       "why": "nomes da paleta, combináveis"
+      }
+     ],
+     "returns": "str",
+     "does": "Devolve o texto com os códigos de cor, ou puro sem cor.",
+     "why": "Quem formata compõe trechos antes de escrever.",
+     "used_by": [
+      "Transcript.format_call",
+      "ChatScreens.banner",
+      "EventsRenderer._panel",
+      "ChatSession.run",
+      "ApprovalPrompt._decision"
+     ]
+    },
+    {
+     "name": "write",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "linha já formatada",
+       "default": "\"\""
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve a linha no destino.",
+     "why": "Ponto único de saída da conversa.",
+     "used_by": [
+      "Transcript.call",
+      "ChatScreens.roster",
+      "EventsRenderer._panel",
+      "SilentRenderer.show_answer"
+     ]
+    },
+    {
+     "name": "ask",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "prompt",
+       "type": "str",
+       "why": "pergunta exibida antes da leitura"
+      }
+     ],
+     "returns": "str | None",
+     "does": "Lê uma linha. Fim de entrada devolve `None`; Ctrl+C passa intacto.",
+     "why": "Cada chamador reage de um jeito ao fim de entrada: o prompt encerra, a aprovação cancela. Como exceção, o `@guarded` a traduziria.",
+     "used_by": [
+      "ChatSession.run",
+      "ApprovalPrompt._decision"
+     ],
+     "returns_why": "`None` é ausência de resposta, diferente de linha vazia"
+    },
+    {
+     "name": "notice",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "text",
+       "type": "str",
+       "why": "aviso que a pessoa vai ler"
+      },
+      {
+       "name": "style",
+       "type": "str",
+       "why": "verde, amarelo ou vermelho conforme o aviso",
+       "default": "\"cyan\""
+      }
+     ],
+     "returns": "None",
+     "does": "Escreve o aviso recuado, seguido de linha em branco.",
+     "why": "Todos os avisos do chat têm a mesma forma.",
+     "used_by": [
+      "ChatSession._switch",
+      "ChatSession._turn",
+      "ChatSession._command"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "agent",
+   "file": "agent.py",
+   "layer": "agente",
+   "row": 6,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Ligar as peças concretas do agente.",
+   "changes_when": "Muda qual peça concreta o agente usa.",
+   "why": "É o ponto de montagem do lado do agente e a porta que o `smoke_test.py` usa. Mantém o desenho da arquitetura na docstring, que é material de estudo.",
+   "keep_because": "Juntar a `AgentBuilder` passaria do limite de 140 linhas do `smoke_test.py` e a classe passaria a conhecer pastas e arquivos.",
+   "isolated_test": "`uv run python prototypes/subagents/agent.py`: `build_agent(model=RoutedModel(...))` responde um turno.",
+   "attributes": [
+    {
+     "name": "DEFAULT_MODEL",
+     "type": "str",
+     "visibility": "+",
+     "why": "o `smoke_test.py` exige; o valor não muda",
+     "default": "\"anthropic:claude-sonnet-4-6\""
+    },
+    {
+     "name": "WORKSPACE",
+     "type": "Path",
+     "visibility": "+",
+     "why": "raiz dos dados e do backend: `workspace/` ao lado do arquivo"
+    }
+   ],
+   "methods": [
+    {
+     "name": "create_builder",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "str | BaseChatModel",
+       "why": "texto `provedor:modelo` no programa; objeto falso nos testes"
+      },
+      {
+       "name": "analyst_model",
+       "type": "str | BaseChatModel | None",
+       "why": "modelo só para `log-analyst` e `impact-analyst`; vazio usa o mesmo"
+      },
+      {
+       "name": "journal",
+       "type": "LookupJournal",
+       "why": "vem de fora porque a tela `/journal` lê o mesmo objeto"
+      },
+      {
+       "name": "workspace",
+       "type": "Path",
+       "why": "o programa omite; o teste do fluxo passa uma cópia temporária",
+       "default": "WORKSPACE"
+      }
+     ],
+     "returns": "AgentBuilder",
+     "does": "Cria `IncidentStore(workspace)`, `Toolset.build`, `RosterBuilder` e `AgentBuilder`, nesta ordem.",
+     "why": "Só aqui as classes concretas do agente se encontram.",
+     "used_by": [
+      "PlaygroundCli.run",
+      "FlowTest.run_offline",
+      "agent.build_agent"
+     ]
+    },
+    {
+     "name": "build_agent",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "str | BaseChatModel",
+       "why": "o `smoke_test.py` passa um modelo falso; o padrão é o da convenção dos protótipos",
+       "default": "DEFAULT_MODEL"
+      }
+     ],
+     "returns": "CompiledStateGraph",
+     "does": "Cria o construtor com um journal novo e monta o agente da seleção padrão.",
+     "why": "Porta de uma linha que o `smoke_test.py` exige. Quem quer outras escolhas por código usa `create_builder(...).build(selection)`.",
+     "used_by": [
+      "external:smoke_test.py"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    }
+   ],
+   "stereotype": "módulo de funções"
+  },
+  {
+   "name": "AgentBuilder",
+   "file": "agent_builder.py",
+   "layer": "agente",
+   "row": 7,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Montar o coordenador para um conjunto de escolhas.",
+   "changes_when": "Muda algo do coordenador: prompt, backend, middleware, contexto.",
+   "why": "Recebe o que é fixo na construção e o que varia em `build`, então trocar uma opção não repete a montagem das ferramentas.",
+   "keep_because": "Em `RosterBuilder` misturaria quem são os subagentes com a configuração do coordenador, que mudam por motivos diferentes.",
+   "isolated_test": "Com `RoutedModel`: `build` com roster `no-task` gera um modelo que não recebe `task`; com `full`, recebe.",
+   "attributes": [
+    {
+     "name": "_model",
+     "type": "str | BaseChatModel",
+     "visibility": "-",
+     "why": "modelo do coordenador"
+    },
+    {
+     "name": "_roster_builder",
+     "type": "RosterBuilder",
+     "visibility": "-",
+     "why": "dá os subagentes"
+    },
+    {
+     "name": "_lookup",
+     "type": "BaseTool",
+     "visibility": "-",
+     "why": "`shared_lookup`, única ferramenta própria do coordenador"
+    },
+    {
+     "name": "_workspace",
+     "type": "Path",
+     "visibility": "-",
+     "why": "raiz do backend"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "str | BaseChatModel",
+       "why": "o mesmo em todas as montagens da sessão"
+      },
+      {
+       "name": "roster_builder",
+       "type": "RosterBuilder",
+       "why": "recebido pronto, com as ferramentas"
+      },
+      {
+       "name": "lookup",
+       "type": "BaseTool",
+       "why": "só a ferramenta necessária, não o `Toolset` inteiro"
+      },
+      {
+       "name": "workspace",
+       "type": "Path",
+       "why": "o teste passa uma pasta temporária"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "Nada é montado antes de haver escolhas.",
+     "used_by": [
+      "agent.create_builder"
+     ]
+    },
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "todas as escolhas; daqui saem roster, descrições, pausa e interpretador"
+      }
+     ],
+     "returns": "CompiledStateGraph",
+     "does": "Ajusta o perfil do `general-purpose` e chama `create_deep_agent` com os mesmos argumentos de hoje. Falha da biblioteca sai como `PlaygroundError`, pelo `@guarded`.",
+     "why": "Opção nova do agente é usada aqui e em mais nenhum lugar.",
+     "used_by": [
+      "ChatSession._switch",
+      "ChatSession.run",
+      "PlaygroundCli._ask_once",
+      "agent.build_agent"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    },
+    {
+     "name": "roster",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "selection",
+       "type": "Selection",
+       "why": "as mesmas escolhas do agente em vigor"
+      }
+     ],
+     "returns": "list[dict]",
+     "does": "Devolve os subagentes que `build` usaria.",
+     "why": "A tela `/roster` mostra exatamente o que o agente recebeu, inclusive o `--analyst-model`, que hoje ela ignora.",
+     "used_by": [
+      "AgentBuilder.build",
+      "ChatSession._command"
+     ]
+    },
+    {
+     "name": "_apply_general_purpose",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "enabled",
+       "type": "bool",
+       "why": "vem do modo de roster"
+      }
+     ],
+     "returns": "None",
+     "does": "Descobre o provedor de `_model` (o prefixo do texto, ou `get_model_provider` do `deepagents` para um objeto) e registra no perfil se o `general-purpose` automático existe. Grava os dois estados sempre.",
+     "why": "O registro é global no processo e acumula: deixar em branco herdaria o valor da montagem anterior.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    },
+    {
+     "name": "_interpreter",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "setting",
+       "type": "bool | None",
+       "why": "vazio desliga; verdadeiro permite despachar subagentes por código; falso só o código"
+      }
+     ],
+     "returns": "list",
+     "does": "Devolve o `CodeInterpreterMiddleware` configurado, ou nada.",
+     "why": "Importa o módulo beta só quando a opção está ligada: o modo padrão não depende dele.",
+     "used_by": [
+      "AgentBuilder.build"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "RosterBuilder",
+   "file": "subagents.py",
+   "layer": "agente",
+   "row": 8,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Definir os subagentes de um roster.",
+   "changes_when": "Um subagente entra, sai ou muda.",
+   "why": "Um método por subagente, com a regra de herança da doc na docstring. Hoje os modelos e a pausa são injetados por posição (`specs[0]`, `specs[2]`).",
+   "keep_because": "Dentro de `AgentBuilder` cada subagente novo alteraria a classe que configura o coordenador.",
+   "isolated_test": "Com modelo falso: `build` em `gp-override` tem 5 nomes; e `SUBAGENT_MODES` concorda com o modo de cada spec.",
+   "attributes": [
+    {
+     "name": "_toolset",
+     "type": "Toolset",
+     "visibility": "-",
+     "why": "ferramentas prontas, com journal e dados"
+    },
+    {
+     "name": "_model",
+     "type": "str | BaseChatModel",
+     "visibility": "-",
+     "why": "modelo do grafo compilado `timeline-builder`"
+    },
+    {
+     "name": "_analyst_model",
+     "type": "str | BaseChatModel | None",
+     "visibility": "-",
+     "why": "modelo dos dois analistas"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "toolset",
+       "type": "Toolset",
+       "why": "compartilhado por todos os subagentes"
+      },
+      {
+       "name": "model",
+       "type": "str | BaseChatModel",
+       "why": "o grafo compilado não herda o modelo do coordenador"
+      },
+      {
+       "name": "analyst_model",
+       "type": "str | BaseChatModel | None",
+       "why": "vazio: os analistas herdam o do coordenador"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda as dependências.",
+     "why": "São os mesmos em todas as montagens.",
+     "used_by": [
+      "agent.create_builder"
+     ]
+    },
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "mode",
+       "type": "RosterMode",
+       "why": "quem entra na lista"
+      },
+      {
+       "name": "descriptions",
+       "type": "Mapping[str, str]",
+       "why": "específicas ou vagas: é o que a doc manda comparar"
+      },
+      {
+       "name": "interrupt",
+       "type": "bool",
+       "why": "se a escrita do post-mortem pausa"
+      }
+     ],
+     "returns": "list[dict]",
+     "does": "Chama um método por subagente e preenche a descrição. Lista vazia em `no-task`.",
+     "why": "A lista de quem participa está numa linha só.",
+     "used_by": [
+      "AgentBuilder.roster"
+     ]
+    },
+    {
+     "name": "_log_analyst",
+     "visibility": "-",
+     "params": [],
+     "returns": "dict",
+     "does": "Spec isolada: tools próprias, skills próprias, escrita negada, `analyst_model` se houver.",
+     "why": "Mostra que tools e permissões substituem as do pai e que skills não são herdadas.",
+     "used_by": [
+      "RosterBuilder.build"
+     ]
+    },
+    {
+     "name": "_impact_analyst",
+     "visibility": "-",
+     "params": [],
+     "returns": "dict",
+     "does": "Spec isolada com `response_format=ImpactAssessment`, `analyst_model` se houver.",
+     "why": "Mostra a saída estruturada: o pai recebe JSON.",
+     "used_by": [
+      "RosterBuilder.build"
+     ]
+    },
+    {
+     "name": "_postmortem_writer",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "interrupt",
+       "type": "bool",
+       "why": "liga `interrupt_on` na escrita"
+      }
+     ],
+     "returns": "dict",
+     "does": "Spec `fork`, sem `system_prompt` e sem `skills`.",
+     "why": "Mostra o fork: `skills` é recusado e `system_prompt` quebraria o cache do pai.",
+     "used_by": [
+      "RosterBuilder.build"
+     ]
+    },
+    {
+     "name": "_timeline_builder",
+     "visibility": "-",
+     "params": [],
+     "returns": "dict",
+     "does": "`CompiledSubAgent` com um `create_agent` e `response_format=IncidentTimeline`.",
+     "why": "Mostra um grafo pronto como subagente, com nome próprio no streaming.",
+     "used_by": [
+      "RosterBuilder.build"
+     ]
+    },
+    {
+     "name": "_general_purpose",
+     "visibility": "-",
+     "params": [],
+     "returns": "dict",
+     "does": "Spec com o nome `general-purpose`, que substitui a automática.",
+     "why": "Mostra a substituição; só entra em `gp-override`.",
+     "used_by": [
+      "RosterBuilder.build"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Toolset",
+   "file": "tools.py",
+   "layer": "agente",
+   "row": 9,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Oferecer ao modelo as operações do incidente como ferramentas.",
+   "changes_when": "Muda o que o modelo lê de uma ferramenta: nome, docstring, parâmetros, texto devolvido.",
+   "why": "Separa a conversa com o modelo (texto, contexto da execução) do acesso aos arquivos.",
+   "keep_because": "Em `IncidentStore` o acesso a arquivos passaria a importar LangChain e a depender do contexto da execução.",
+   "isolated_test": "Com `IncidentStore` sobre pasta temporária: `read_incident_log` de um código inexistente devolve texto que começa com `ERROR:`.",
+   "attributes": [
+    {
+     "name": "read_incident_log",
+     "type": "BaseTool",
+     "visibility": "+",
+     "why": "usada pelo `log-analyst`"
+    },
+    {
+     "name": "read_impact_metrics",
+     "type": "BaseTool",
+     "visibility": "+",
+     "why": "usada pelo `impact-analyst`"
+    },
+    {
+     "name": "shared_lookup",
+     "type": "BaseTool",
+     "visibility": "+",
+     "why": "usada pelo coordenador e por três subagentes"
+    },
+    {
+     "name": "write_postmortem",
+     "type": "BaseTool",
+     "visibility": "+",
+     "why": "usada pelo `postmortem-writer`"
+    }
+   ],
+   "methods": [
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "store",
+       "type": "IncidentStore",
+       "why": "de onde as ferramentas leem e onde gravam"
+      },
+      {
+       "name": "journal",
+       "type": "LookupJournal",
+       "why": "onde `shared_lookup` registra quem consultou"
+      }
+     ],
+     "returns": "Toolset",
+     "does": "Define as quatro funções com `@tool` e `@guarded_tool`, fechadas sobre `store` e `journal`. Textos e docstrings idênticos aos de hoje.",
+     "why": "Funções dentro de um método de classe recebem dependências sem variável global; o esquema gerado é igual ao atual (medido).",
+     "used_by": [
+      "agent.create_builder"
+     ],
+     "returns_why": "instância com as quatro ferramentas; método de classe"
+    },
+    {
+     "name": "_caller",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "runtime",
+       "type": "ToolRuntime",
+       "why": "traz os metadados da execução"
+      }
+     ],
+     "returns": "str",
+     "does": "Lê `lc_agent_name`; sem ele, devolve `coordinator`.",
+     "why": "É a regra da doc para saber quem chamou uma ferramenta compartilhada.",
+     "used_by": [
+      "Toolset.build"
+     ]
+    }
+   ],
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "LookupJournal",
+   "file": "tools.py",
+   "layer": "agente",
+   "row": 9,
+   "col": 1,
+   "existing": false,
+   "responsibility": "Guardar quem consultou o quê.",
+   "changes_when": "Muda o que é registrado de cada consulta.",
+   "why": "Hoje é uma lista global do módulo, que se duplica quando o arquivo é importado por dois caminhos (medido).",
+   "keep_because": "Dentro de `Toolset` a tela `/journal` teria de receber as ferramentas para ler uma lista.",
+   "isolated_test": "`record('a','x')`, `record('b','y')`: `entries('a')` devolve uma linha; `clear` esvazia.",
+   "attributes": [
+    {
+     "name": "_rows",
+     "type": "list[tuple[str, str]]",
+     "visibility": "-",
+     "why": "ordem de chegada; acrescentar a uma lista é seguro entre as threads dos subagentes"
+    }
+   ],
+   "methods": [
+    {
+     "name": "record",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "caller",
+       "type": "str",
+       "why": "nome do agente que chamou"
+      },
+      {
+       "name": "query",
+       "type": "str",
+       "why": "termo consultado"
+      }
+     ],
+     "returns": "None",
+     "does": "Acrescenta uma linha.",
+     "why": "Chamado antes da busca, para registrar também a que não acha nada.",
+     "used_by": [
+      "Toolset.build"
+     ]
+    },
+    {
+     "name": "entries",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "agent_name",
+       "type": "str | None",
+       "why": "`/journal` omite; `/journal nome` passa",
+       "default": "None"
+      }
+     ],
+     "returns": "list[tuple[str, str]]",
+     "does": "Devolve uma cópia, filtrada se houver nome.",
+     "why": "Cópia: a tela não altera o registro.",
+     "used_by": [
+      "ChatScreens.journal"
+     ]
+    },
+    {
+     "name": "clear",
+     "visibility": "+",
+     "params": [],
+     "returns": "None",
+     "does": "Esvazia.",
+     "why": "Atende `/journal clear`.",
+     "used_by": [
+      "ChatScreens.journal"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Option",
+   "file": "options.py",
+   "layer": "agente",
+   "row": 7,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Descrever uma variação da doc que pode ser escolhida.",
+   "changes_when": "Uma variação entra, sai ou muda de texto.",
+   "why": "Uma linha da tabela `OPTIONS` gera a flag, o comando, a ajuda, o rótulo e a cor. Hoje uma opção nova exige 11 edições em 3 arquivos (contado).",
+   "keep_because": "Um dicionário solto não garantiria os campos que cinco lugares leem, e o erro só apareceria na tela.",
+   "isolated_test": "`OPTIONS['roster'].choice('xyz')` levanta `PlaygroundError` com os valores aceitos; `default` é `full`.",
+   "attributes": [
+    {
+     "name": "name",
+     "type": "str",
+     "visibility": "+",
+     "why": "nome da flag e do comando de chat"
+    },
+    {
+     "name": "label",
+     "type": "str",
+     "visibility": "+",
+     "why": "rótulo em português na tela"
+    },
+    {
+     "name": "help",
+     "type": "str",
+     "visibility": "+",
+     "why": "texto do `--help` e do `/help`"
+    },
+    {
+     "name": "rebuilds",
+     "type": "bool",
+     "visibility": "+",
+     "why": "se a troca exige montar o agente de novo; `context` e `stream` não exigem"
+    },
+    {
+     "name": "choices",
+     "type": "Mapping[str, Choice]",
+     "visibility": "+",
+     "why": "valores aceitos, em ordem; o primeiro é o padrão"
+    }
+   ],
+   "methods": [
+    {
+     "name": "default",
+     "visibility": "+",
+     "params": [],
+     "returns": "str",
+     "does": "Devolve a primeira chave de `choices`.",
+     "why": "O padrão é dito uma vez; hoje está no `argparse` e na assinatura de `build_agent`.",
+     "used_by": [
+      "PlaygroundCli._read_arguments",
+      "Selection.default"
+     ]
+    },
+    {
+     "name": "choice",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "key",
+       "type": "str",
+       "why": "valor digitado ou vindo da flag"
+      }
+     ],
+     "returns": "Choice",
+     "does": "Devolve a escolha ou levanta erro com a lista de valores.",
+     "why": "A mesma validação serve ao chat e a quem usa por código.",
+     "used_by": [
+      "Selection.with_choice",
+      "Selection.value",
+      "ChatSession._switch",
+      "ChatScreens.banner"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    }
+   ],
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "Choice",
+   "file": "options.py",
+   "layer": "agente",
+   "row": 8,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Juntar o valor e a cor de uma alternativa.",
+   "changes_when": "Uma alternativa passa a carregar outra informação.",
+   "why": "Hoje a cor é dada pelo texto do valor, e `on` e `off` de opções diferentes são obrigados a ter a mesma.",
+   "keep_because": "Dois dicionários paralelos em `Option` poderiam divergir; e a cor voltaria a ficar longe do valor.",
+   "isolated_test": "Só dados; conferida junto com `Option`.",
+   "attributes": [
+    {
+     "name": "value",
+     "type": "object",
+     "visibility": "+",
+     "why": "o que o agente ou o turno recebe: modo, descrições, booleano ou contexto"
+    },
+    {
+     "name": "style",
+     "type": "str",
+     "visibility": "+",
+     "why": "cor na tela: verde funciona, vermelho reproduz uma falha"
+    }
+   ],
+   "methods": [],
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "Selection",
+   "file": "options.py",
+   "layer": "agente",
+   "row": 7,
+   "col": 1,
+   "existing": false,
+   "responsibility": "Guardar o que está escolhido em cada opção.",
+   "changes_when": "Muda o que significa um conjunto válido de escolhas.",
+   "why": "Viaja do terminal ao agente. Imutável: a troca cria outra, e a anterior continua valendo se a montagem falhar.",
+   "keep_because": "Um dicionário, como hoje, é alterado antes da montagem e deixa a tela mostrando uma escolha que não está em vigor.",
+   "isolated_test": "`Selection.default().with_choice('context','deep')` muda só o contexto; a original não muda.",
+   "attributes": [
+    {
+     "name": "keys",
+     "type": "Mapping[str, str]",
+     "visibility": "+",
+     "why": "nome da opção → valor escolhido"
+    }
+   ],
+   "methods": [
+    {
+     "name": "default",
+     "visibility": "+",
+     "params": [],
+     "returns": "Selection",
+     "does": "Monta a seleção com o padrão de cada opção.",
+     "why": "Permite `build_agent(model=...)` sem mais nada, como o `smoke_test.py` faz.",
+     "used_by": [
+      "agent.build_agent"
+     ],
+     "returns_why": "método de classe"
+    },
+    {
+     "name": "with_choice",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "nome da opção a trocar"
+      },
+      {
+       "name": "key",
+       "type": "str",
+       "why": "valor digitado, ainda não conferido"
+      }
+     ],
+     "returns": "Selection",
+     "does": "Valida e devolve uma seleção nova.",
+     "why": "A validação antes da troca é o que protege a anterior.",
+     "used_by": [
+      "ChatSession._switch"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    },
+    {
+     "name": "value",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "opção consultada"
+      }
+     ],
+     "returns": "object",
+     "does": "Devolve o valor da escolha em vigor.",
+     "why": "Quem usa recebe o objeto pronto e não conhece as chaves.",
+     "used_by": [
+      "AgentBuilder.build",
+      "TurnRunner.run"
+     ]
+    }
+   ],
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "RosterMode",
+   "file": "options.py",
+   "layer": "agente",
+   "row": 9,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Descrever quem participa de um roster.",
+   "changes_when": "A biblioteca muda como o `general-purpose` entra ou como `task` aparece.",
+   "why": "A regra de quando `task` existe está hoje repetida na tela; aqui fica ao lado dos dados.",
+   "keep_because": "Como dicionário, a regra volta para a tela e para os testes.",
+   "isolated_test": "`RosterMode(custom=False, general_purpose='off').has_task()` é falso; com `auto` é verdadeiro.",
+   "attributes": [
+    {
+     "name": "custom",
+     "type": "bool",
+     "visibility": "+",
+     "why": "se os subagentes próprios entram"
+    },
+    {
+     "name": "general_purpose",
+     "type": "str",
+     "visibility": "+",
+     "why": "`auto`, `custom` ou `off`"
+    }
+   ],
+   "methods": [
+    {
+     "name": "has_task",
+     "visibility": "+",
+     "params": [],
+     "returns": "bool",
+     "does": "Verdadeiro se há algum subagente síncrono.",
+     "why": "A ferramenta `task` só existe com ao menos um; conferido nos quatro modos.",
+     "used_by": [
+      "ChatScreens.roster"
+     ]
+    }
+   ],
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "IncidentContext",
+   "file": "schemas.py",
+   "layer": "agente",
+   "row": 10,
+   "col": 1,
+   "existing": true,
+   "why": "Já existe e não muda: é o contexto que o LangGraph repassa a todos os subagentes e ferramentas.",
+   "attributes": [
+    {
+     "name": "user_id",
+     "type": "str",
+     "visibility": "+",
+     "why": "plantonista"
+    },
+    {
+     "name": "log_analyst_max_lines",
+     "type": "int | None",
+     "visibility": "+",
+     "why": "limite de linhas do log"
+    },
+    {
+     "name": "impact_analyst_strict_mode",
+     "type": "bool | None",
+     "visibility": "+",
+     "why": "mostra margens de erro"
+    }
+   ],
+   "methods": [],
+   "stereotype": "dataclass"
+  },
+  {
+   "name": "IncidentStore",
+   "file": "incident_store.py",
+   "layer": "dados",
+   "row": 10,
+   "col": 2,
+   "existing": false,
+   "responsibility": "Ler e gravar os arquivos de um incidente com segurança.",
+   "changes_when": "Muda onde ou como os dados do incidente são guardados.",
+   "why": "Única classe que toca o disco. Recusa códigos que saem da pasta: hoje o modelo escolhe o caminho (F2).",
+   "keep_because": "Nas ferramentas a validação teria de ser repetida três vezes, e testá-la exigiria o LangChain.",
+   "isolated_test": "Numa pasta temporária: `save_postmortem('../x','t')` levanta `IncidentDataError` e nada é criado.",
+   "attributes": [
+    {
+     "name": "_root",
+     "type": "Path",
+     "visibility": "-",
+     "why": "pasta de trabalho; o teste passa uma temporária"
+    }
+   ],
+   "methods": [
+    {
+     "name": "__init__",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "root",
+       "type": "Path",
+       "why": "recebida de `agent.WORKSPACE`"
+      }
+     ],
+     "returns": "None",
+     "does": "Guarda a pasta.",
+     "why": "Sem isto a classe dependeria do lugar do arquivo fonte, como hoje.",
+     "used_by": [
+      "agent.create_builder"
+     ]
+    },
+    {
+     "name": "log_lines",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "incident_id",
+       "type": "str",
+       "why": "código vindo do modelo, não confiável"
+      }
+     ],
+     "returns": "list[str]",
+     "does": "Lê `incidents/logs/<código>.log` em linhas.",
+     "why": "O corte por contexto é da ferramenta; aqui só os dados.",
+     "used_by": [
+      "Toolset.build"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ]
+    },
+    {
+     "name": "metric_rows",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "incident_id",
+       "type": "str",
+       "why": "código vindo do modelo, não confiável"
+      }
+     ],
+     "returns": "list[list[str]]",
+     "does": "Lê `incidents/metrics/<código>.csv` com o módulo `csv`.",
+     "why": "Hoje a linha é cortada por vírgula e as aspas chegam ao modelo.",
+     "used_by": [
+      "Toolset.build"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ]
+    },
+    {
+     "name": "runbook_lines",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "query",
+       "type": "str",
+       "why": "termo procurado"
+      }
+     ],
+     "returns": "list[str]",
+     "does": "Devolve as linhas do runbook que contêm o termo, sem diferenciar maiúsculas.",
+     "why": "Mesma busca de hoje, sem o formato da resposta.",
+     "used_by": [
+      "Toolset.build"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ]
+    },
+    {
+     "name": "save_postmortem",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "incident_id",
+       "type": "str",
+       "why": "código vindo do modelo, não confiável"
+      },
+      {
+       "name": "content",
+       "type": "str",
+       "why": "texto do documento"
+      }
+     ],
+     "returns": "str",
+     "does": "Cria `reports/` se preciso e grava; regravar substitui, como hoje.",
+     "why": "Devolve o caminho que o agente vê, sempre verdadeiro.",
+     "used_by": [
+      "Toolset.build"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ],
+     "returns_why": "caminho virtual `/reports/...`"
+    },
+    {
+     "name": "_path",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "folder",
+       "type": "str",
+       "why": "subpasta fixa de cada tipo de arquivo"
+      },
+      {
+       "name": "incident_id",
+       "type": "str",
+       "why": "código a conferir"
+      },
+      {
+       "name": "suffix",
+       "type": "str",
+       "why": "final do nome do arquivo"
+      }
+     ],
+     "returns": "Path",
+     "does": "Aceita só o formato letras, hífen, números (`INC-2043`), em ASCII e do começo ao fim; o resto levanta `IncidentDataError` com `código de incidente inválido`.",
+     "why": "Conferir a forma, e não o caminho resolvido, dá a mesma resposta no Windows e no Linux e exclui nomes reservados como `CON`.",
+     "used_by": [
+      "IncidentStore.log_lines",
+      "IncidentStore.metric_rows",
+      "IncidentStore.save_postmortem"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ]
+    },
+    {
+     "name": "_read",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "path",
+       "type": "Path",
+       "why": "arquivo já validado"
+      },
+      {
+       "name": "subject",
+       "type": "str",
+       "why": "o que dizer ao modelo se faltar, como `log de INC-2043`"
+      }
+     ],
+     "returns": "str",
+     "does": "Lê em UTF-8; ausente, vazio ou ilegível vira `IncidentDataError` com o caminho virtual.",
+     "why": "O caminho do disco, com o nome de usuário, não chega ao provedor do modelo (F9).",
+     "used_by": [
+      "IncidentStore.log_lines",
+      "IncidentStore.metric_rows",
+      "IncidentStore.runbook_lines"
+     ],
+     "raises": [
+      "IncidentDataError"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "errors",
+   "file": "errors.py",
+   "layer": "base",
+   "row": 10,
+   "col": 3,
+   "existing": false,
+   "responsibility": "Definir os erros do pacote e a política única de registro.",
+   "changes_when": "Muda como uma falha é traduzida ou registrada.",
+   "why": "O `@guarded` de `parsers` não serve: ele só reconhece `ParserError` e embrulharia duas vezes os erros daqui (lido no código).",
+   "keep_because": "Repetir `try` e `log` em cada método é o que a preferência registrada pede para evitar.",
+   "isolated_test": "`uv run python prototypes/subagents/errors.py`: uma falha atravessa duas funções e gera uma linha de log.",
+   "attributes": [
+    {
+     "name": "LOGGER_NAME",
+     "type": "str",
+     "visibility": "+",
+     "why": "raiz dos logs do pacote",
+     "default": "\"subagents\""
+    }
+   ],
+   "methods": [
+    {
+     "name": "guarded",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "failure",
+       "type": "type[PlaygroundError]",
+       "why": "tipo para exceções não previstas; a camada de dados passa `IncidentDataError`",
+       "default": "PlaygroundError"
+      }
+     ],
+     "returns": "Callable",
+     "does": "Decorator: registra cada falha uma vez, onde nasce. A inesperada vira um erro do pacote cuja mensagem leva só o tipo; a linha de log acrescenta até 200 caracteres da causa. Ctrl+C passa intacto.",
+     "why": "Uma política no lugar de um bloco em cada método.",
+     "used_by": [
+      "IncidentStore._read",
+      "IncidentStore.log_lines",
+      "external:toda função e método do pacote, como decorator"
+     ]
+    },
+    {
+     "name": "guarded_tool",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "function",
+       "type": "Callable[..., str]",
+       "why": "corpo de uma ferramenta"
+      }
+     ],
+     "returns": "Callable",
+     "does": "Decorator: registra e devolve `ERROR: mensagem`; em exceção não prevista, só o tipo. Preserva assinatura e docstring.",
+     "why": "Ferramenta que levanta derruba o turno; que devolve texto deixa o modelo corrigir.",
+     "used_by": [
+      "Toolset.build"
+     ]
+    }
+   ],
+   "stereotype": "módulo: PlaygroundError, IncidentDataError"
+  },
+  {
+   "name": "configure_logging",
+   "file": "logging_setup.py",
+   "layer": "base",
+   "row": 1,
+   "col": 0,
+   "existing": false,
+   "responsibility": "Mandar os logs do pacote ao stderr no nível pedido.",
+   "changes_when": "Muda o formato ou o destino dos logs.",
+   "why": "Sem isto não há como ligar ou esconder `info`.",
+   "keep_because": "Em `errors` faria toda importação de erro trazer a configuração de saída.",
+   "isolated_test": "Chamar duas vezes deixa um só destino; nível `TUDO` levanta `PlaygroundError`.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "configure_logging",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "level",
+       "type": "str",
+       "why": "vem de `--log-level`"
+      }
+     ],
+     "returns": "None",
+     "does": "Troca o destino do logger `subagents` e o nível. Não duplica ao repetir.",
+     "why": "Os logs de bibliotecas não são alterados.",
+     "used_by": [
+      "PlaygroundCli.run"
+     ],
+     "raises": [
+      "PlaygroundError"
+     ]
+    }
+   ],
+   "stereotype": "function"
+  }
+ ],
+ "relations": [
+  {
+   "from": "run_agent",
+   "to": "PlaygroundCli",
+   "kind": "creates",
+   "why": "o ponto de entrada cria a linha de comando com as peças reais"
+  },
+  {
+   "from": "FlowTest",
+   "to": "PlaygroundCli",
+   "kind": "creates",
+   "why": "o teste entra pela mesma porta do programa, com peças falsas"
+  },
+  {
+   "from": "FlowTest",
+   "to": "RoutedModel",
+   "kind": "creates",
+   "why": "cada cenário tem o seu roteiro de respostas"
+  },
+  {
+   "from": "FlowTest",
+   "to": "agent",
+   "kind": "uses",
+   "why": "monta o agente real sobre uma cópia temporária da pasta de trabalho"
+  },
+  {
+   "from": "FlowTest",
+   "to": "run_agent",
+   "kind": "uses",
+   "why": "o modo real do teste chama o programa como a pessoa chamaria"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "configure_logging",
+   "kind": "uses",
+   "why": "os logs são configurados depois das flags e antes de qualquer peça"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "agent",
+   "kind": "uses",
+   "why": "usa `create_builder` como fábrica padrão"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "o teste entrega o seu; o programa usa o real"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "ChatSession",
+   "kind": "creates",
+   "why": "ligação do modo chat"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "TurnRunner",
+   "kind": "creates",
+   "why": "um por modo de execução, com os renderizadores certos"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "ChatScreens",
+   "kind": "creates",
+   "why": "recebe o journal compartilhado com as ferramentas"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "Transcript",
+   "kind": "creates",
+   "why": "um só para todos os que escrevem eventos"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "LookupJournal",
+   "kind": "creates",
+   "why": "um por execução, entregue às ferramentas e às telas"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "AgentBuilder",
+   "kind": "uses",
+   "why": "na pergunta única monta o agente diretamente"
+  },
+  {
+   "from": "PlaygroundCli",
+   "to": "Option",
+   "kind": "uses",
+   "why": "gera as flags a partir da tabela"
+  },
+  {
+   "from": "ChatSession",
+   "to": "Option",
+   "kind": "uses",
+   "why": "lê os valores aceitos, o rótulo, a cor e se a troca exige montar de novo"
+  },
+  {
+   "from": "ChatSession",
+   "to": "TurnRunner",
+   "kind": "aggregates",
+   "why": "cada pergunta vira um turno"
+  },
+  {
+   "from": "ChatSession",
+   "to": "ChatScreens",
+   "kind": "aggregates",
+   "why": "comandos de consulta mostram uma tela"
+  },
+  {
+   "from": "ChatSession",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "lê linhas e mostra avisos"
+  },
+  {
+   "from": "TurnRunner",
+   "to": "TurnRenderer",
+   "kind": "aggregates",
+   "why": "escolhe o modo pelo nome em cada turno",
+   "multiplicity": "1..*"
+  },
+  {
+   "from": "TurnRunner",
+   "to": "ApprovalPrompt",
+   "kind": "aggregates",
+   "why": "pede as decisões sem conhecer o teclado"
+  },
+  {
+   "from": "TurnRunner",
+   "to": "Selection",
+   "kind": "uses",
+   "why": "lê modo de exibição e contexto do turno"
+  },
+  {
+   "from": "UpdatesRenderer",
+   "to": "TurnRenderer",
+   "kind": "implements",
+   "why": "modo padrão do chat"
+  },
+  {
+   "from": "EventsRenderer",
+   "to": "TurnRenderer",
+   "kind": "implements",
+   "why": "modo com painel por subagente"
+  },
+  {
+   "from": "SilentRenderer",
+   "to": "TurnRenderer",
+   "kind": "implements",
+   "why": "modo da pergunta única"
+  },
+  {
+   "from": "UpdatesRenderer",
+   "to": "Transcript",
+   "kind": "aggregates",
+   "why": "formata chamadas, resultados e resposta"
+  },
+  {
+   "from": "EventsRenderer",
+   "to": "Transcript",
+   "kind": "aggregates",
+   "why": "formata as chamadas dentro do painel"
+  },
+  {
+   "from": "EventsRenderer",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "desenha as bordas do painel"
+  },
+  {
+   "from": "SilentRenderer",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "escreve só a resposta"
+  },
+  {
+   "from": "ApprovalPrompt",
+   "to": "Transcript",
+   "kind": "aggregates",
+   "why": "mostra a ação no mesmo formato das chamadas"
+  },
+  {
+   "from": "ApprovalPrompt",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "faz a pergunta e lê a resposta"
+  },
+  {
+   "from": "Transcript",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "pinta e escreve"
+  },
+  {
+   "from": "ChatScreens",
+   "to": "Terminal",
+   "kind": "aggregates",
+   "why": "pinta e escreve"
+  },
+  {
+   "from": "ChatScreens",
+   "to": "LookupJournal",
+   "kind": "aggregates",
+   "why": "lê e limpa o mesmo registro que as ferramentas preenchem"
+  },
+  {
+   "from": "ChatScreens",
+   "to": "RosterMode",
+   "kind": "uses",
+   "why": "pergunta se `task` existe em vez de repetir a regra"
+  },
+  {
+   "from": "agent",
+   "to": "AgentBuilder",
+   "kind": "creates",
+   "why": "montagem do lado do agente"
+  },
+  {
+   "from": "agent",
+   "to": "RosterBuilder",
+   "kind": "creates",
+   "why": "entrega as ferramentas aos subagentes"
+  },
+  {
+   "from": "agent",
+   "to": "Toolset",
+   "kind": "creates",
+   "why": "junta dados e journal nas ferramentas"
+  },
+  {
+   "from": "agent",
+   "to": "IncidentStore",
+   "kind": "creates",
+   "why": "decide a pasta de trabalho"
+  },
+  {
+   "from": "agent",
+   "to": "Selection",
+   "kind": "uses",
+   "why": "seleção padrão quando ninguém escolhe"
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "RosterBuilder",
+   "kind": "aggregates",
+   "why": "pede os subagentes da seleção"
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "Selection",
+   "kind": "uses",
+   "why": "lê roster, descrições, pausa e interpretador"
+  },
+  {
+   "from": "RosterBuilder",
+   "to": "Toolset",
+   "kind": "aggregates",
+   "why": "cada subagente recebe só as suas ferramentas"
+  },
+  {
+   "from": "RosterBuilder",
+   "to": "RosterMode",
+   "kind": "uses",
+   "why": "decide quem entra na lista"
+  },
+  {
+   "from": "Toolset",
+   "to": "LookupJournal",
+   "kind": "uses",
+   "why": "registra cada consulta compartilhada"
+  },
+  {
+   "from": "Toolset",
+   "to": "IncidentStore",
+   "kind": "uses",
+   "why": "lê e grava os dados do incidente"
+  },
+  {
+   "from": "Toolset",
+   "to": "IncidentContext",
+   "kind": "uses",
+   "why": "lê do contexto o limite de linhas e o modo estrito"
+  },
+  {
+   "from": "Toolset",
+   "to": "errors",
+   "kind": "uses",
+   "why": "`guarded_tool` transforma falha em texto ao modelo"
+  },
+  {
+   "from": "IncidentStore",
+   "to": "errors",
+   "kind": "uses",
+   "why": "levanta `IncidentDataError`"
+  },
+  {
+   "from": "Selection",
+   "to": "Option",
+   "kind": "uses",
+   "why": "valida a chave e encontra o valor"
+  },
+  {
+   "from": "Option",
+   "to": "Choice",
+   "kind": "composes",
+   "why": "as alternativas existem dentro da opção",
+   "multiplicity": "2..4"
+  },
+  {
+   "from": "ChatSession",
+   "to": "AgentBuilder",
+   "kind": "aggregates",
+   "why": "monta de novo quando uma opção muda"
+  },
+  {
+   "from": "ChatSession",
+   "to": "Selection",
+   "kind": "aggregates",
+   "why": "escolhas em vigor, trocadas inteiras"
+  },
+  {
+   "from": "ChatScreens",
+   "to": "Option",
+   "kind": "uses",
+   "why": "rótulo, cor e ajuda de cada opção"
+  }
+ ],
+ "errors": [
+  {
+   "name": "PlaygroundError",
+   "parent": "Exception",
+   "when": "opção desconhecida, agente que não monta, turno que falha ou aprovação sem resposta",
+   "action": "Quem chama avisa e mantém o estado anterior (chat) ou termina com código 1 (pergunta única)"
+  },
+  {
+   "name": "IncidentDataError",
+   "parent": "PlaygroundError",
+   "when": "código de incidente inválido, arquivo ausente, vazio ou ilegível",
+   "action": "A ferramenta devolve `ERROR: mensagem` ao modelo, que pode corrigir a chamada; o turno continua"
+  }
+ ],
+ "sequences": [
+  {
+   "id": "approval",
+   "title": "Duas escritas pausadas ao mesmo tempo",
+   "caption": "Cenário S7. O caminho é o mesmo nos três modos de exibição.",
+   "participants": [
+    "ChatSession",
+    "TurnRunner",
+    "TurnRenderer",
+    "agente (LangGraph)",
+    "ApprovalPrompt",
+    "Terminal"
+   ],
+   "messages": [
+    {
+     "from": "ChatSession",
+     "to": "TurnRunner",
+     "text": "run(agent, question, selection)",
+     "kind": "call"
+    },
+    {
+     "from": "TurnRunner",
+     "to": "TurnRenderer",
+     "text": "render(agent, pergunta, config, context)",
+     "kind": "call"
+    },
+    {
+     "from": "TurnRenderer",
+     "to": "agente (LangGraph)",
+     "text": "stream / invoke / stream_events",
+     "kind": "call"
+    },
+    {
+     "from": "TurnRenderer",
+     "to": "TurnRunner",
+     "text": "terminou ou pausou",
+     "kind": "return"
+    },
+    {
+     "from": "TurnRunner",
+     "to": "agente (LangGraph)",
+     "text": "get_state(config).interrupts",
+     "kind": "call"
+    },
+    {
+     "from": "agente (LangGraph)",
+     "to": "TurnRunner",
+     "text": "duas pausas, cada uma com id",
+     "kind": "return"
+    },
+    {
+     "from": "TurnRunner",
+     "to": "ApprovalPrompt",
+     "text": "decide(interrupts)",
+     "kind": "call"
+    },
+    {
+     "from": "ApprovalPrompt",
+     "to": "Terminal",
+     "text": "ask(aprovar? [s/N])",
+     "kind": "call"
+    },
+    {
+     "from": "Terminal",
+     "to": "ApprovalPrompt",
+     "text": "s / n",
+     "kind": "return"
+    },
+    {
+     "from": "ApprovalPrompt",
+     "to": "TurnRunner",
+     "text": "Command(resume={id1: ..., id2: ...})",
+     "kind": "return"
+    },
+    {
+     "from": "TurnRunner",
+     "to": "TurnRenderer",
+     "text": "render(agent, retomada, config, context)",
+     "kind": "call"
+    },
+    {
+     "from": "TurnRunner",
+     "to": "TurnRenderer",
+     "text": "show_answer(texto)",
+     "kind": "call"
+    }
+   ],
+   "fragments": [
+    {
+     "label": "por ação pausada",
+     "start": 8,
+     "end": 9
+    },
+    {
+     "label": "até não haver pausa",
+     "start": 5,
+     "end": 11
+    }
+   ]
+  },
+  {
+   "id": "switch",
+   "title": "Troca de opção que não consegue montar o agente",
+   "caption": "Cenário S17. Nada é trocado antes de a montagem dar certo.",
+   "participants": [
+    "Pessoa",
+    "ChatSession",
+    "Selection",
+    "AgentBuilder",
+    "Terminal"
+   ],
+   "messages": [
+    {
+     "from": "Pessoa",
+     "to": "ChatSession",
+     "text": "_command(/dynamic on)",
+     "kind": "call"
+    },
+    {
+     "from": "ChatSession",
+     "to": "ChatSession",
+     "text": "_switch(dynamic, on)",
+     "kind": "call"
+    },
+    {
+     "from": "ChatSession",
+     "to": "Selection",
+     "text": "with_choice(dynamic, on)",
+     "kind": "call"
+    },
+    {
+     "from": "Selection",
+     "to": "ChatSession",
+     "text": "seleção nova; a atual não muda",
+     "kind": "return"
+    },
+    {
+     "from": "ChatSession",
+     "to": "AgentBuilder",
+     "text": "build(seleção nova)",
+     "kind": "call"
+    },
+    {
+     "from": "AgentBuilder",
+     "to": "ChatSession",
+     "text": "PlaygroundError, registrado uma vez",
+     "kind": "return"
+    },
+    {
+     "from": "ChatSession",
+     "to": "Terminal",
+     "text": "notice(continua em off, red)",
+     "kind": "call"
+    }
+   ],
+   "fragments": []
+  },
+  {
+   "id": "missing",
+   "title": "O subagente pede um log que não existe",
+   "caption": "Cenário S19. O modelo recebe um texto útil e o turno continua.",
+   "participants": [
+    "log-analyst (modelo)",
+    "read_incident_log (Toolset)",
+    "IncidentStore"
+   ],
+   "messages": [
+    {
+     "from": "log-analyst (modelo)",
+     "to": "read_incident_log (Toolset)",
+     "text": "read_incident_log(INC-2043)",
+     "kind": "call"
+    },
+    {
+     "from": "read_incident_log (Toolset)",
+     "to": "IncidentStore",
+     "text": "log_lines(INC-2043)",
+     "kind": "call"
+    },
+    {
+     "from": "IncidentStore",
+     "to": "IncidentStore",
+     "text": "_path(incidents/logs, INC-2043, .log)",
+     "kind": "call"
+    },
+    {
+     "from": "IncidentStore",
+     "to": "IncidentStore",
+     "text": "_read(path, log de INC-2043)",
+     "kind": "call"
+    },
+    {
+     "from": "IncidentStore",
+     "to": "read_incident_log (Toolset)",
+     "text": "IncidentDataError, registrado uma vez",
+     "kind": "return"
+    },
+    {
+     "from": "read_incident_log (Toolset)",
+     "to": "log-analyst (modelo)",
+     "text": "ERROR: não há log de INC-2043 em /incidents/logs/",
+     "kind": "return"
+    }
+   ],
+   "fragments": []
+  }
+ ],
+ "patterns": {
+  "used": [
+   {
+    "name": "Strategy",
+    "where": [
+     "TurnRenderer",
+     "UpdatesRenderer",
+     "EventsRenderer",
+     "SilentRenderer"
+    ],
+    "signal": "Três jeitos reais de exibir um turno, escolhidos por flag ou comando (`--stream`, chat ou pergunta única).",
+    "without": "O ciclo de pausas continua triplicado, e F3 e F4 precisam ser corrigidos em três lugares, hoje."
+   },
+   {
+    "name": "Injeção de dependência",
+    "where": [
+     "PlaygroundCli.__init__",
+     "Terminal",
+     "AgentBuilder",
+     "IncidentStore"
+    ],
+    "signal": "Modelo, teclado, tela e disco são pagos, externos ou difíceis de repetir.",
+    "without": "O teste do fluxo precisa de chave de API e de alguém digitando; é o estado atual."
+   },
+   {
+    "name": "Decorator",
+    "where": [
+     "errors.guarded",
+     "errors.guarded_tool"
+    ],
+    "signal": "O mesmo início e fim em todos os métodos (tratar e registrar) e em todas as ferramentas (devolver `ERROR:`).",
+    "without": "Um bloco `try` por método, ou nenhum registro, como hoje."
+   },
+   {
+    "name": "Tabela de dados no lugar de condicionais",
+    "where": [
+     "Option",
+     "ChatSession._command"
+    ],
+    "signal": "A mesma lista de opções aparece em flags, comandos, ajuda, rótulos e cores.",
+    "without": "Opção nova continua custando 11 edições em 3 arquivos."
+   }
+  ],
+  "discarded": [
+   {
+    "name": "Command (uma classe por comando do chat)",
+    "why": "Os comandos só são executados: ninguém os desfaz, guarda ou enfileira. Um dicionário nome → método basta.",
+    "revisit": "Se os comandos passarem a ser gravados e repetidos."
+   },
+   {
+    "name": "Factory por subagente ou registro de plugins",
+    "why": "São cinco subagentes fixos, com regras de herança diferentes de propósito; um método para cada é mais legível.",
+    "revisit": "Se subagentes passarem a vir de arquivos de configuração."
+   },
+   {
+    "name": "Observer para eventos do turno",
+    "why": "Só um modo de exibição reage a cada turno; e `deep_agents/streaming` já tem um barramento para quem precisar.",
+    "revisit": "Se a mesma execução tiver de ir para a tela e para um arquivo ao mesmo tempo."
+   },
+   {
+    "name": "Template Method nos renderizadores",
+    "why": "Os três modos consomem APIs diferentes (`invoke`, `stream`, `stream_events`); não há passo comum a herdar.",
+    "revisit": "Se dois modos passarem a usar o mesmo fluxo."
+   },
+   {
+    "name": "Adapter sobre o LangGraph",
+    "why": "O protótipo existe para mostrar a API do Deep Agents; escondê-la apagaria o que se quer estudar.",
+    "revisit": "Se o protótipo virar produto."
+   },
+   {
+    "name": "Repository com interface para os dados",
+    "why": "Há uma só fonte, arquivos locais, rápida e determinística; a pasta temporária já serve ao teste.",
+    "revisit": "Quando os incidentes vierem de um banco ou de uma API."
+   },
+   {
+    "name": "State para o turno (rodando, pausado, concluído)",
+    "why": "São dois casos, e o LangGraph já guarda o estado; um laço resolve.",
+    "revisit": "Se surgir pausa que sobreviva ao processo."
+   }
+  ]
+ },
+ "leaning": [
+  {
+   "element": "Banner",
+   "action": "merged",
+   "into": "ChatScreens.banner",
+   "reason": "Uma classe, um método, um chamador; a abertura é uma tela como as outras e muda pelo mesmo motivo."
+  },
+  {
+   "element": "Banner.show",
+   "action": "merged",
+   "into": "ChatScreens.banner",
+   "reason": "O conteúdo é o mesmo; o modelo passou a vir do construtor das telas."
+  },
+  {
+   "element": "ActiveAgent",
+   "action": "merged",
+   "into": "ChatSession",
+   "reason": "Era usado só pela conversa e guardava o estado dela; a ordem criar, montar, trocar cabe em `_switch`."
+  },
+  {
+   "element": "ActiveAgent.change",
+   "action": "merged",
+   "into": "ChatSession._switch",
+   "reason": "Virou o próprio método de troca, sem passar por um objeto intermediário."
+  },
+  {
+   "element": "InvalidOptionError",
+   "action": "merged",
+   "into": "errors",
+   "reason": "Quem chama reage igual a qualquer `PlaygroundError`: avisa e mantém o estado; a mensagem já diz os valores."
+  },
+  {
+   "element": "TurnError",
+   "action": "merged",
+   "into": "errors",
+   "reason": "Mesma reação: avisa e mantém a conversa, ou sai com 1."
+  },
+  {
+   "element": "Option.chat_help",
+   "action": "removed",
+   "reason": "A ajuda do chat pode usar o mesmo texto do `--help`; manter os dois é repetir a mesma frase."
+  },
+  {
+   "element": "agent.build_agent(analyst_model)",
+   "action": "removed",
+   "reason": "Nenhum chamador passa este parâmetro: o `smoke_test.py` só passa o modelo e o programa usa `create_builder`."
+  },
+  {
+   "element": "agent.build_agent(selection)",
+   "action": "removed",
+   "reason": "Pelo mesmo motivo; quem quiser escolhas por código usa `create_builder(...).build(selection)`."
+  },
+  {
+   "element": "variável de ambiente para o nível de log",
+   "action": "removed",
+   "reason": "Ninguém pediu; a flag `--log-level` atende. `parsers` tem a variável, mas aqui não há uso como biblioteca."
+  },
+  {
+   "element": "verificação de versão do deepagents ao importar",
+   "action": "removed",
+   "reason": "O `pyproject.toml` já exige `>=0.7.19`; a verificação pede 0.7.13 e quebra com versões como `0.8.0rc1` (medido)."
+  },
+  {
+   "element": "aviso de langchain-quickjs ausente",
+   "action": "removed",
+   "reason": "O pacote é dependência declarada e está instalado; se faltar, a falha de montagem já é tratada."
+  },
+  {
+   "element": "Choice",
+   "action": "kept",
+   "reason": "Dois atributos sem comportamento, mas juntar em `Option` criaria dois dicionários paralelos que podem divergir."
+  },
+  {
+   "element": "SilentRenderer",
+   "action": "kept",
+   "reason": "Seis linhas que evitam um segundo ciclo de pausas; removê-lo traz de volta a causa de F3."
+  },
+  {
+   "element": "ApprovalPrompt",
+   "action": "kept",
+   "reason": "Tem um só chamador, mas testar o ciclo do turno sem teclado depende dele; divide o arquivo com `TurnRunner`."
+  },
+  {
+   "element": "AgentBuilder._apply_general_purpose",
+   "action": "kept",
+   "reason": "Um só chamador, mas carrega uma regra não óbvia: o registro é global e acumula entre montagens."
+  },
+  {
+   "element": "RosterBuilder._log_analyst",
+   "action": "kept",
+   "reason": "Os cinco métodos privados têm um só chamador; cada docstring guarda a regra da doc que hoje está em comentário."
+  },
+  {
+   "element": "LookupJournal",
+   "action": "kept",
+   "reason": "Três métodos curtos, mas o objeto é dividido entre ferramentas e tela; como lista global ele se duplica."
+  }
+ ]
+}

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
+from collections.abc import Mapping
 from typing import Any, Callable
 from uuid import UUID
 
@@ -12,6 +14,9 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import LLMResult
 
 from deep_agents.model.metrics import CallMetrics, RunReport
+from deep_agents.model.pricing import ModelPrice, PriceTable, TokenUsage
+
+logger = logging.getLogger("deep_agents.pricing")
 
 
 def _extract_usage(msg: AIMessage | None, llm_output: dict | None, m: CallMetrics) -> None:
@@ -25,7 +30,9 @@ def _extract_usage(msg: AIMessage | None, llm_output: dict | None, m: CallMetric
         itd = um.get("input_token_details") or {}
         otd = um.get("output_token_details") or {}
         m.cache_read_tokens = int(itd.get("cache_read", 0) or 0)
-        m.cache_creation_tokens = int(itd.get("cache_creation", 0) or 0)
+        m.cache_creation_1h_tokens = int(itd.get("ephemeral_1h_input_tokens", 0) or 0)
+        m.cache_creation_tokens = (int(itd.get("cache_creation", 0) or 0)
+                                   or int(itd.get("ephemeral_5m_input_tokens", 0) or 0) + m.cache_creation_1h_tokens)
         m.audio_in_tokens = int(itd.get("audio", 0) or 0)
         m.reasoning_tokens = int(otd.get("reasoning", 0) or 0)
         m.audio_out_tokens = int(otd.get("audio", 0) or 0)
@@ -50,12 +57,12 @@ class MetricsCallbackHandler(BaseCallbackHandler):
         self,
         report: RunReport,
         provider: str | None = None,
-        prices: dict[str, tuple[float, float]] | None = None,
+        prices: Mapping[str, ModelPrice | tuple[float, float]] | None = None,
         on_call_end: Callable[[CallMetrics], None] | None = None,
     ) -> None:
         self.report = report
         self.provider = provider
-        self.prices = prices or {}
+        self.price_table = PriceTable(prices)
         self.on_call_end = on_call_end
         self._lock = threading.Lock()
         self._open: dict[UUID, CallMetrics] = {}
@@ -177,12 +184,14 @@ class MetricsCallbackHandler(BaseCallbackHandler):
 
     # ---- util ------------------------------------------------------------ #
     def _cost(self, m: CallMetrics) -> float | None:
-        """prices: {modelo: (USD por 1M tokens de entrada, USD por 1M de saída)}."""
-        for key in (m.model_returned, m.model_requested):
-            if key and key in self.prices:
-                pin, pout = self.prices[key]
-                return (m.input_tokens * pin + m.output_tokens * pout) / 1_000_000
-        return None
+        """Custo em USD da chamada pela tabela de preços (ver `model/pricing.py`)."""
+        try:
+            usage = TokenUsage(m.input_tokens, m.output_tokens, m.cache_read_tokens, m.cache_creation_tokens,
+                               m.cache_creation_1h_tokens)
+            return self.price_table.cost((m.model_returned, m.model_requested), usage)
+        except Exception:
+            logger.exception("falha ao calcular o custo da chamada %s", m.run_id)
+            return None
 
     def _finish(self, m: CallMetrics) -> None:
         with self._lock:

@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import csv
+import logging
 import re
 import uuid
+from collections.abc import Collection
 from datetime import datetime, timezone
 from pathlib import Path
 
 from deep_agents.memory.storage.storage_memory import MemoryRecord, MemoryRepository
+
+logger = logging.getLogger(__name__)
 
 _FIELDS = ["id", "session_id", "role", "content", "created_at"]
 
@@ -62,6 +66,19 @@ class LocalCSV(MemoryRepository):
         if len(keep) != len(records):
             self._rewrite(keep)
         return len(records) - len(keep)
+
+    def delete_messages(self, record_ids: Collection[str]) -> int:
+        """Apaga as linhas com os IDs `record_ids`."""
+        try:
+            wanted = set(record_ids)
+            records = self._read()
+            keep = [r for r in records if r.id not in wanted]
+            if len(keep) != len(records):
+                self._rewrite(keep)
+            return len(records) - len(keep)
+        except OSError:
+            logger.exception("falha ao regravar %s", self.file_path)
+            raise
 
     def delete_all(self) -> int:
         count = len(self._read())
