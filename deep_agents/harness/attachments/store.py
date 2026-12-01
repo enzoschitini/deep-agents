@@ -12,9 +12,8 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from deep_agents.attachments.paths import KINDS, MAX_BYTES, PACKAGE_DIR, resolve
+from deep_agents.harness.attachments.paths import KINDS, MAX_BYTES, resolve
 
-DEFAULT_DIR = PACKAGE_DIR / "data" / "attachments"
 INDEX = "index.json"
 _ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -26,8 +25,7 @@ class AttachmentStore:
 
     O índice liga o ID da mensagem salva na memória aos dados dos arquivos dela."""
 
-    def __init__(self, directory: Path | str = DEFAULT_DIR, workspace: Path | str = PACKAGE_DIR,
-                 max_bytes: int = MAX_BYTES) -> None:
+    def __init__(self, directory: Path | str, workspace: Path | str, max_bytes: int = MAX_BYTES) -> None:
         self.directory = Path(directory)
         self.workspace = Path(workspace)
         self.max_bytes = max_bytes

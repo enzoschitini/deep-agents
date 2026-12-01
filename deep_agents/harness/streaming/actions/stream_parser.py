@@ -5,13 +5,13 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
-from deep_agents.streaming.actions.callbacks import ActionStats
-from deep_agents.streaming.actions.labels import label
-from deep_agents.streaming.actions.summarize import clip, content_text, to_jsonable
-from deep_agents.streaming.bus import EventBus
-from deep_agents.streaming.events import EventKind, Phase, StreamEvent, Visibility
-from deep_agents.streaming.options import StreamOptions
-from deep_agents.streaming.registry import RunRegistry
+from deep_agents.harness.streaming.actions.callbacks import ActionStats
+from deep_agents.harness.streaming.actions.labels import label
+from deep_agents.harness.streaming.actions.summarize import clip, content_text, to_jsonable
+from deep_agents.harness.streaming.bus import EventBus
+from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from deep_agents.harness.streaming.options import StreamOptions
+from deep_agents.harness.streaming.registry import RunRegistry
 
 SUMMARIZATION_EVENT_KEY = "_summarization_event"   # chave de estado do SummarizationMiddleware (deepagents)
 

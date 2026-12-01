@@ -1,17 +1,9 @@
-"""Rótulos em italiano para cada passo (campo `label` do StreamEvent) e resumos de argumentos por tool."""
+"""Rótulos em italiano para cada passo (campo `label` do StreamEvent) e o argumento principal de cada tool."""
 
 from __future__ import annotations
 
-from typing import Callable
-
-from deep_agents.streaming.actions.summarize import clip
-from deep_agents.streaming.events import EventKind, Phase
-
-# Resumo personalizado por tool: recebe os argumentos da chamada e devolve o texto mostrado ao lado do nome.
-TOOL_SUMMARIES: dict[str, Callable[[dict], str]] = {
-    "internet_search": lambda args: f"«{args['query']}»" if args.get("query") else "",
-    "similarity_search": lambda args: f"«{args['query']}»" if args.get("query") else "",
-}
+from deep_agents.harness.streaming.actions.summarize import clip
+from deep_agents.harness.streaming.events import EventKind, Phase
 
 _GENERIC_KEYS = ("query", "path", "file_path", "url", "pattern")
 
@@ -31,12 +23,6 @@ _ASYNC_VERBS = {
 def tool_hint(name: str | None, args: dict | None, limit: int = 80) -> str:
     """«argomento principale» para mostrar junto ao nome da tool ('' se não houver)."""
     args = args or {}
-    custom = TOOL_SUMMARIES.get(name or "")
-    if custom is not None:
-        try:
-            return clip(custom(args), limit)
-        except Exception:
-            return ""
     for key in _GENERIC_KEYS:
         if isinstance(args.get(key), str) and args[key]:
             return f"«{clip(args[key], limit)}»"

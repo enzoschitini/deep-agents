@@ -6,7 +6,6 @@ import logging
 from pathlib import Path, PurePosixPath
 
 MOUNT = "/workspace/"
-PACKAGE_DIR = Path(__file__).resolve().parents[1]
 KINDS = {".html": "html", ".htm": "html", ".txt": "text", ".csv": "csv", ".pdf": "pdf", ".docx": "word", ".doc": "word"}
 SECRET_SUFFIXES = {".key", ".pem"}
 MAX_BYTES = 20 * 1024 * 1024
@@ -14,7 +13,7 @@ MAX_BYTES = 20 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
 
-def resolve(virtual_path: object, root: Path = PACKAGE_DIR, max_bytes: int = MAX_BYTES) -> Path:
+def resolve(virtual_path: object, root: Path, max_bytes: int = MAX_BYTES) -> Path:
     """Devolve o arquivo real de um caminho `/workspace/...`.
 
     Levanta `ValueError` (com a razão em italiano) se estiver fora do workspace, for oculto ou chave,

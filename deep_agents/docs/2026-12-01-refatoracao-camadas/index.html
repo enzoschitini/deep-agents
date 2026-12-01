@@ -110,7 +110,7 @@ svg .ft{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5
 </nav>
 <main>
 <h1>deep_agents em três camadas: harness, agentes e front-end</h1>
-<p class="meta">Tipo: refatoração · Escopo: deep_agents/ (e os imports de tests/ e prototypes/) · Data: 2026-12-01 · <span class="tag">aguardando aprovação</span></p>
+<p class="meta">Tipo: refatoração · Escopo: deep_agents/ (e os imports de tests/ e prototypes/) · Data: 2026-12-01 · <span class="tag">implementado</span></p>
 
 <section id="summary"><h2>1. Resumo</h2>
 <p><strong>Problema.</strong> Hoje só dá para ter um agente. O mecanismo (montar, rodar, gravar, rastrear) importa os valores desse agente: o rastreamento lê os prompts dele (<code>tracing/snapshot.py:98-126</code>), a memória importa o texto de resumo (<code>memory/build_memory.py:16</code>), a lista de tools e de subagents está dentro do mecanismo (<code>toolkit/build_toolkit.py:11</code>, <code>subagents/build_subagents.py:10</code>) e a web importa a CLI (<code>server/chat_service.py:22-23</code>).</p>
@@ -572,7 +572,20 @@ def build_spec() -> AgentSpec:
 <tr><td>8</td><td>Uma pergunta com modelo real</td><td>Prova final</td><td>Resposta, fontes e rastreamento. Tem custo: só com o seu ok</td></tr>
 </table></div>
 <h3>Resultado</h3>
-<p>A preencher depois da implementação.</p>
+<p>Implementado em 2026-12-01, no branch atual, sem commits. <strong>233 testes passam</strong> (os 189 de antes, mais 44 novos em <code>test_agents.py</code>, <code>test_layers.py</code> e <code>test_paths.py</code>).</p>
+<ul>
+<li><strong>Equivalência provada:</strong> com modelo falso, o system prompt (31.834 caracteres), as 12 tools com descrição e schema, os subagents e a lista das 37 sessões gravadas são idênticos aos de antes. Mudaram só as permissões de escrita e dois campos do snapshot (permissões e o paralelismo dos subagents dinâmicos, antes <code>None</code>, agora 6).</li>
+<li><strong>Dados:</strong> <code>deep_agents/data/</code> ficou byte a byte igual (hash comparado antes e depois).</li>
+<li><strong>Entradas:</strong> as seis entradas respondem a <code>--help</code> pelo módulo e pelo caminho do arquivo; o servidor web e a interface de rastreamento subiram de verdade, com os dados reais, pelas duas formas; <code>--agent</code> inexistente sai com a lista dos agentes. O chat foi usado num navegador sem janela (sugestões vindas do agente, envio, anexo, recarregar, nova conversa, console sem erros) e a CLI foi usada com troca de modelo, tudo com modelo falso.</li>
+<li><strong>Não feito:</strong> uma pergunta com o modelo real (passo 8), que tem custo.</li>
+</ul>
+<h3>Diferenças em relação ao plano</h3>
+<ul>
+<li>Os passos 2, 4 e 5 foram executados juntos: todos os arquivos mudaram de pasta de uma vez (<code>git mv</code> e imports, sem mudar conteúdo, com a suíte verde) e só depois o conteúdo foi alterado.</li>
+<li>Os resumos próprios de <code>internet_search</code> e <code>similarity_search</code> saíram de <code>labels.py</code>, como previsto; <code>StreamOptions.summary_marker</code> e o de <code>TraceOptions</code> passaram de um texto fixo para <code>None</code>, para o harness não conter texto de prompt. O marcador agora vem do <code>AgentRuntime.stream_options_for(spec)</code>.</li>
+<li><strong>Falha encontrada na implementação:</strong> no Windows, <code>/workspace/agents./x.md</code> (ponto no fim) passava pela permissão e gravava dentro de <code>agents/</code>; o mesmo valia para <code>script.py.</code> e <code>chave.key.</code>, já hoje. <code>WorkspaceAccess</code> agora nega no workspace nomes com ponto ou espaço no fim, <code>::</code> e <code>~1</code>.</li>
+<li>Os testes antigos agora montam a Laura real (com a tool <code>eval</code> ligada, como em produção) em vez de um <code>AgentBuilder</code> sem subagents dinâmicos.</li>
+</ul>
 </section>
 
 <section id="to-check"><h2>15. Para você conferir</h2>

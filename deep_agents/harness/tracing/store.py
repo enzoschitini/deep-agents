@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from deep_agents.tracing.serialize import iso
+from deep_agents.harness.tracing.serialize import iso
 
 SCHEMA_VERSION = 1
 

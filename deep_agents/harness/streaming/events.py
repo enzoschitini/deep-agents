@@ -78,7 +78,7 @@ class StreamEvent:
     ns: tuple[str, ...] = ()                  # namespace do LangGraph
     depth: int = 0                            # len(ns)
     name: str | None = None                   # tool / subagent / modelo
-    label: str = ""                           # texto pronto em italiano ("Consulto lo strumento internet_search «…»…")
+    label: str = ""                           # texto pronto em italiano ("Consulto lo strumento nome «…»…")
     args: dict | None = None
     summary: str | None = None                # resultado resumido
     raw: Any = None                           # bruto, só com options.capture_raw
@@ -89,7 +89,7 @@ class StreamEvent:
 
     def to_dict(self, *, include_raw: bool = False) -> dict:
         """Dict JSON-safe; as chaves são os nomes dos campos (enums viram str, ns vira lista)."""
-        from deep_agents.streaming.actions.summarize import to_jsonable   # import tardio: evita ciclo
+        from deep_agents.harness.streaming.actions.summarize import to_jsonable   # import tardio: evita ciclo
         out: dict[str, Any] = {}
         for f in dataclasses.fields(self):
             if f.name == "raw" and not include_raw:

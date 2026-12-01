@@ -10,9 +10,9 @@ import threading
 import time
 from typing import Any
 
-from deep_agents.streaming.actions.callbacks import split_ns
-from deep_agents.tracing.options import TraceOptions
-from deep_agents.tracing.serialize import (
+from deep_agents.harness.streaming.actions.callbacks import split_ns
+from deep_agents.harness.tracing.options import TraceOptions
+from deep_agents.harness.tracing.serialize import (
     clip_str,
     message_text,
     serialize_message,

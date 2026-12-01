@@ -151,6 +151,7 @@ class App {
   render(state, busy) {
     this.sidebar.render(state);
     this.composer.setModels(state.model, state.models);
+    this.composer.setSuggestions(state.suggestions);
     this.composer.setBusy(busy);
     this.settings.update(state, busy);
     this.renderTitle();

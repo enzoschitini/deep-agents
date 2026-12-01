@@ -5,10 +5,10 @@
     res = handle.result   # RunResult
 """
 
-from deep_agents.streaming.bus import EventBus
-from deep_agents.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
-from deep_agents.streaming.options import StreamOptions
-from deep_agents.streaming.streamer import AgentStreamer, RunHandle, RunResult
+from deep_agents.harness.streaming.bus import EventBus
+from deep_agents.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
+from deep_agents.harness.streaming.options import StreamOptions
+from deep_agents.harness.streaming.streamer import AgentStreamer, RunHandle, RunResult
 
 __all__ = [
     "AgentStreamer", "EventBus", "EventKind", "Phase", "RunHandle", "RunResult", "RunStats",

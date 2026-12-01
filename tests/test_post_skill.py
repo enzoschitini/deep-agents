@@ -1,14 +1,12 @@
 """Criação de posts: a skill chega ao agente real (offline), é legível e o resto do prompt não a contradiz."""
 from langchain_core.messages import AIMessage
 
-from deep_agents.agent import AgentBuilder
-from deep_agents.memory.build_memory import MemoryBuilder
-from deep_agents.model.llm_gateway import LLMGateway
-from deep_agents.model.model_config import ModelConfig
-from deep_agents.prompts.agent_prompts import AgentPrompts
-from deep_agents.subagents.agents.writer import WriterSubagent
-from deep_agents.toolkit.build_toolkit import ToolkitBuilder
-from tests.fakes import FakeTavily, ScriptedChat, tool_call, tool_round
+from deep_agents.harness.builder import AgentBuilder
+from deep_agents.harness.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.model_config import ModelConfig
+from deep_agents.agents.shared.subagents.writer import WriterSubagent
+from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from tests.fakes import FakeTavily, ScriptedChat, laura_prompts, laura_spec, tool_call, tool_round
 
 SKILL = "post-redes-sociais"
 SKILL_PATH = f"/prompts/skills/{SKILL}/SKILL.md"
@@ -19,9 +17,9 @@ def run_agent(script):
     """Agente real (create_deep_agent + middlewares) com modelo de roteiro; devolve (modelo, estado final)."""
     config = ModelConfig.from_spec("openai:gpt-6.1-sol")
     fake = ScriptedChat(script=script)
-    builder = AgentBuilder(config, memory=MemoryBuilder(database="fake_vectorial"))
+    builder = AgentBuilder(laura_spec(), config)
     builder.gateway = LLMGateway(config, model=fake)
-    builder.toolkit = ToolkitBuilder(groups={"tavily": FakeTavily})
+    builder.toolkit = ToolkitBuilder({"tavily": {"enabled": True, "tools": None}}, groups={"tavily": FakeTavily})
     agent, _ = builder.build()
     state = agent.invoke({"messages": [{"role": "user", "content": "crie um post"}]})
     return fake, state
@@ -41,7 +39,7 @@ def test_the_skill_is_still_in_context_when_the_post_is_written():
 
 
 def rule_text(name):
-    prompts = AgentPrompts()
+    prompts = laura_prompts()
     return (prompts.root / prompts.RULES_DIR / name).read_text(encoding="utf-8")
 
 
@@ -58,13 +56,13 @@ def test_the_model_can_read_the_whole_skill():
     _, state = run_agent([tool_round(read), AIMessage(content="ok")])
 
     [result] = [m for m in state["messages"] if m.type == "tool"]
-    body = (AgentPrompts().root / "skills" / SKILL / "SKILL.md").read_text(encoding="utf-8")
+    body = (laura_prompts().root / "skills" / SKILL / "SKILL.md").read_text(encoding="utf-8")
     last_line = body.rstrip().splitlines()[-1]
     assert last_line in str(result.content)
 
 
 def test_an_always_loaded_rule_orders_reading_the_skill_before_searching():
-    assert f"/prompts/rules/{RULE}" in AgentPrompts().memory_files
+    assert f"/prompts/rules/{RULE}" in laura_prompts().memory_files
     text = rule_text(RULE)
     assert SKILL_PATH in text
     assert "antes de qualquer busca" in text

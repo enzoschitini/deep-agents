@@ -7,22 +7,21 @@ from typing import Any, Callable
 
 from rich.console import Console
 
-from deep_agents.cli.banner import Banner
-from deep_agents.cli.commands import Command, CommandRegistry
-from deep_agents.cli.models import (
-    AVAILABLE_MODELS,
+from deep_agents.frontend.cli.banner import Banner
+from deep_agents.frontend.cli.commands import Command, CommandRegistry
+from deep_agents.frontend.cli.models import (
     TEMPERATURES,
     THINKING_LEVELS,
     parse_temperature,
     parse_thinking,
-    resolve_choice,
 )
-from deep_agents.cli.prompt import ChatPrompt, SlashCompleter
-from deep_agents.cli.live_turn import VERBOSITY_LEVELS
-from deep_agents.cli.renderer import Renderer
-from deep_agents.cli.theme import APP_NAME, APP_VERSION
-from deep_agents.streaming import AgentStreamer, StreamOptions
-from deep_agents.utils.json_manager import manage_result_json
+from deep_agents.frontend.cli.prompt import ChatPrompt, SlashCompleter
+from deep_agents.frontend.cli.live_turn import VERBOSITY_LEVELS
+from deep_agents.frontend.cli.renderer import Renderer
+from deep_agents.frontend.cli.theme import APP_NAME, APP_VERSION
+from deep_agents.harness.streaming import AgentStreamer, StreamOptions
+from deep_agents.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
+from deep_agents.harness.results import manage_result_json
 
 
 class ChatCLI:

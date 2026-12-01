@@ -4,13 +4,6 @@ import { byId, el } from "../ui/dom.js";
 
 const log = logger("composer");
 
-export const SUGGESTIONS = [
-  ["Cerca novità", "Cerca novità su LangChain"],
-  ["Scrivi un post", "Scrivi un post per LinkedIn"],
-  ["Spiega", "Spiega i subagent dinamici"],
-  ["Confronta", "Confronta due framework di agenti"],
-];
-
 export const shortModel = (spec) => String(spec || "…").replace(/^[^:]+:/, "");
 
 /** Riquadro di scrittura con menu "+", selettore del modello e suggerimenti. Le azioni arrivano da fuori. */
@@ -27,6 +20,7 @@ export class Composer {
     this.busy = false;
     this.model = "";
     this.models = [];
+    this.suggestions = [];
     this.bind();
     this.applyPreferences();
   }
@@ -45,7 +39,14 @@ export class Composer {
     });
     this.plusButton.addEventListener("click", () => this.openPlus());
     this.modelButton.addEventListener("click", () => this.openModels());
-    this.chips.replaceChildren(...SUGGESTIONS.map(([label, text]) =>
+  }
+
+  /** Suggerimenti dell'agente in uso: coppie [etichetta, testo]. */
+  setSuggestions(suggestions) {
+    const next = suggestions || [];
+    if (JSON.stringify(next) === JSON.stringify(this.suggestions)) return;
+    this.suggestions = next;
+    this.chips.replaceChildren(...next.map(([label, text]) =>
       el("button", { type: "button", class: "chip", text: label, title: text, onclick: () => this.fill(text) })));
   }
 
@@ -56,9 +57,11 @@ export class Composer {
 
   openPlus() {
     this.menu.open(this.plusButton, [
-      { title: "Suggerimenti" },
-      ...SUGGESTIONS.map(([, text]) => ({ label: text, onSelect: () => this.fill(text) })),
-      { separator: true },
+      ...(this.suggestions.length ? [
+        { title: "Suggerimenti" },
+        ...this.suggestions.map(([, text]) => ({ label: text, onSelect: () => this.fill(text) })),
+        { separator: true },
+      ] : []),
       {
         label: "Mostra dettagli", hint: "File, chiamate al modello e ragionamento",
         checked: this.prefs.get("details", false), onSelect: () => this.setDetails(!this.prefs.get("details", false)),

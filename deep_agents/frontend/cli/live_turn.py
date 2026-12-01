@@ -14,8 +14,8 @@ from rich.live import Live
 from rich.markup import escape
 from rich.text import Text
 
-from deep_agents.cli.theme import AGENT_COLOR, ERROR_COLOR, MUTED
-from deep_agents.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from deep_agents.frontend.cli.theme import AGENT_COLOR, ERROR_COLOR, MUTED
+from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
 
 # Verbosidade (/dettagli): até que visibilidade os eventos aparecem.
 VERBOSITY_LEVELS: dict[str, Visibility] = {

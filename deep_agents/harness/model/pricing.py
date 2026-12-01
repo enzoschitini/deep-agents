@@ -8,7 +8,7 @@ Ficam de fora: batch, flex e fast, acréscimo por região e serviços pagos que 
 Preço mudou ou modelo novo: editar `DEFAULT_PRICES`.
 
 Como testar (na raiz do repo, sem custo de API):
-  uv run python -m deep_agents.model.pricing
+  uv run python -m deep_agents.harness.model.pricing
 Confere o cálculo de uma chamada com cache. Saída esperada: pricing ok: US$ 0.141000
 """
 

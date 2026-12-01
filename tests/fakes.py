@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
-from deep_agents.toolkit.tools.base import ToolGroup
+from deep_agents.agents.catalog import load_agent
+from deep_agents.harness.prompts.agent_prompts import AgentPrompts
+from deep_agents.harness.prompts.workspace import WorkspaceAccess
+from deep_agents.harness.toolkit.base import ToolGroup
 
-SUMMARY_MARKER = "Resuma a conversa abaixo"   # início do SUMMARY_PROMPT (prompts/system.py)
+SUMMARY_MARKER = "Resuma a conversa abaixo"   # início do SUMMARY_PROMPT (agents/laura/texts.py)
 _ids = itertools.count(1)
 
 
@@ -88,9 +92,21 @@ def internet_search(query: str, max_results: int = 5, topic: str = "general") ->
 
 
 class FakeTavily(ToolGroup):
-    """Grupo `tavily` falso (sem API): entra em `ToolkitBuilder(groups={"tavily": FakeTavily})`."""
+    """Grupo `tavily` falso (sem API): entra em `ToolkitBuilder(config, groups={"tavily": FakeTavily})`."""
 
     name = "tavily"
 
     def tools(self):
         return {"internet_search": internet_search}
+
+
+def laura_spec(**memory):
+    """A Laura real com a memória em RAM; `memory` troca ajustes do resumo (ex.: trigger_tokens)."""
+    spec = load_agent("laura")
+    return replace(spec, memory=replace(spec.memory, database="fake_vectorial", **memory))
+
+
+def laura_prompts() -> AgentPrompts:
+    spec = load_agent("laura")
+    return AgentPrompts(spec.prompts, WorkspaceAccess(spec.workspace))
+

@@ -6,7 +6,7 @@ from typing import Any, Protocol
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-from deep_agents.streaming.events import RunStats, StreamEvent
+from deep_agents.harness.streaming.events import RunStats, StreamEvent
 
 
 class ResponseParser(Protocol):

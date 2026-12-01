@@ -8,9 +8,9 @@ Módulos (uma responsabilidade cada):
 - prompt.py    entrada com sugestões ao digitar "/"
 - commands.py  registro e despacho dos comandos
 - app.py       ChatCLI: loop, histórico e chamadas ao agente
-- __main__.py  ponto de entrada (`python -m deep_agents.cli`)
+- __main__.py  ponto de entrada (`python -m deep_agents.frontend.cli`)
 """
 
-from deep_agents.cli.app import ChatCLI
+from deep_agents.frontend.cli.app import ChatCLI
 
 __all__ = ["ChatCLI"]

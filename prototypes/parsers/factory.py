@@ -11,7 +11,7 @@ import logging
 
 from pydantic import BaseModel
 
-from deep_agents.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.llm_gateway import LLMGateway
 from prototypes.parsers.agent_engine import AgentEngine
 from prototypes.parsers.engine import ExtractionEngine
 from prototypes.parsers.errors import LOGGER_NAME, ConfigurationError, guarded

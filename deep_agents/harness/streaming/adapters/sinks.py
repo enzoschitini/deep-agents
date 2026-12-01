@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from deep_agents.streaming.events import StreamEvent, Visibility
+from deep_agents.harness.streaming.events import StreamEvent, Visibility
 
 Sink = Callable[[StreamEvent], None]
 

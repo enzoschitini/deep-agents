@@ -6,7 +6,7 @@ from rich.align import Align
 from rich.console import Console
 from rich.text import Text
 
-from deep_agents.cli.theme import AGENT_COLOR, GRADIENT, MUTED
+from deep_agents.frontend.cli.theme import AGENT_COLOR, GRADIENT, MUTED
 
 # Alfabeto ASCII-art (fonte "ANSI Shadow"): cada letra tem 6 linhas.
 _FONT = {

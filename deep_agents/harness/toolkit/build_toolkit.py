@@ -1,29 +1,28 @@
 """Monta a toolkit do agente: escolhe as tools visíveis e entrega o canal lateral aos grupos."""
+from collections.abc import Mapping
 from typing import Callable
 
-from deep_agents.toolkit.side_channel import SideChannel
-from deep_agents.toolkit.tools.base import ToolGroup
-from deep_agents.toolkit.tools.files import FileTools
-from deep_agents.toolkit.tools.tavily import TavilyTools
-from deep_agents.toolkit.tools.vector_db import VectorDbTools
-
-# Grupos disponíveis. Um grupo novo (ex.: table.py) entra aqui.
-DEFAULT_GROUPS: dict[str, type[ToolGroup]] = {"tavily": TavilyTools, "vector_db": VectorDbTools, "files": FileTools}
-
-# Config padrão: {grupo: {"enabled": bool, "tools": [nomes] | None (= todas do grupo)}}
-DEFAULT_CONFIG: dict[str, dict] = {"tavily": {"enabled": True, "tools": None}}
+from deep_agents.harness.toolkit.side_channel import SideChannel
+from deep_agents.harness.toolkit.base import ToolGroup
 
 
 class ToolkitBuilder:
+    """Gestão das tools de um agente.
+
+    Parâmetros: `config` ({grupo: {"enabled": bool, "tools": [nomes] | None (= todas do grupo)}}), `channel`
+    (canal lateral; omitido = um novo) e `groups` (nome do grupo -> fábrica que recebe o canal).
+    """
+
     def __init__(
         self,
-        config: dict[str, dict] | None = None,
+        config: Mapping[str, dict],
         channel: SideChannel | None = None,
-        groups: dict[str, type[ToolGroup]] | None = None,
+        *,
+        groups: Mapping[str, Callable[[SideChannel], ToolGroup]],
     ) -> None:
-        self.config = DEFAULT_CONFIG if config is None else config
+        self.config = config
         self.channel = channel or SideChannel()
-        self.groups = DEFAULT_GROUPS if groups is None else groups
+        self.groups = groups
 
     def tool_names(self) -> set[str]:
         """Nomes das tools habilitadas (a CLI usa para mostrar só o feedback das tools da toolkit)."""

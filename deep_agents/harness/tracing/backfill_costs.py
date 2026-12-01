@@ -4,8 +4,8 @@ Só preenche o que está sem custo (nunca troca um valor já salvo), usando os p
 Antes de escrever, copia a pasta inteira para `<pasta>-backup-<data>-<hora>`.
 
 Como rodar (na raiz do repo, sem custo de API):
-  uv run python -m deep_agents.tracing.backfill_costs --dry-run   # só mostra o que mudaria
-  uv run python -m deep_agents.tracing.backfill_costs             # grava (com backup)
+  uv run python -m deep_agents.harness.tracing.backfill_costs --dry-run   # só mostra o que mudaria
+  uv run python -m deep_agents.harness.tracing.backfill_costs             # grava (com backup)
 Opções: --data-dir PASTA (padrão: deep_agents/data/tracing) e --quiet (esconde o log info).
 Saída esperada: runs lidos, runs atualizados, custo total preenchido, modelos sem preço e a pasta do backup.
 """
@@ -23,12 +23,12 @@ from pathlib import Path
 from typing import Any
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from deep_agents.model.pricing import ModelPrice, PriceTable, TokenUsage  # noqa: E402
-from deep_agents.tracing.options import DEFAULT_DIR  # noqa: E402
-from deep_agents.tracing.serialize import iso  # noqa: E402
-from deep_agents.tracing.store import TraceStore  # noqa: E402
+from deep_agents.harness.model.pricing import ModelPrice, PriceTable, TokenUsage  # noqa: E402
+from deep_agents.harness.tracing.options import DEFAULT_DIR  # noqa: E402
+from deep_agents.harness.tracing.serialize import iso  # noqa: E402
+from deep_agents.harness.tracing.store import TraceStore  # noqa: E402
 
 logger = logging.getLogger("deep_agents.tracing")
 

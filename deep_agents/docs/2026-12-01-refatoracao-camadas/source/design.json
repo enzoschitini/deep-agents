@@ -5,7 +5,7 @@
   "type": "refactoring",
   "subject": "camadas",
   "date": "2026-12-01",
-  "status": "aguardando aprovação",
+  "status": "implementado",
   "scope": "deep_agents/ (e os imports de tests/ e prototypes/)"
  },
  "sources": [

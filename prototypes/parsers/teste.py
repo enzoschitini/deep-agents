@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from deep_agents.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.llm_gateway import LLMGateway
 from prototypes.parsers.__main__ import main as run_application
 from prototypes.parsers.agent_engine import AgentEngine
 from prototypes.parsers.cli import ParserCli

@@ -13,8 +13,8 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import LLMResult
 
-from deep_agents.model.metrics import CallMetrics, RunReport
-from deep_agents.model.pricing import ModelPrice, PriceTable, TokenUsage
+from deep_agents.harness.model.metrics import CallMetrics, RunReport
+from deep_agents.harness.model.pricing import ModelPrice, PriceTable, TokenUsage
 
 logger = logging.getLogger("deep_agents.pricing")
 

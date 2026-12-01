@@ -7,7 +7,7 @@ from typing import Callable, Iterable
 
 from rich.console import Console
 
-from deep_agents.cli.theme import AGENT_COLOR, USER_COLOR
+from deep_agents.frontend.cli.theme import AGENT_COLOR, USER_COLOR
 
 try:  # prompt_toolkit só funciona bem em terminal interativo
     from prompt_toolkit import Application, PromptSession

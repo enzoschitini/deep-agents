@@ -119,3 +119,40 @@ class RunReport:
             "calls": [c.to_dict() for c in self.calls],
             "tool_runs": self.tool_runs,
         }
+
+
+def _stat(stats: Any, name: str, default: int = 0) -> int:
+    """Lê um campo do `RunStats` (objeto) ou do seu `to_dict()` (vem assim no RUN END)."""
+    value = stats.get(name, default) if isinstance(stats, dict) else getattr(stats, name, default)
+    return value or 0
+
+
+def format_metrics(report: Any, stats: Any = None) -> str:
+    """Uma linha compacta: sempre token in/out + tempo; extras só quando relevantes.
+    `stats` (RunStats ou dict) dá o nº de tools/subagents; sem ele usa `report.tool_runs` (retrocompatível)."""
+    parts = [
+        f"token in: {report.input_tokens}",
+        f"out: {report.output_tokens}",
+        f"tempo: {report.wall_time_s or 0:.1f}s",
+    ]
+    if report.n_calls > 1:
+        parts.append(f"chiamate LLM: {report.n_calls}")
+    if report.reasoning_tokens:
+        parts.append(f"reasoning: {report.reasoning_tokens}")
+    if report.cache_read_tokens:
+        parts.append(f"cache: {report.cache_read_tokens}")
+    if stats is not None:
+        n_tools = _stat(stats, "n_tools")
+        n_subagents = _stat(stats, "n_subagents") + _stat(stats, "n_dynamic_subagents")
+    else:
+        n_tools = len(report.tool_runs)
+        n_subagents = sum(1 for run in report.tool_runs if run.get("name") == "task")
+    if n_tools:
+        parts.append(f"strumenti: {n_tools}")
+    if n_subagents:
+        parts.append(f"subagent: {n_subagents}")
+    if report.cost_usd is not None:
+        parts.append(f"costo: ${report.cost_usd:.4f}")
+    if report.n_errors:
+        parts.append(f"errori: {report.n_errors}")
+    return "[" + " | ".join(parts) + "]"

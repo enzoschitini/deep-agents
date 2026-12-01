@@ -30,10 +30,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
-from deep_agents.attachments.docx import docx_to_html
-from deep_agents.server.chat_service import ChatService
+from deep_agents.harness.attachments.docx import docx_to_html
+from deep_agents.frontend.web.server.chat_service import ChatService
 
-FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
 MAX_BODY = 64 * 1024
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "

@@ -8,8 +8,8 @@ from typing import Annotated, Any, Callable
 
 from pydantic import WithJsonSchema
 
-from deep_agents.toolkit.side_channel import SideChannel
-from deep_agents.toolkit.tools.base import ToolGroup
+from deep_agents.harness.toolkit.side_channel import SideChannel
+from deep_agents.harness.toolkit.base import ToolGroup
 
 # faixa do top K: o modelo escolhe a cada busca (o teto limita o que entra no contexto dele)
 MIN_RESULTS = 3
@@ -29,7 +29,7 @@ class VectorDbTools(ToolGroup):
     def _get_retriever(self) -> Any:
         if self._retriever is None:
             # import tardio: só conecta ao Pinecone (e exige as chaves) se a tool for usada
-            from deep_agents.memory.storage.vector_store.pinecone_retriever import PineconeRetriever
+            from deep_agents.agents.shared.tools.vector_db.pinecone_retriever import PineconeRetriever
 
             self._retriever = PineconeRetriever()
         return self._retriever

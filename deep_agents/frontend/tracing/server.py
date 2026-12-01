@@ -5,7 +5,7 @@
                    configs[/<hash>|/diff], llm_calls, tool_calls
   erros            `{"error": "mensagem"}` com 400/403/404/405/500 (o 500 não leva stacktrace no corpo; ele vai ao stderr)
 
-Escuta só em 127.0.0.1/localhost/::1 e rejeita `Origin`/`Host` de outro host (como `deep_agents/server/app.py`)."""
+Escuta só em 127.0.0.1/localhost/::1 e rejeita `Origin`/`Host` de outro host (como o servidor da interface web)."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from deep_agents.tracing_app.build import build_html
-from deep_agents.tracing_app.repository import ApiError, TraceRepository
+from deep_agents.frontend.tracing.build import build_html
+from deep_agents.harness.tracing.repository import ApiError, TraceRepository
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 

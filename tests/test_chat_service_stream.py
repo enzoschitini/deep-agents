@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from deep_agents.bootstrap import STREAMING
-from deep_agents.server import chat_service
-from deep_agents.server.chat_service import ChatService
-from deep_agents.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from deep_agents.frontend.web.server import chat_service
+from deep_agents.frontend.web.server.chat_service import ChatService
+from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from deep_agents.harness.streaming.options import StreamOptions
 
 
 def ev(kind, phase, seq=0, *, id="x", visibility=Visibility.PRIMARY, **kw) -> StreamEvent:
@@ -31,9 +31,13 @@ class FakeMemory:
         self.recorded.append((q, a))
 
 
+STREAMING = StreamOptions(granularity="word")
+
+
 def make_backend(memory=None):
     return SimpleNamespace(agent="AGENT", gateway=SimpleNamespace(config=SimpleNamespace(spec="fake:m")),
-                           memory=memory or FakeMemory(), toolkit=SimpleNamespace(channel="CHANNEL"), tracer=None)
+                           memory=memory or FakeMemory(), toolkit=SimpleNamespace(channel="CHANNEL"), tracer=None,
+                           stream_options=STREAMING, spec=SimpleNamespace(suggestions=(("Spiega", "Spiega tutto"),)))
 
 
 class _Handle:
@@ -183,3 +187,12 @@ def test_missing_run_end_is_synthesized(install):
     events = run(ChatService(make_backend()))
     assert events[-1]["kind"] == "run" and events[-1]["phase"] == "end"
     assert events[-1]["data"]["answer"] == "risposta finale"
+
+
+def test_state_carries_the_agent_suggestions():
+    backend = make_backend()
+    backend.memory.sessions = lambda: []
+    backend.memory.session_id = "s1"
+
+    assert ChatService(backend).state()["suggestions"] == [["Spiega", "Spiega tutto"]]
+

@@ -15,13 +15,13 @@ from typing import Any, Callable
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-from deep_agents.tracing.callbacks import TraceCallbackHandler
-from deep_agents.tracing.collector import RunCollector
-from deep_agents.tracing.documents import EndInfo, build_documents
-from deep_agents.tracing.options import TraceOptions
-from deep_agents.tracing.serialize import iso, to_json_safe
-from deep_agents.tracing.snapshot import config_hash, environment_info
-from deep_agents.tracing.store import SCHEMA_VERSION, TraceStore
+from deep_agents.harness.tracing.callbacks import TraceCallbackHandler
+from deep_agents.harness.tracing.collector import RunCollector
+from deep_agents.harness.tracing.documents import EndInfo, build_documents
+from deep_agents.harness.tracing.options import TraceOptions
+from deep_agents.harness.tracing.serialize import iso, to_json_safe
+from deep_agents.harness.tracing.snapshot import config_hash, environment_info
+from deep_agents.harness.tracing.store import SCHEMA_VERSION, TraceStore
 
 log = logging.getLogger("deep_agents.tracing")
 

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from langchain_core.messages import AIMessage, AIMessageChunk
 
-from deep_agents.streaming.bus import EventBus
-from deep_agents.streaming.events import EventKind, Phase, Visibility
-from deep_agents.streaming.options import StreamOptions
-from deep_agents.streaming.registry import RunRegistry
-from deep_agents.streaming.response import ResponseAccumulator, ResponseStreamer, WordCoalescer
-from deep_agents.streaming.response.tokens import extract
+from deep_agents.harness.streaming.bus import EventBus
+from deep_agents.harness.streaming.events import EventKind, Phase, Visibility
+from deep_agents.harness.streaming.options import StreamOptions
+from deep_agents.harness.streaming.registry import RunRegistry
+from deep_agents.harness.streaming.response import ResponseAccumulator, ResponseStreamer, WordCoalescer
+from deep_agents.harness.streaming.response.tokens import extract
 
 MID = "lc_run--abc"
 

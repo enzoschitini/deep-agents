@@ -4,7 +4,7 @@ Por que existe: os resultados brutos das buscas (milhares de tokens cada) ficam 
 nunca chegam ao agente principal, que recebe só um resumo curto por ângulo. O principal pode disparar vários
 `pesquisador` na mesma rodada (várias chamadas de `task` em paralelo), um por ângulo.
 """
-from deep_agents.subagents.base import SubagentDef
+from deep_agents.harness.subagents.base import SubagentDef
 
 RESEARCHER_PROMPT = """\
 Você é um pesquisador. Recebe UM ângulo de uma pesquisa maior e responde só a ele, usando `internet_search`.

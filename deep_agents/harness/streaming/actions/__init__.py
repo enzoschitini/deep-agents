@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from deep_agents.streaming.actions.callbacks import ActionCallbackHandler, ActionStats
-from deep_agents.streaming.actions.stream_parser import StreamParser
-from deep_agents.streaming.bus import EventBus
-from deep_agents.streaming.events import RunStats, StreamEvent
-from deep_agents.streaming.options import StreamOptions
-from deep_agents.streaming.registry import RunRegistry
+from deep_agents.harness.streaming.actions.callbacks import ActionCallbackHandler, ActionStats
+from deep_agents.harness.streaming.actions.stream_parser import StreamParser
+from deep_agents.harness.streaming.bus import EventBus
+from deep_agents.harness.streaming.events import RunStats, StreamEvent
+from deep_agents.harness.streaming.options import StreamOptions
+from deep_agents.harness.streaming.registry import RunRegistry
 
 
 class ActionTracker:

@@ -8,8 +8,8 @@ import os
 from typing import Any, Callable, Literal
 from urllib.parse import urlparse
 
-from deep_agents.toolkit.side_channel import SideChannel
-from deep_agents.toolkit.tools.base import ToolGroup
+from deep_agents.harness.toolkit.side_channel import SideChannel
+from deep_agents.harness.toolkit.base import ToolGroup
 
 
 class TavilyTools(ToolGroup):

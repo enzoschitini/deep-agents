@@ -1,6 +1,6 @@
 """Gera dados SINTÉTICOS de rastreamento no mesmo formato do `tracing/` (para desenvolver e testar a interface).
 
-    python -m deep_agents.tracing_app.dev_seed --out PASTA [--runs 25] [--seed 7] [--no-running]
+    python -m deep_agents.frontend.tracing.dev_seed --out PASTA [--runs 25] [--seed 7] [--no-running]
 
 Roda de verdade o agente REAL (create_deep_agent + middlewares) offline, com modelos falsos (`tests/fakes*.py`) e o
 `Tracer` ligado; depois reescreve os horários e as durações dos JSONs (espalha os runs em ~10 dias e infla as latências)
@@ -26,37 +26,37 @@ import shutil
 import sys
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from unittest import mock
 
-_RAIZ = Path(__file__).resolve().parents[2]
+_RAIZ = Path(__file__).resolve().parents[3]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
 from langchain_core.messages import AIMessage, AIMessageChunk  # noqa: E402
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult  # noqa: E402
 
-from deep_agents.agent import AgentBuilder  # noqa: E402
-from deep_agents.bootstrap import STREAMING, TOOLKIT  # noqa: E402
-from deep_agents.memory import build_memory  # noqa: E402
-from deep_agents.memory.build_memory import MemoryBuilder  # noqa: E402
-from deep_agents.model.llm_gateway import LLMGateway  # noqa: E402
-from deep_agents.model.model_config import ModelConfig  # noqa: E402
-from deep_agents.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402
-from deep_agents.prompts.system import SYSTEM_PROMPT, TODAY_PROMPT  # noqa: E402
-from deep_agents.streaming import AgentStreamer, EventKind, Phase  # noqa: E402
-from deep_agents.subagents.build_subagents import SubagentBuilder  # noqa: E402
-from deep_agents.toolkit.build_toolkit import ToolkitBuilder  # noqa: E402
-from deep_agents.toolkit.side_channel import SideChannel  # noqa: E402
-from deep_agents.toolkit.tools.tavily import TavilyTools  # noqa: E402
-from deep_agents.tracing import TraceOptions, Tracer, build_config_snapshot  # noqa: E402
-from deep_agents.tracing.options import DEFAULT_DIR  # noqa: E402
-from deep_agents.tracing.snapshot import config_hash  # noqa: E402
+from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from deep_agents.harness.builder import AgentBuilder  # noqa: E402
+from deep_agents.harness.memory.build_memory import MemoryBuilder  # noqa: E402
+from deep_agents.harness.model.llm_gateway import LLMGateway  # noqa: E402
+from deep_agents.harness.model.model_config import ModelConfig  # noqa: E402
+from deep_agents.harness.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402
+from deep_agents.harness.prompts.workspace import WorkspaceAccess  # noqa: E402
+from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
+from deep_agents.harness.streaming import AgentStreamer, EventKind, Phase  # noqa: E402
+from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder  # noqa: E402
+from deep_agents.harness.toolkit.side_channel import SideChannel  # noqa: E402
+from deep_agents.harness.tracing import TraceOptions, Tracer, build_config_snapshot  # noqa: E402
+from deep_agents.harness.tracing.options import DEFAULT_DIR  # noqa: E402
+from deep_agents.harness.tracing.snapshot import config_hash  # noqa: E402
 from tests.fakes import SUMMARY_MARKER, read_skill, search, tool_call, tool_round  # noqa: E402
 from tests.fakes_stream import StreamingScriptedChat  # noqa: E402
+
+SPEC = load_agent(DEFAULT_AGENT)
+STREAMING = AgentRuntime.stream_options_for(SPEC)
 
 # --------------------------------------------------------------------------- erros fictícios (o `type` aparece nos JSONs)
 
@@ -224,7 +224,7 @@ class FakeTavilyClient:
         return {"results": results}
 
 
-class SeedTavily(TavilyTools):
+class SeedTavily(SPEC.tool_groups["tavily"]):
     def __init__(self, channel: SideChannel) -> None:
         super().__init__(channel, client=FakeTavilyClient())
 
@@ -249,12 +249,12 @@ class VariantPrompts(AgentPrompts):
     """`AgentPrompts` com um trecho extra no system prompt e a data fixa da config (o hash não muda a cada dia)."""
 
     def __init__(self, extra: str, today: datetime) -> None:
-        super().__init__()
+        super().__init__(SPEC.prompts, WorkspaceAccess(SPEC.workspace))
         self._extra, self._today = extra, today
 
     @property
     def system_prompt(self) -> str:
-        return SYSTEM_PROMPT + TODAY_PROMPT.format(today=format_today(self._today)) + self._extra
+        return self.spec.system_prompt + self.spec.today_prompt.format(today=format_today(self._today)) + self._extra
 
 
 @dataclass
@@ -292,7 +292,10 @@ VARIANTS = {
 def _snapshot_for(v: Variant) -> dict[str, Any]:
     """Snapshot declarado da config `v`: o real do repositório com o prompt/regras/limites da variante."""
     cfg = ModelConfig.from_spec(v.spec, temperature=v.temperature, thinking=v.thinking, max_tokens=v.max_tokens, timeout=120, max_retries=2)
-    snap = build_config_snapshot(cfg, toolkit=TOOLKIT, subagents=v.subagents, dynamic={"enabled": False}, streaming=STREAMING)
+    snap = build_config_snapshot(cfg, replace(SPEC, dynamic_subagents=False), streaming=STREAMING)
+    for name, options in v.subagents.items():
+        if isinstance(snap.get("subagents"), dict) and name in snap["subagents"]:
+            snap["subagents"][name]["enabled"] = options["enabled"]
     prompts = snap.get("prompts")
     if isinstance(prompts, dict):
         prompts["system_prompt"] = VariantPrompts(v.extra_prompt, v.first_used or datetime.now()).system_prompt
@@ -573,11 +576,17 @@ def generate(out: Path, *, runs: int = 25, seed: int = 7, running: bool = True, 
                          {"role": "assistant", "content": "Li o relatório. " + "ok, entendido " * 160}]
         messages.append({"role": "user", "content": s.prompt})
         origin = "cli" if s.session in (1, 3) else "web"
-        with contextlib.redirect_stdout(sink), mock.patch.object(build_memory, "SUMMARY_TRIGGER_TOKENS", 200 if s.summary else build_memory.SUMMARY_TRIGGER_TOKENS):
-            builder = AgentBuilder(cfg, memory=MemoryBuilder(database="fake_vectorial"),
+        trigger = 200 if s.summary else SPEC.memory.trigger_tokens
+        run_spec = replace(
+            SPEC, dynamic_subagents=False,
+            subagents=tuple(cls for cls in SPEC.subagents if v.subagents[cls.name]["enabled"]),
+            memory=replace(SPEC.memory, database="fake_vectorial", trigger_tokens=trigger),
+        )
+        with contextlib.redirect_stdout(sink):
+            builder = AgentBuilder(run_spec, cfg, memory=MemoryBuilder(run_spec.memory, out),
                                    # só o Tavily, que tem versão falsa: o seed roda offline (sem Pinecone)
-                                   toolkit=ToolkitBuilder({"tavily": TOOLKIT["tavily"]}, channel=channels[s.session], groups={"tavily": group}),
-                                   subagents=SubagentBuilder(v.subagents))
+                                   toolkit=ToolkitBuilder({"tavily": {"enabled": True, "tools": None}},
+                                                          channel=channels[s.session], groups={"tavily": group}))
             builder.gateway = LLMGateway(cfg, model=fake, prices=v.prices or {})
             builder.prompts = VariantPrompts(v.extra_prompt, v.first_used)
             agent, gateway = builder.build()
@@ -644,7 +653,7 @@ def _write_notes(out: Path, summary: dict[str, Any]) -> None:
         cost = f"{r['cost']:.4f}" if r.get("cost") is not None else "-"
         rows.append(f"  {r['started_at'][:19]}  S{s.session} cfg {s.config}  {s.kind:<11} {r['status']:<9} {r['duration_s'] or 0:>6.1f}s  usd {cost:<7} {r['run_id']}  {s.prompt[:48]}")
     text = (
-        "Dados SINTETICOS do tracing (gerados por deep_agents.tracing_app.dev_seed; nada a ver com os dados reais).\n"
+        "Dados SINTETICOS do tracing (gerados por deep_agents.frontend.tracing.dev_seed; nada a ver com os dados reais).\n"
         f"Pasta: {summary['out']}\n"
         f"Runs: {summary['n_runs']} (incluindo 1 'running' sem arquivos alem do run.json: {summary['running_run_id']})\n"
         f"Sessoes: {', '.join(summary['sessions'].values())}   (S1 e S3 = origem cli, S2 e S4 = web)\n"
@@ -654,14 +663,14 @@ def _write_notes(out: Path, summary: dict[str, Any]) -> None:
         "Tipos de run: simple, search, multi (skill+todos+varias buscas), research1 (1 subagent pesquisador), research2 (2 em paralelo),\n"
         "  writer (subagent redator), error_model (RateLimitError/APITimeoutError), error_tool (busca estoura), cancel (cancelado),\n"
         "  summary (chamada de resumo de contexto: runs 11 e 21). Latencias de ~3 a ~170 s (alguns runs lentos).\n"
-        "Uso: python -m deep_agents.tracing_app --data-dir <esta pasta>\n\n"
+        "Uso: python -m deep_agents.frontend.tracing --data-dir <esta pasta>\n\n"
         "inicio (UTC)         sessao cfg tipo        status    duracao  custo   run_id                            prompt\n" + "\n".join(rows) + "\n"
     )
     (out / "NOTES.txt").write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m deep_agents.tracing_app.dev_seed", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m deep_agents.frontend.tracing.dev_seed", description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, required=True, help="pasta de saída (formato de data/tracing/)")
     ap.add_argument("--runs", type=int, default=25, help="nº de runs (1 a 25; com menos, escolhe os mais variados)")
     ap.add_argument("--seed", type=int, default=7)

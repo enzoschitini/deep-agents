@@ -15,8 +15,8 @@ from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededE
 from langchain.agents.structured_output import StructuredOutputError, ToolStrategy
 from langchain_core.exceptions import ModelRefusalError
 
-from deep_agents.model.llm_gateway import LLMGateway
-from deep_agents.model.metrics import RunReport
+from deep_agents.harness.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.metrics import RunReport
 from prototypes.parsers.errors import (
     LOGGER_NAME,
     ConfigurationError,
@@ -117,7 +117,7 @@ class AgentEngine:
 if __name__ == "__main__":
     from pydantic import BaseModel
 
-    from deep_agents.model.model_config import ModelConfig
+    from deep_agents.harness.model.model_config import ModelConfig
     from prototypes.parsers.errors import ParserError
     from prototypes.parsers.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
 

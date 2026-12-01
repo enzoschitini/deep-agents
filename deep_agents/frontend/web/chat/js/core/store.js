@@ -5,7 +5,7 @@ const log = logger("store");
 /** Stato dell'applicazione, copia di quello del server, più `busy` (turno in corso). Avvisa gli iscritti. */
 export class Store {
   constructor() {
-    this.state = { model: "", models: [], session: "", messages: [], sessions: [] };
+    this.state = { model: "", models: [], suggestions: [], session: "", messages: [], sessions: [] };
     this.busy = false;
     this.listeners = new Set();
   }

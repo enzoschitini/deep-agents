@@ -5,13 +5,14 @@ import pytest
 from langchain_core.tools import tool as as_langchain_tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from deep_agents.memory.storage.vector_store import pinecone_retriever
-from deep_agents.memory.storage.vector_store.pinecone_retriever import PineconeRetriever
-from deep_agents.toolkit.build_toolkit import ToolkitBuilder
-from deep_agents.toolkit.side_channel import SideChannel
-from deep_agents.toolkit.tools.vector_db import VectorDbTools
+from deep_agents.agents.shared.tools.vector_db import pinecone_retriever
+from deep_agents.agents.shared.tools.vector_db.pinecone_retriever import PineconeRetriever
+from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from deep_agents.harness.toolkit.side_channel import SideChannel
+from deep_agents.agents.shared.tools.vector_db.tool import VectorDbTools
 
 CONFIG = {"vector_db": {"enabled": True, "tools": None}}
+GROUPS = {"vector_db": VectorDbTools}
 
 MATCH = {
     "id": "abc",
@@ -42,7 +43,7 @@ def build(index):
 
 
 def test_toolkit_builder_offers_only_similarity_search():
-    assert ToolkitBuilder(CONFIG).tool_names() == {"similarity_search"}
+    assert ToolkitBuilder(CONFIG, groups=GROUPS).tool_names() == {"similarity_search"}
 
 
 def test_building_the_toolkit_does_not_connect_to_pinecone(monkeypatch):
@@ -51,12 +52,12 @@ def test_building_the_toolkit_does_not_connect_to_pinecone(monkeypatch):
 
     monkeypatch.setattr(pinecone_retriever, "PineconeRetriever", explode)
 
-    ToolkitBuilder(CONFIG).build()
+    ToolkitBuilder(CONFIG, groups=GROUPS).build()
 
 
 def test_schema_sent_to_the_model_makes_it_choose_k_between_3_and_10():
     # mesma conversão que o agente faz antes de entregar as tools ao modelo
-    tool = as_langchain_tool(ToolkitBuilder(CONFIG).build()[0])
+    tool = as_langchain_tool(ToolkitBuilder(CONFIG, groups=GROUPS).build()[0])
 
     function = convert_to_openai_tool(tool)["function"]
 

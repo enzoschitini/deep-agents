@@ -9,15 +9,14 @@ from typing import Any
 
 from deepagents.middleware import SummarizationMiddleware
 
-from deep_agents.memory.storage.fake_vectorial import FakeVectorialDatabase
-from deep_agents.memory.storage.local_csv import LocalCSV
-from deep_agents.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
-from deep_agents.memory.config import KEEP_MESSAGES, SUMMARY_TRIGGER_TOKENS, TRIM_TOKENS_TO_SUMMARIZE
-from deep_agents.prompts.system import SUMMARY_PROMPT
+from deep_agents.harness.memory.storage.fake_vectorial import FakeVectorialDatabase
+from deep_agents.harness.memory.storage.local_csv import LocalCSV
+from deep_agents.harness.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
+from deep_agents.harness.spec import MemorySettings
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CSV = Path(__file__).resolve().parents[1] / "data" / "local_database.csv"   # deep_agents/data/ (fora do git)
+CSV_NAME = "local_database.csv"
 _CHAT_ROLE = {"human": "user", "ai": "assistant"}  # papéis no formato de mensagens do chat
 
 
@@ -33,57 +32,49 @@ class MemoryBuilder:
     começa nova e vazia, e pode ser trocada por `new_session()` ou `resume()`.
       - storage → `StorageMemory` (CSV ou vetorial fake, hoje; bancos reais depois)
       - sessão  → `session_id`, `message_count()`, `sessions()`, `history()`, `record_turn()`
-      - resumo  → `summarization(model, backend)`, o único ponto em que o agente usa a memória (comprime o contexto)
+      - resumo  → `summarization(model, backend, prompt)`, o único ponto em que o agente usa a memória
+
+    Parâmetros: `settings` (banco e números do resumo), `data_dir` (pasta do CSV, dos nomes e das fixadas do agente)
+    e `session_id` (omitido = sessão nova).
     """
 
-    def __init__(
-        self,
-        database: str = "local_csv",
-        session_id: str | None = None,
-        file_path: str | Path | None = None,
-    ) -> None:
-        self.storage = StorageMemory(self._resolve_database(database, file_path), self._titles_file(database, file_path),
-                                     self._stars_file(database, file_path))
+    def __init__(self, settings: MemorySettings, data_dir: Path | str, session_id: str | None = None) -> None:
+        self.settings = settings
+        csv_path = Path(data_dir) / CSV_NAME
+        self.storage = StorageMemory(self._resolve_database(settings.database, csv_path),
+                                     self._beside(settings.database, csv_path, "session_titles.json"),
+                                     self._beside(settings.database, csv_path, "session_stars.json"))
         self.session_id = session_id or self._unique_session_id()
 
     @staticmethod
-    def _titles_file(database: str, file_path: str | Path | None) -> Path | None:
-        """Onde ficam os nomes das sessões: ao lado do CSV (o vetorial fake vive em RAM, então os nomes também)."""
-        return Path(file_path or DEFAULT_CSV).with_name("session_titles.json") if database == "local_csv" else None
+    def _beside(database: str, csv_path: Path, name: str) -> Path | None:
+        """Arquivo ao lado do CSV (nomes e fixadas); o vetorial fake vive em RAM, então eles também."""
+        return csv_path.with_name(name) if database == "local_csv" else None
 
     @staticmethod
-    def _stars_file(database: str, file_path: str | Path | None) -> Path | None:
-        """Onde ficam as sessões fixadas: ao lado do CSV (o vetorial fake só em RAM)."""
-        try:
-            return Path(file_path or DEFAULT_CSV).with_name("session_stars.json") if database == "local_csv" else None
-        except (TypeError, ValueError):
-            logger.exception("caminho de banco inválido: %r", file_path)
-            raise
-
-    @staticmethod
-    def _resolve_database(database: str, file_path: str | Path | None) -> MemoryRepository:
+    def _resolve_database(database: str, csv_path: Path) -> MemoryRepository:
         """Escolhe o backend pelo nome. Para um banco novo: implementar `MemoryRepository` e registrar aqui."""
         if database == "local_csv":
-            return LocalCSV(file_path=file_path or DEFAULT_CSV)
+            return LocalCSV(file_path=csv_path)
         if database == "fake_vectorial":
             return FakeVectorialDatabase()
+        logger.error("tipo de banco de dados desconhecido: %s", database)
         raise ValueError(f"Tipo de banco de dados desconhecido: {database}")
 
     # ------------------------------------------------------------------ resumo
-    def summarization(self, model: Any, backend: Any) -> SummarizationMiddleware:
-        """Middleware que comprime o contexto: quando ele passa de `SUMMARY_TRIGGER_TOKENS` tokens, as mensagens
-        antigas viram um resumo (guiado por `SUMMARY_PROMPT`) e as `KEEP_MESSAGES` mais recentes ficam intactas
-        (valores em `memory/config.py`).
+    def summarization(self, model: Any, backend: Any, prompt: str) -> SummarizationMiddleware:
+        """Middleware que comprime o contexto: quando ele passa de `settings.trigger_tokens`, as mensagens antigas
+        viram um resumo (guiado por `prompt`) e as `settings.keep_messages` mais recentes ficam intactas.
         O gatilho é por tokens, não por nº de mensagens: cada rodada de busca soma várias mensagens e um teto
-        de mensagens disparava o resumo no meio da pesquisa (ver `memory/config.py`).
+        de mensagens disparava o resumo no meio da pesquisa.
         Passar este middleware a `create_deep_agent(middleware=[...])` substitui o resumo padrão do SDK."""
         return SummarizationMiddleware(
             model=model,
             backend=backend,
-            summary_prompt=SUMMARY_PROMPT,
-            trigger=("tokens", SUMMARY_TRIGGER_TOKENS),
-            keep=("messages", KEEP_MESSAGES),
-            trim_tokens_to_summarize=TRIM_TOKENS_TO_SUMMARIZE,
+            summary_prompt=prompt,
+            trigger=("tokens", self.settings.trigger_tokens),
+            keep=("messages", self.settings.keep_messages),
+            trim_tokens_to_summarize=self.settings.trim_tokens,
         )
 
     # ------------------------------------------------------------------ sessão

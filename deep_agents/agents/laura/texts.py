@@ -1,8 +1,8 @@
-"""Textos de prompt do agente, separados do código que os usa.
+"""Textos de prompt da Laura, separados do código que os usa.
 
-- SYSTEM_PROMPT: passado em `create_deep_agent(system_prompt=...)` (agent.py).
-- HARNESS_*: usados pelo `HarnessProfile` (harness_profile.py), valem para um modelo específico.
-As regras longas e temáticas ficam nos `.md` desta mesma pasta (carregados como memória).
+- SYSTEM_PROMPT: vai no `PromptSpec` (agent.py) e chega a `create_deep_agent(system_prompt=...)`.
+- HARNESS_*: usados pelo `HarnessProfile` (profile.py), valem para um modelo específico.
+As regras longas e temáticas ficam nos `.md` de `prompts/rules/` (carregados como memória).
 """
 
 SYSTEM_PROMPT = """
@@ -33,7 +33,7 @@ Hoje é {today}. Use esta data como referência para "hoje", "atualmente" e "est
 buscas. Nunca pesquise a data na web.
 """
 
-# Prompt do SummarizationMiddleware (memory/build_memory.py). PRECISA conter o marcador {messages}.
+# Prompt do SummarizationMiddleware (resumo do contexto). PRECISA conter o marcador {messages}.
 SUMMARY_PROMPT = """\
 Resuma a conversa abaixo em português, em no máximo 8 tópicos curtos. Preserve com fidelidade:
 quem é o usuário (nome, perfil) e suas preferências, decisões tomadas, fatos e números importantes,

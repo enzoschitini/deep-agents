@@ -7,19 +7,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import platform
 import subprocess
 import sys
 from functools import lru_cache
 from importlib import metadata
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from deep_agents.tracing.serialize import to_json_safe
+from deep_agents.harness.paths import REPO_ROOT
+from deep_agents.harness.tracing.serialize import to_json_safe
+
+if TYPE_CHECKING:
+    from deep_agents.harness.spec import AgentSpec
+
+logger = logging.getLogger("deep_agents.tracing")
 
 _PACKAGES = ("deepagents", "langgraph", "langchain", "langchain-core", "langchain-openai", "langchain-anthropic",
              "langchain-google-genai", "langchain-quickjs", "tavily-python", "rich")
-_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _sha(text: str) -> str:
@@ -42,7 +48,7 @@ def environment_info() -> dict[str, Any]:
 
     def git(*args: str) -> str | None:
         try:
-            out = subprocess.run(["git", *args], cwd=_REPO_ROOT, capture_output=True, text=True, timeout=3)
+            out = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, timeout=3)
             return out.stdout.strip() if out.returncode == 0 else None
         except Exception:
             return None
@@ -68,24 +74,25 @@ def _read_text_files(folder: Path, pattern: str, limit: int) -> list[dict[str, A
 
 def build_config_snapshot(
     model_config: Any,
+    spec: AgentSpec,
     *,
-    toolkit: dict | None = None,
-    subagents: dict | None = None,
-    dynamic: dict | None = None,
     streaming: Any = None,
     max_chars: int = 100_000,
 ) -> dict[str, Any]:
-    """Configuração declarada do agente para o modelo `model_config`. Nunca levanta: cada bloco falho vira `{"error": ...}`."""
+    """Configuração declarada do agente `spec` para o modelo `model_config`.
+
+    Nunca levanta: cada bloco falho vira `{"error": ...}`."""
     snapshot: dict[str, Any] = {}
 
     def block(name: str, fn) -> None:
         try:
             snapshot[name] = to_json_safe(fn(), max_chars)
         except Exception as e:   # o snapshot é informativo: não pode derrubar o run
+            logger.warning("snapshot: bloco %s falhou: %s: %s", name, type(e).__name__, e)
             snapshot[name] = {"error": f"{type(e).__name__}: {e}"}
 
     def model():
-        from deep_agents.model.provider_rules import DEFAULT_RULES, build_kwargs
+        from deep_agents.harness.model.provider_rules import DEFAULT_RULES, build_kwargs
         return {
             "spec": model_config.spec, "provider": model_config.provider, "model_id": model_config.model_id,
             "temperature": model_config.temperature, "thinking": model_config.thinking,
@@ -95,15 +102,17 @@ def build_config_snapshot(
         }
 
     def prompts():
-        from deep_agents.prompts import system
-        from deep_agents.prompts.agent_prompts import AgentPrompts
-        ap = AgentPrompts()
+        from deep_agents.harness.prompts.agent_prompts import AgentPrompts
+        from deep_agents.harness.prompts.workspace import WorkspaceAccess
+        ap = AgentPrompts(spec.prompts, WorkspaceAccess(spec.workspace))
         return {
             "system_prompt": ap.system_prompt,   # com a data de hoje
-            "summary_prompt": system.SUMMARY_PROMPT,
+            "summary_prompt": spec.prompts.summary_prompt,
             "harness_profile": {
-                "base_system_prompt": system.HARNESS_BASE_PROMPT, "system_prompt_suffix": system.HARNESS_SUFFIX_PROMPT,
-                "tool_description_overrides": system.HARNESS_TOOL_DESCRIPTIONS, "excluded_tools": ["execute"],
+                "base_system_prompt": spec.profile.base_system_prompt,
+                "system_prompt_suffix": spec.profile.system_prompt_suffix,
+                "tool_description_overrides": dict(spec.profile.tool_description_overrides),
+                "excluded_tools": sorted(spec.profile.excluded_tools),
             },
             "memory_files": ap.memory_files,
             "skills_dirs": ap.skills,
@@ -113,26 +122,19 @@ def build_config_snapshot(
         }
 
     def subagent_defs():
-        from deep_agents.subagents.build_subagents import DEFAULT_SUBAGENTS
-        enabled = subagents or {}
-        out = {}
-        for name, cls in DEFAULT_SUBAGENTS.items():
-            out[name] = {"enabled": bool((enabled.get(name) or {}).get("enabled", False)), "description": cls.description,
-                         "system_prompt": cls.system_prompt, "toolkit": cls.toolkit}
-        return out
+        return {cls.name: {"enabled": True, "description": cls.description, "system_prompt": cls.system_prompt,
+                           "toolkit": cls.toolkit} for cls in spec.subagents}
 
     def limits():
-        from deep_agents import config as c
-        from deep_agents.memory import config as m
-        return {"model_call_limit": c.MODEL_CALL_LIMIT, "subagent_call_limit": c.SUBAGENT_CALL_LIMIT,
-                "dynamic_max_concurrency": c.DYNAMIC_MAX_CONCURRENCY, "summary_trigger_tokens": m.SUMMARY_TRIGGER_TOKENS,
-                "trim_tokens_to_summarize": m.TRIM_TOKENS_TO_SUMMARIZE, "keep_messages": m.KEEP_MESSAGES}
+        return {"model_call_limit": spec.model_call_limit, "subagent_call_limit": spec.subagent_call_limit,
+                "dynamic_max_concurrency": spec.dynamic_concurrency, "summary_trigger_tokens": spec.memory.trigger_tokens,
+                "trim_tokens_to_summarize": spec.memory.trim_tokens, "keep_messages": spec.memory.keep_messages}
 
     block("model", model)
     block("prompts", prompts)
-    block("toolkit", lambda: toolkit or {})
+    block("toolkit", spec.toolkit_config)
     block("subagents", subagent_defs)
-    block("dynamic_subagents", lambda: dynamic or {})
+    block("dynamic_subagents", lambda: {"enabled": spec.dynamic_subagents, "max_concurrency": spec.dynamic_concurrency})
     block("limits", limits)
     block("streaming", lambda: streaming)
     return snapshot

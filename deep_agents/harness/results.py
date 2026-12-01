@@ -1,10 +1,10 @@
 import json
 import os
 
-# Default output folder: src/deep_agents/data (independent of the current working directory)
-DEFAULT_OUTPUT_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"
-)
+from deep_agents.harness.paths import DATA_DIR
+
+# Default output folder: deep_agents/data (independent of the current working directory)
+DEFAULT_OUTPUT_DIR = str(DATA_DIR)
 
 
 def manage_result_json(

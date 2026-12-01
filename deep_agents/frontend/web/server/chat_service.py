@@ -18,14 +18,14 @@ import time
 from datetime import datetime
 from typing import Any, Iterator
 
-from deep_agents.bootstrap import STREAMING, Backend
-from deep_agents.cli.models import AVAILABLE_MODELS, resolve_choice
-from deep_agents.cli.renderer import format_metrics
-from deep_agents.prompts.user_instructions import CONFIG_KEY
-from deep_agents.streaming.events import EventKind, Phase, Visibility
-from deep_agents.streaming.streamer import AgentStreamer
-from deep_agents.server.usage import UsageReport
-from deep_agents.utils.json_manager import manage_result_json
+from deep_agents.frontend.web.server.usage import UsageReport
+from deep_agents.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
+from deep_agents.harness.model.metrics import format_metrics
+from deep_agents.harness.prompts.user_instructions import CONFIG_KEY
+from deep_agents.harness.results import manage_result_json
+from deep_agents.harness.runtime import AgentRuntime
+from deep_agents.harness.streaming.events import EventKind, Phase, Visibility
+from deep_agents.harness.streaming.streamer import AgentStreamer
 
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ def _own_event(kind: EventKind, phase: Phase, *, error: str | None = None, data:
 
 
 class ChatService:
-    def __init__(self, backend: Backend) -> None:
+    def __init__(self, backend: AgentRuntime) -> None:
         self.backend = backend
         self.messages: list[dict[str, str]] = backend.memory.history()   # vazio numa sessão nova
         self._busy = threading.Lock()
@@ -67,6 +67,7 @@ class ChatService:
         return {
             "model": self.backend.gateway.config.spec,
             "models": self.model_specs(),
+            "suggestions": [list(item) for item in self.backend.spec.suggestions],
             "session": self.memory.session_id,
             "messages": self._messages_with_files(),
             "sessions": [
@@ -274,7 +275,7 @@ class ChatService:
         started = time.time() - CLOCK_SLACK_SECONDS
         touched: dict[str, bool] = {}
         try:
-            streamer = AgentStreamer(backend.agent, backend.gateway, options=STREAMING, channel=backend.toolkit.channel,
+            streamer = AgentStreamer(backend.agent, backend.gateway, options=backend.stream_options, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
             options = {"config": {"configurable": {CONFIG_KEY: instructions}}} if instructions else {}
             handle = streamer.start(list(self.messages), **options)   # cópia: o LangGraph converte a lista no lugar

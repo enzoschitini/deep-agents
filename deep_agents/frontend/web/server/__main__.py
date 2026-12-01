@@ -1,29 +1,43 @@
+"""Interface web local.
+
+Rodar (as perguntas chamam o modelo, com custo): `uv run python -m deep_agents.frontend.web.server [--port 8000] [--agent laura]`
+ou o botão Play; abrir o endereço impresso. Teste sem custo: acrescentar `--help`.
+"""
+
 import argparse
 import sys
 from pathlib import Path
 
 # Permite rodar direto (botão Play / `python arquivo.py`): coloca a raiz do repo no sys.path.
-_RAIZ = Path(__file__).resolve().parents[2]
+_RAIZ = Path(__file__).resolve().parents[4]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from deep_agents.bootstrap import MODEL, build_backend  # noqa: E402
-from deep_agents.server.app import make_server  # noqa: E402
-from deep_agents.server.chat_service import ChatService  # noqa: E402
+from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from deep_agents.frontend.web.server.app import make_server  # noqa: E402
+from deep_agents.frontend.web.server.chat_service import ChatService  # noqa: E402
+from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Interfaccia web per l'agente (stesso agente e stessa memoria della CLI).")
+def main(argv: list[str] | None = None) -> None:
+    """Sobe o agente pedido e serve a interface até Ctrl+C."""
+    parser = argparse.ArgumentParser(prog="python -m deep_agents.frontend.web.server",
+                                     description="Interfaccia web per un agente (stessa memoria della CLI).")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--host", default="127.0.0.1", help="default: solo questo computer")
-    args = parser.parse_args()
+    parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
+    args = parser.parse_args(argv)
 
     try:
-        backend = build_backend(MODEL)
+        spec = load_agent(args.agent)
     except Exception as e:
-        sys.exit(f"Errore nella creazione dell'agente con {MODEL.spec}: {type(e).__name__}: {e}")
-    server = make_server(ChatService(backend), args.host, args.port)
-    print(f"Agente pronto ({backend.gateway.config.spec}). Apri http://{args.host}:{args.port}  (Ctrl+C per uscire)")
+        sys.exit(f"Errore nella definizione dell'agente {args.agent}: {type(e).__name__}: {e}")
+    try:
+        runtime = AgentRuntime.start(spec)
+    except Exception as e:
+        sys.exit(f"Errore nella creazione dell'agente con {spec.model.spec}: {type(e).__name__}: {e}")
+    server = make_server(ChatService(runtime), args.host, args.port)
+    print(f"Agente pronto ({runtime.gateway.config.spec}). Apri http://{args.host}:{args.port}  (Ctrl+C per uscire)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -32,6 +46,6 @@ def main() -> None:
         server.server_close()
 
 
-# python -m deep_agents.server
+# python -m deep_agents.frontend.web.server
 if __name__ == "__main__":
     main()

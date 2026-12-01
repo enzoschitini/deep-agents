@@ -16,4 +16,4 @@ class StreamOptions:
     capture_raw: bool = False                        # guarda o resultado bruto em StreamEvent.raw
     summary_chars: int = 300
     arg_chars: int = 200
-    summary_marker: str | None = "Resuma a conversa abaixo"   # início do prompt de resumo (identifica chamadas de resumo)
+    summary_marker: str | None = None   # início do prompt de resumo do agente (identifica chamadas de resumo)

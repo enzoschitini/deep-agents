@@ -6,7 +6,7 @@ import queue
 import threading
 from typing import Any, Callable, Iterable, Iterator
 
-from deep_agents.streaming.events import EventKind, Phase, StreamEvent, Visibility, now
+from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility, now
 
 _END = object()
 

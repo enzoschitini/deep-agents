@@ -8,11 +8,11 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from deep_agents.cli.models import AVAILABLE_MODELS
-from deep_agents.model.llm_gateway import LLMGateway
-from deep_agents.model.metrics_callback import MetricsCallbackHandler
-from deep_agents.model.model_config import ModelConfig
-from deep_agents.model.pricing import PriceTable, TokenUsage
+from deep_agents.harness.model.catalog import AVAILABLE_MODELS
+from deep_agents.harness.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.metrics_callback import MetricsCallbackHandler
+from deep_agents.harness.model.model_config import ModelConfig
+from deep_agents.harness.model.pricing import PriceTable, TokenUsage
 
 M = 1_000_000
 

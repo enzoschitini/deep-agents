@@ -10,7 +10,7 @@ Esperado na última linha: "settings: ok". As mensagens de erro antes dela são 
 import os
 from dataclasses import dataclass, field
 
-from deep_agents.model.model_config import ModelConfig
+from deep_agents.harness.model.model_config import ModelConfig
 from prototypes.parsers.errors import ConfigurationError, guarded
 from prototypes.parsers.logging_setup import LOG_LEVELS
 

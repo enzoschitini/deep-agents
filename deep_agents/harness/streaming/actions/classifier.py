@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from deep_agents.streaming.actions.summarize import clip
-from deep_agents.streaming.events import EventKind, Visibility
+from deep_agents.harness.streaming.actions.summarize import clip
+from deep_agents.harness.streaming.events import EventKind, Visibility
 
 SKILL_PATH = re.compile(r"/skills/([^/\s'\"]+)/SKILL\.md")
 
