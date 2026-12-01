@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
 from datetime import datetime
 from typing import Any, Iterator
 
@@ -31,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 STOP_WAIT_SECONDS = 10
 MAX_INSTRUCTIONS = 4000
+WRITE_OPS = {"write_file", "edit_file"}
+ATTACH_TOOL = "attach_file"
+CLOCK_SLACK_SECONDS = 2
 
 
 def _clip(text: Any, n: int = 110) -> str:
@@ -52,6 +56,7 @@ class ChatService:
         self._stop = threading.Event()
         self._handle: Any = None
         self._usage: UsageReport | None = None
+        self.attachments = getattr(backend, "attachments", None)
 
     # ------------------------------------------------------------------ estado
     @property
@@ -63,13 +68,38 @@ class ChatService:
             "model": self.backend.gateway.config.spec,
             "models": self.model_specs(),
             "session": self.memory.session_id,
-            "messages": list(self.messages),
+            "messages": self._messages_with_files(),
             "sessions": [
                 {"id": s.id, "count": s.count, "updated_at": s.updated_at, "preview": _clip(s.preview, 60), "title": s.title,
                  "starred": s.starred}
                 for s in self.memory.sessions()
             ],
         }
+
+    def _messages_with_files(self) -> list[dict[str, Any]]:
+        """Mensagens para a página, com os anexos de cada resposta. `self.messages` (o que vai ao modelo) não muda."""
+        messages: list[dict[str, Any]] = [dict(m) for m in self.messages]
+        if self.attachments is None:
+            return messages
+        try:
+            records = self.memory.storage.get_messages(self.memory.session_id)
+            files = self.attachments.for_records([r.id for r in records])
+            for message, record in zip(messages, records):
+                same = message["content"].strip() == record.content
+                if same and message["role"] == "assistant" and record.id in files:
+                    message["attachments"] = files[record.id]
+        except Exception:
+            logger.exception("falha ao juntar os anexos às mensagens")
+        return messages
+
+    def _prune_files(self) -> None:
+        """Apaga os anexos das mensagens que não existem mais."""
+        if self.attachments is None:
+            return
+        try:
+            self.attachments.prune({record.id for record in self.memory.storage.get_messages()})
+        except Exception:
+            logger.exception("falha ao limpar os anexos")
 
     def model_specs(self) -> list[str]:
         """Modelos oferecidos (os mesmos do /modello da CLI); o atual entra na lista mesmo se não for um deles."""
@@ -183,6 +213,7 @@ class ChatService:
                 return False
             was_current = session_id == self.memory.session_id
             self.memory.delete_session(session_id)
+            self._prune_files()
             if was_current:
                 self.messages = []
             return True
@@ -194,6 +225,7 @@ class ChatService:
             return False
         try:
             self.memory.delete_all_sessions()
+            self._prune_files()
             self.messages = []
             return True
         finally:
@@ -239,6 +271,8 @@ class ChatService:
         previous = list(self.messages)
         history = previous[:-2] if replace_last else previous
         self.messages = [*history, {"role": "user", "content": text}]
+        started = time.time() - CLOCK_SLACK_SECONDS
+        touched: dict[str, bool] = {}
         try:
             streamer = AgentStreamer(backend.agent, backend.gateway, options=STREAMING, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
@@ -255,24 +289,26 @@ class ChatService:
                         run_end = ev.to_dict()   # segurado: só sai depois de gravar a sessão e com as métricas
                     continue   # START não interessa à página; ERROR/CANCELLED viram o erro de `res.error`
                 self._collect_partial(partial, ev)
+                self._collect_file(touched, ev)
                 if ev.visibility <= limit:
                     events.put(ev.to_dict())
             res = handle.result
             if res.error is not None:
                 raise res.error
             if res.cancelled:
-                self._finish_cancelled(text, handle, partial, previous, replace_last, events)
+                self._finish_cancelled(text, handle, partial, previous, replace_last, events, touched, started)
                 return
             manage_result_json(res.state)
             answer = res.answer
             if not (answer or "").strip():
                 raise RuntimeError("l'agente non ha restituito nessuna risposta")
             self.messages.append({"role": "assistant", "content": answer})
-            self._record(text, answer, replace_last, events)
+            files = self._capture(touched, started)
+            self._record(text, answer, replace_last, events, files)
             end = run_end or _own_event(EventKind.RUN, Phase.END)
             end["kind"], end["phase"] = str(EventKind.RUN), str(Phase.END)
             end["data"] = {**(end.get("data") or {}), "answer": answer, "sources": res.sources,
-                           "metrics": format_metrics(res.report, res.stats)}
+                           "metrics": format_metrics(res.report, res.stats), "attachments": files}
             events.put(end)
         except Exception as e:
             logger.exception("falha no turno")
@@ -284,7 +320,7 @@ class ChatService:
             events.put(None)
 
     def _finish_cancelled(self, text: str, handle: Any, partial: dict[str, str], previous: list[dict[str, str]],
-                          replace_last: bool, events: queue.Queue) -> None:
+                          replace_last: bool, events: queue.Queue, touched: dict[str, bool], started: float) -> None:
         """Encerra um turno parado: grava o texto que já tinha chegado ou, sem texto, volta ao que havia antes."""
         try:
             handle.join(STOP_WAIT_SECONDS)
@@ -293,7 +329,8 @@ class ChatService:
             data: dict[str, Any] = {"cancelled": True, "answer": answer, "sources": res.sources}
             if answer.strip():
                 self.messages.append({"role": "assistant", "content": answer})
-                self._record(text, answer, replace_last, events)
+                data["attachments"] = self._capture(touched, started)
+                self._record(text, answer, replace_last, events, data["attachments"])
             else:
                 self.messages = previous
                 data.update(discarded=True, answer="")
@@ -314,11 +351,37 @@ class ChatService:
         except Exception:
             logger.exception("falha ao acumular o texto parcial")
 
-    def _record(self, text: str, answer: str, replace_last: bool, events: queue.Queue) -> None:
-        """Grava a troca na sessão; falha vira aviso e não derruba a resposta."""
+    def _collect_file(self, touched: dict[str, bool], ev: Any) -> None:
+        """Anota em `touched` (caminho -> precisa ter mudado) os arquivos gravados ou anexados com sucesso."""
+        try:
+            if ev.phase != Phase.END:
+                return
+            if ev.kind == EventKind.FILE and ev.data.get("op") in WRITE_OPS and ev.data.get("path"):
+                touched.setdefault(str(ev.data["path"]), True)
+            elif ev.kind == EventKind.TOOL and ev.name == ATTACH_TOOL and (ev.args or {}).get("path"):
+                touched[str(ev.args["path"])] = False
+        except Exception:
+            logger.exception("falha ao anotar o arquivo do evento")
+
+    def _capture(self, touched: dict[str, bool], started: float) -> list[dict[str, Any]]:
+        """Copia os arquivos anotados no estado em que terminaram o turno."""
+        if self.attachments is None:
+            return []
+        files = (self.attachments.capture(path, since=started if must_change else None)
+                 for path, must_change in touched.items())
+        return [meta for meta in files if meta is not None]
+
+    def _record(self, text: str, answer: str, replace_last: bool, events: queue.Queue,
+                files: list[dict[str, Any]]) -> None:
+        """Grava a troca na sessão e liga os anexos a ela; falha vira aviso e não derruba a resposta."""
         try:
             save = self.memory.replace_last_turn if replace_last else self.memory.record_turn
-            save(text, answer)
+            answer_id = save(text, answer)
+            if self.attachments is not None:
+                if files:
+                    self.attachments.link(answer_id, files)
+                if replace_last:
+                    self._prune_files()
         except Exception as e:
             logger.exception("falha ao gravar a sessão")
             events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"salvataggio non riuscito: {e}"}))

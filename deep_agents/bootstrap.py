@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from deep_agents.agent import AgentBuilder
+from deep_agents.attachments.store import AttachmentStore
 from deep_agents.memory.build_memory import MemoryBuilder
 from deep_agents.model.model_config import ModelConfig
 from deep_agents.prompts.system import SUMMARY_PROMPT
@@ -34,6 +35,7 @@ MODEL = ModelConfig.from_spec(
 TOOLKIT = {
     "tavily": {"enabled": True, "tools": None},
     "vector_db": {"enabled": True, "tools": None},
+    "files": {"enabled": True, "tools": None},
 }
 
 # Subagents que o agente principal pode chamar (tool `task`): {subagent: {"enabled": bool}}
@@ -67,6 +69,7 @@ class Backend:
     toolkit: ToolkitBuilder
     create_agent: Callable[[ModelConfig], tuple[Any, Any]]   # refaz (agent, gateway) com outro modelo/temperatura/thinking
     tracer: Tracer | None = None                              # rastreamento em JSON (passe ao AgentStreamer)
+    attachments: AttachmentStore | None = None                # anexos das respostas (interface web)
 
 
 def build_backend(model: ModelConfig = MODEL, *, memory: MemoryBuilder | None = None) -> Backend:
@@ -86,4 +89,4 @@ def build_backend(model: ModelConfig = MODEL, *, memory: MemoryBuilder | None = 
         session_provider=lambda: memory.session_id,
     )
     agent, gateway = create_agent(model)
-    return Backend(agent, gateway, memory, toolkit, create_agent, tracer)
+    return Backend(agent, gateway, memory, toolkit, create_agent, tracer, AttachmentStore())

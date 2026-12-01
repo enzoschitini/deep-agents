@@ -43,6 +43,16 @@ export class ApiClient {
   remove(id) { return this.request("/api/session/delete", { id }); }
   removeAll() { return this.request("/api/session/delete_all", {}); }
 
+  async fileResponse(id, options) {
+    const response = await this.fetch(`/api/files/${encodeURIComponent(id)}`, options);
+    if (!response.ok) throw new Error(`file non trovato (${response.status})`);
+    return response;
+  }
+
+  async fileText(id) { return (await this.fileResponse(id)).text(); }
+  async fileExists(id) { await this.fileResponse(id, { method: "GET" }); }
+  filePreview(id) { return this.request(`/api/files/${encodeURIComponent(id)}/preview`); }
+
   async *chat(body, signal) {
     const response = await this.fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,

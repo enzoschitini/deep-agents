@@ -123,14 +123,15 @@ class MemoryBuilder:
             logger.exception("falha ao fixar a sessão %s", session_id)
             raise
 
-    def replace_last_turn(self, user_text: str, ai_text: str) -> None:
+    def replace_last_turn(self, user_text: str, ai_text: str) -> str:
         """Troca a última pergunta e resposta da sessão atual por `user_text` e `ai_text`.
 
         Grava a troca nova antes de apagar a antiga: se a gravação falhar, nada se perde."""
         try:
             old = [record.id for record in self.storage.get_messages(self.session_id)[-2:]]
-            self.record_turn(user_text, ai_text)
+            answer_id = self.record_turn(user_text, ai_text)
             self.storage.delete_messages(old)
+            return answer_id
         except Exception:
             logger.exception("falha ao substituir o último turno da sessão %s", self.session_id)
             raise
@@ -158,7 +159,7 @@ class MemoryBuilder:
             for m in self.storage.get_messages(self.session_id)
         ]
 
-    def record_turn(self, user_text: str, ai_text: str) -> None:
-        """Grava na sessão atual a mensagem do usuário e a resposta do agente."""
+    def record_turn(self, user_text: str, ai_text: str) -> str:
+        """Grava na sessão atual a mensagem do usuário e a resposta do agente. Devolve o ID da resposta."""
         self.storage.save_message(self.session_id, "human", user_text)
-        self.storage.save_message(self.session_id, "ai", ai_text)
+        return self.storage.save_message(self.session_id, "ai", ai_text).id

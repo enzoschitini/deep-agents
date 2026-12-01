@@ -13,6 +13,7 @@ import { Menu } from "./ui/menu.js";
 import { Toast } from "./ui/toast.js";
 import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
+import { FilePanel } from "./views/files/panel.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
@@ -21,6 +22,7 @@ const log = logger("app");
 const BUSY_MESSAGE = "C'è una risposta in corso: attendi che finisca.";
 const BRAND = "Deep Agents";
 const SETTINGS_ROUTE = /^#impostazioni(?:\/([a-z]+))?$/;
+const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
 class App {
@@ -40,8 +42,11 @@ class App {
       onRename: (session) => this.rename(session),
       onDelete: (session) => this.remove(session),
     };
+    const markdown = new Markdown();
+    this.files = new FilePanel({ api: this.api, sanitize: (html) => markdown.sanitize(html) });
     this.conversation = new ConversationView({
-      markdown: new Markdown(),
+      markdown,
+      onOpenFile: (file) => this.files.open(file),
       onNotice: (message) => this.toast.show(message),
       onResend: (text) => this.turns.send(text, { replaceLast: true }),
       isSendKey: (event) => isSendKey(event, this.prefs.get("enterSends", true)),
@@ -55,7 +60,7 @@ class App {
     this.turns = new TurnController({
       api: this.api, store: this.store, conversation: this.conversation, composer: this.composer, toast: this.toast,
       instructions: () => this.prefs.get("instructions", "").trim(),
-      onSettled: ({ redraw }) => (redraw ? this.showSession() : this.renderTitle()),
+      onSettled: (result) => this.onTurnSettled(result),
     });
     this.search = new SearchDialog({ onSelect: (id) => this.openSession(id) });
     this.sidebar = new Sidebar({
@@ -109,6 +114,7 @@ class App {
     if (event.key === "Escape") {
       this.sidebar.closeDrawer();
       if (this.settings.isOpen && !event.defaultPrevented && !dialogOpen) this.closeSettings();
+      else if (!event.defaultPrevented && !dialogOpen) this.files.close();
     }
     if (!(event.ctrlKey || event.metaKey) || byId("dialog").open) return;
     const key = event.key.toLowerCase();
@@ -159,7 +165,17 @@ class App {
     document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
+  onTurnSettled({ redraw, files }) {
+    if (redraw) {
+      this.showSession();
+      return;
+    }
+    this.renderTitle();
+    if (files?.length && !this.settings.isOpen && window.matchMedia(SIDE_BY_SIDE).matches) this.files.open(files.at(-1));
+  }
+
   showSession() {
+    this.files.close();
     const { messages } = this.store.state;
     if (messages.length) this.conversation.showMessages(messages);
     else this.conversation.showHome(this.greetingName());
@@ -172,6 +188,7 @@ class App {
     if (match) {
       this.menu.close();
       this.sidebar.closeDrawer();
+      this.files.close();
       this.settings.open(match[1]);
     } else {
       this.settings.close();

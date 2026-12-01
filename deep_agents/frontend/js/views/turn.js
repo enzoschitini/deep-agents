@@ -1,6 +1,7 @@
 import { logger } from "../core/log.js";
 import { copyButton } from "../ui/clipboard.js";
 import { el, iconButton } from "../ui/dom.js";
+import { fileCard } from "./files/card.js";
 import { ActivityTimeline } from "./timeline.js";
 
 const log = logger("turn");
@@ -9,8 +10,10 @@ const NOT_ACTIVITY = new Set(["response", "reasoning", "run", "notice", "sources
 
 /** Una risposta dell'agente: passaggi, testo, fonti e azioni. `outcome` dice com'è finito il turno. */
 export class TurnView {
-  constructor({ markdown, onNotice = () => {}, onChange = () => {} }) {
+  constructor({ markdown, onNotice = () => {}, onChange = () => {}, onOpenFile = () => {} }) {
     this.markdown = markdown;
+    this.onOpenFile = onOpenFile;
+    this.files = [];
     this.onNotice = onNotice;
     this.onChange = onChange;
     this.text = "";
@@ -27,11 +30,12 @@ export class TurnView {
     this.node = el("div", { class: "message assistant" }, this.answer, this.extra, this.actions, this.mark);
   }
 
-  static saved(text, markdown) {
-    const view = new TurnView({ markdown });
+  static saved(text, markdown, { files, onOpenFile } = {}) {
+    const view = new TurnView({ markdown, onOpenFile });
     view.text = text;
     view.outcome = "done";
     view.render();
+    view.showFiles(files);
     view.showActions();
     return view;
   }
@@ -94,6 +98,7 @@ export class TurnView {
     this.outcome = data.discarded ? "discarded" : "done";
     if (data.answer != null) this.text = data.answer;
     this.render();
+    this.showFiles(data.attachments);
     this.showSources(data.sources);
     this.settle(!data.cancelled);
     if (data.cancelled) this.note("Risposta interrotta.");
@@ -115,6 +120,12 @@ export class TurnView {
     this.answer.replaceChildren(this.markdown.render(this.text));
   }
 
+  showFiles(files) {
+    if (!files?.length || this.extra.querySelector(".files")) return;
+    this.files = files;
+    this.extra.prepend(el("div", { class: "files" }, ...files.map((file) => fileCard(file, this.onOpenFile))));
+  }
+
   showSources(sources) {
     if (!sources?.length || this.extra.querySelector(".sources")) return;
     const list = el("div", { class: "sources" });
@@ -128,7 +139,9 @@ export class TurnView {
       el("span", { class: "source-badge", text: (domain || "?").slice(0, 1) }),
       el("span", { class: "source-domain", text: domain || source.title || source.url })));
     }
-    this.extra.prepend(list);
+    const files = this.extra.querySelector(".files");
+    if (files) files.after(list);
+    else this.extra.prepend(list);
   }
 
   note(message) {

@@ -51,6 +51,8 @@ export class TurnController {
       this.store.setBusy(false);
       if (outcome === "done") {
         this.conversation.markSaved(turn);
+        this.onSettled({ redraw: false, files: turn.view.files });
+        return;
       } else if (replaceLast) {
         this.onSettled({ redraw: true });
         this.toast.show(failure ? `Errore: ${failure}. La risposta precedente è rimasta.` : "Interrotta: la risposta precedente è rimasta.");

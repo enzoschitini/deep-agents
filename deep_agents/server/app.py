@@ -8,6 +8,8 @@
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
   GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
   GET  /api/export         baixa todas as conversas em JSON
+  GET  /api/files/<id>     um anexo (`?download=1` baixa); HTML sai isolado em sandbox, sem rede
+  GET  /api/files/<id>/preview  anexo Word convertido em HTML
   POST /api/chat com "instructions": preferências do usuário para o turno
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
@@ -26,8 +28,9 @@ import logging
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
+from deep_agents.attachments.docx import docx_to_html
 from deep_agents.server.chat_service import ChatService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
@@ -36,6 +39,23 @@ CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
     "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 )
+
+SCRIPT_HOSTS = "https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://cdn.plot.ly https://d3js.org"
+HTML_FILE_POLICY = (
+    f"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' {SCRIPT_HOSTS}; "
+    f"style-src 'unsafe-inline' https://fonts.googleapis.com {SCRIPT_HOSTS}; "
+    f"font-src data: https://fonts.gstatic.com {SCRIPT_HOSTS}; img-src data: blob:; connect-src 'none'; "
+    "form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+)
+PDF_FILE_POLICY = "frame-ancestors 'self'"
+PLAIN_FILE_POLICY = "default-src 'none'; frame-ancestors 'self'"
+FILE_TYPES = {
+    "html": ("text/html; charset=utf-8", HTML_FILE_POLICY),
+    "text": ("text/plain; charset=utf-8", PLAIN_FILE_POLICY),
+    "csv": ("text/plain; charset=utf-8", PLAIN_FILE_POLICY),
+    "pdf": ("application/pdf", PDF_FILE_POLICY),
+    "word": ("application/octet-stream", PLAIN_FILE_POLICY),
+}
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +70,20 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, directory=str(FRONTEND_DIR), **kwargs)
 
+    policy = CONTENT_SECURITY_POLICY
+
+    def parse_request(self) -> bool:
+        """Cada pedido começa com a política da página."""
+        self.policy = CONTENT_SECURITY_POLICY
+        return super().parse_request()
+
     def log_message(self, format, *args) -> None:   # silencioso: o terminal é do `rich`/logs do agente
         pass
 
     def end_headers(self) -> None:
         """Acrescenta a política de conteúdo a toda resposta e faz o navegador revalidar os arquivos da página."""
         try:
-            self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+            self.send_header("Content-Security-Policy", self.policy)
             if not self.path.startswith("/api/"):
                 self.send_header("Cache-Control", "no-cache")
         except Exception:
@@ -99,7 +126,48 @@ class Handler(SimpleHTTPRequestHandler):
             return self._usage(parse_qs(url.query).get("period", ["7d"])[0])
         if url.path == "/api/export":
             return self._export()
+        if url.path.startswith("/api/files/"):
+            return self._file(url.path.removeprefix("/api/files/"), "download" in parse_qs(url.query))
         super().do_GET()
+
+    def _file(self, route: str, download: bool) -> None:
+        """Entrega um anexo (ou a pré-visualização dele); só o que está registrado, nunca um caminho."""
+        try:
+            file_id, _, action = route.partition("/")
+            store = self.service.attachments
+            found = store.get(file_id) if store is not None else None
+            if found is None or action not in ("", "preview"):
+                return self._json({"error": "file non trovato"}, HTTPStatus.NOT_FOUND)
+            meta, path = found
+            if action == "preview":
+                return self._preview(meta, path)
+            content_type, policy = FILE_TYPES[meta["kind"]]
+            body = path.read_bytes()
+            attach = download or meta["kind"] == "word"
+            self.policy = policy
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Disposition",
+                             f"{'attachment' if attach else 'inline'}; filename*=UTF-8''{quote(meta['name'])}")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionError):
+            logger.info("o navegador fechou a conexão do anexo")
+        except Exception:
+            logger.exception("falha ao enviar o anexo")
+            self._json({"error": "file non disponibile"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _preview(self, meta: dict, path: Path) -> None:
+        """HTML de um anexo Word; outros formatos não têm pré-visualização convertida."""
+        if meta["kind"] != "word":
+            return self._json({"error": "anteprima non disponibile"}, HTTPStatus.NOT_FOUND)
+        try:
+            self._json({"html": docx_to_html(path)})
+        except ValueError as e:
+            self._json({"error": str(e)}, HTTPStatus.UNPROCESSABLE_ENTITY)
 
     def _usage(self, period: str) -> None:
         """Responde o resumo de uso; período desconhecido é 400."""

@@ -51,6 +51,18 @@ export class Markdown {
     }
   }
 
+  sanitize(html) {
+    try {
+      return this.purifier.sanitize(String(html ?? ""), {
+        RETURN_DOM_FRAGMENT: true, FORBID_TAGS: FORBIDDEN_TAGS, FORBID_ATTR: ["style", "id", "name"],
+        ALLOW_DATA_ATTR: false,
+      });
+    } catch (error) {
+      log.error("HTML non ripulito", error);
+      return document.createDocumentFragment();
+    }
+  }
+
   decorate(fragment) {
     for (const table of fragment.querySelectorAll("table")) {
       const wrap = el("div", { class: "table-wrap" });

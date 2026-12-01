@@ -16,3 +16,10 @@ export function cost(value) {
 }
 
 export const seconds = (value) => (value === null || value === undefined ? "—" : `${decimal(value, 1)} s`);
+
+export function bytes(value) {
+  const number = Number(value || 0);
+  if (number >= 1024 * 1024) return `${decimal(number / 1024 / 1024, 1)} MB`;
+  if (number >= 1024) return `${decimal(number / 1024, 1)} KB`;
+  return `${count(number)} B`;
+}

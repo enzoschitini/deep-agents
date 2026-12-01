@@ -14,7 +14,8 @@ export function greeting(name, date = new Date()) {
 
 /** Home o cronologia. `onResend(testo)` rifà l'ultimo scambio; lo scorrimento segue solo chi è già in fondo. */
 export class ConversationView {
-  constructor({ markdown, onNotice, onResend, isSendKey }) {
+  constructor({ markdown, onNotice, onResend, isSendKey, onOpenFile }) {
+    this.onOpenFile = onOpenFile;
     this.isSendKey = isSendKey;
     this.markdown = markdown;
     this.onNotice = onNotice;
@@ -42,7 +43,7 @@ export class ConversationView {
       this.main.dataset.view = "chat";
       this.thread.replaceChildren(...messages.map((message) => (message.role === "user"
         ? this.userNode(message.content)
-        : this.savedNode(message.content))));
+        : this.savedNode(message))));
       this.refreshActions();
       this.toBottom(true);
     } catch (error) {
@@ -58,8 +59,9 @@ export class ConversationView {
     return node;
   }
 
-  savedNode(text) {
-    const view = TurnView.saved(text, this.markdown);
+  savedNode(message) {
+    const view = TurnView.saved(message.content, this.markdown,
+      { files: message.attachments, onOpenFile: this.onOpenFile });
     view.node.dataset.saved = "";
     this.turns.set(view.node, view);
     return view.node;
@@ -73,7 +75,9 @@ export class ConversationView {
     }
     this.clearTurnActions();
     const user = this.userNode(text, false);
-    const view = new TurnView({ markdown: this.markdown, onNotice: this.onNotice, onChange: () => this.toBottom() });
+    const view = new TurnView({
+      markdown: this.markdown, onNotice: this.onNotice, onChange: () => this.toBottom(), onOpenFile: this.onOpenFile,
+    });
     view.begin();
     this.turns.set(view.node, view);
     this.thread.append(user, view.node);
