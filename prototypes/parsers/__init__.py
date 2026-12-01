@@ -3,6 +3,6 @@
 Cada arquivo traz na própria docstring o comando para testá-lo.
 
 Fluxo completo, na raiz do repositório:
-    uv run python prototypes/parsers/teste.py --offline        sem API
-    uv run python prototypes/parsers/teste.py                  modelo real, tem custo
+    uv run python prototypes/parsers/test/teste.py --offline        sem API
+    uv run python prototypes/parsers/test/teste.py                  modelo real, tem custo
 """

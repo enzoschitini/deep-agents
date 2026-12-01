@@ -1,9 +1,9 @@
 """Teste do fluxo completo do parser, do terminal ao JSON.
 
 Como testar, na raiz do repositório:
-    uv run python prototypes/parsers/teste.py --offline        sem API: sucesso e falhas
-    uv run python prototypes/parsers/teste.py                  modelo real, texto de exemplo
-    uv run python prototypes/parsers/teste.py "seu texto"      modelo real, o seu texto
+    uv run python prototypes/parsers/test/teste.py --offline        sem API: sucesso e falhas
+    uv run python prototypes/parsers/test/teste.py                  modelo real, texto de exemplo
+    uv run python prototypes/parsers/test/teste.py "seu texto"      modelo real, o seu texto
 
 Os comandos com modelo real usam a chave do .env e têm custo.
 --log-level DEBUG|INFO|WARNING|ERROR muda o que aparece nos logs.
@@ -18,25 +18,19 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from deep_agents.harness.model.llm_gateway import LLMGateway
+from prototypes.parsers.__main__ import LOG_LEVEL_VARIABLE, run
 from prototypes.parsers.__main__ import main as run_application
-from prototypes.parsers.agent_engine import AgentEngine
-from prototypes.parsers.cli import ParserCli
 from prototypes.parsers.errors import ParserError, guarded
-from prototypes.parsers.factory import build_parser
-from prototypes.parsers.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
-from prototypes.parsers.parser import Parser
-from prototypes.parsers.settings import LOG_LEVEL_VARIABLE, ParserSettings
-from prototypes.parsers.task import ParsingTask
-from prototypes.parsers.tasks.comment_analysis.task import COMMENT_ANALYSIS
+from prototypes.parsers.test.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
+from prototypes.parsers.tasks.comment_analysis import AnaliseComentario
 
 OFFLINE_FLAG = "--offline"
 LOG_FLAG = "--log-level"
-SCHEMA_NAME = COMMENT_ANALYSIS.schema.__name__
+SCHEMA_NAME = AnaliseComentario.__name__
 
 VALID_ANALYSIS = {
     "sentimento_geral": "misto",
@@ -131,18 +125,11 @@ class FlowTest:
         """Executa scenario e informa se o resultado foi o esperado."""
         model = ScriptedModel(replies=list(scenario.replies))
 
-        @guarded()
-        def build_offline(task: ParsingTask, settings: ParserSettings) -> Parser:
-            """Monta o parser real trocando apenas o modelo pelo falso."""
-            gateway = LLMGateway(settings.model, model=model)
-            return build_parser(task, settings, engine=AgentEngine(gateway, settings.max_attempts))
-
         output = StringIO()
-        cli = ParserCli(COMMENT_ANALYSIS, build_offline, output)
-        code = cli.run([*scenario.arguments, LOG_FLAG, self._log_level])
+        code = run([*scenario.arguments, LOG_FLAG, self._log_level], model=model, output=output)
         passed = code == scenario.expected_code and model.calls == scenario.expected_calls
         if passed and code == 0:
-            COMMENT_ANALYSIS.schema.model_validate_json(output.getvalue())
+            AnaliseComentario.model_validate_json(output.getvalue())
         status = "PASSOU" if passed else "FALHOU"
         print(
             f"[{status}] {scenario.name}: código {code} (esperado {scenario.expected_code}), "

@@ -1,14 +1,23 @@
-"""Formato do JSON da análise de comentários.
+"""Tarefa de análise de comentários: prompt de sistema e schema do JSON.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python prototypes/parsers/tasks/comment_analysis/schema.py
+    uv run python prototypes/parsers/tasks/comment_analysis.py
 
 Confere: o schema aceita um ponto válido e gera o JSON Schema.
-Esperado na última linha: "comment_analysis.schema: ok".
+Esperado na última linha: "comment_analysis: ok".
 """
 
 from typing import Literal
 from pydantic import BaseModel, Field
+
+SYSTEM_PROMPT = """Você é um analista de feedback de clientes.
+Recebe um texto (comentário, review, mensagem) e o analisa.
+Regras:
+- Não invente informação que não está no texto.
+- Liste cada ponto levantado separadamente, com o trecho que o comprova.
+- Use "misto" quando houver pontos positivos e negativos relevantes.
+- Responda os campos de texto no mesmo idioma do comentário.
+"""
 
 Polaridade = Literal["positivo", "negativo", "neutro"]
 
@@ -62,4 +71,4 @@ if __name__ == "__main__":
     ponto = PontoLevantado(ponto="atraso", aspecto="entrega", sentimento="negativo", trecho="atrasou")
     assert ponto.sentimento == "negativo"
     assert AnaliseComentario.model_json_schema()["title"] == "AnaliseComentario"
-    print("comment_analysis.schema: ok")
+    print("comment_analysis: ok")

@@ -1,9 +1,9 @@
 """Dublês para exercitar o parser sem rede nem chave de API.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python prototypes/parsers/fakes.py
+    uv run python prototypes/parsers/test/fakes.py
 
-Confere: o motor e o modelo falsos respondem conforme o configurado.
+Confere: o modelo falso responde conforme o roteiro.
 Esperado na última linha: "fakes: ok".
 """
 
@@ -15,28 +15,6 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
 _ids = itertools.count(1)
-
-
-class FixedEngine:
-    """Motor que sempre devolve o mesmo resultado ou levanta o mesmo erro.
-
-    Parâmetros:
-        result: objeto devolvido por extract.
-        error: exceção levantada por extract, se informada.
-    """
-
-    def __init__(self, result: object = None, error: Exception | None = None) -> None:
-        """Guarda a resposta fixa e a lista de chamadas recebidas."""
-        self.result = result
-        self.error = error
-        self.calls: list[tuple] = []
-
-    def extract(self, task: object, message: str) -> object:
-        """Registra a chamada e devolve result ou levanta error."""
-        self.calls.append((task, message))
-        if self.error is not None:
-            raise self.error
-        return self.result
 
 
 class ScriptedModel(BaseChatModel):
@@ -87,9 +65,6 @@ def refusal_reply(reason: str) -> AIMessage:
 
 
 if __name__ == "__main__":
-    engine = FixedEngine(result=1)
-    assert engine.extract("tarefa", "texto") == 1
-    assert engine.calls == [("tarefa", "texto")]
     model = ScriptedModel(replies=[tool_reply("A", {}), AIMessage(content="fim")])
     assert model.invoke("a").tool_calls[0]["name"] == "A"
     assert model.invoke("b").content == "fim"

@@ -9,8 +9,13 @@ Sem texto, analisa um exemplo. Para ver as opções, sem custo:
     uv run python -m prototypes.parsers --help
 """
 
+import argparse
+import json
+import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TextIO
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -18,25 +23,88 @@ if str(ROOT) not in sys.path:
 
 from dotenv import load_dotenv
 
-from prototypes.parsers.cli import ParserCli
-from prototypes.parsers.errors import ParserError, guarded
-from prototypes.parsers.tasks.comment_analysis.task import COMMENT_ANALYSIS
+from prototypes.parsers.errors import (
+    ConfigurationError,
+    ExtractionError,
+    InvalidInputError,
+    ModelInvocationError,
+    ModelRefusedError,
+    ParserError,
+    guarded,
+)
+from prototypes.parsers.logging_setup import configure_logging
+from prototypes.parsers.parser import ParserConfig, TextParser
+from prototypes.parsers.tasks.comment_analysis import SYSTEM_PROMPT, AnaliseComentario
+
+EXIT_CODES: dict[type[ParserError], int] = {
+    InvalidInputError: 2,
+    ConfigurationError: 3,
+    ModelRefusedError: 4,
+    ExtractionError: 5,
+    ModelInvocationError: 6,
+}
+
+LOG_LEVEL_VARIABLE = "PARSER_LOG_LEVEL"
+
+SAMPLE_TEXT = (
+    "Comprei o fone na Black Friday. O som é incrível e a bateria dura o dia todo, "
+    "mas a entrega atrasou uma semana e o suporte nunca respondeu meu e-mail. "
+    "Se acontecer de novo, não compro mais com vocês."
+)
 
 
 @guarded()
-def prepare_environment() -> None:
-    """Carrega o .env da raiz e põe stdout e stderr em UTF-8."""
+def read_arguments(argv: Sequence[str]) -> argparse.Namespace:
+    """Interpreta argv."""
+    reader = argparse.ArgumentParser(
+        prog="python -m prototypes.parsers",
+        description="Analisa um texto e devolve um JSON.",
+    )
+    reader.add_argument("text", nargs="*", help="texto a analisar; sem ele, usa um exemplo")
+    reader.add_argument("--model", help='modelo no formato "provedor:modelo"')
+    reader.add_argument("--temperature", type=float, help="temperatura do modelo")
+    reader.add_argument("--max-tokens", type=int, help="máximo de tokens da resposta")
+    reader.add_argument("--log-level", help="DEBUG, INFO, WARNING ou ERROR")
+    return reader.parse_args(list(argv))
+
+
+@guarded(ConfigurationError)
+def build_config(arguments: argparse.Namespace) -> ParserConfig:
+    """Aplica as opções da linha de comando sobre os padrões de ParserConfig."""
+    options = {
+        "model": arguments.model,
+        "temperature": arguments.temperature,
+        "max_tokens": arguments.max_tokens,
+    }
+    return ParserConfig(**{name: value for name, value in options.items() if value is not None})
+
+
+@guarded()
+def run(argv: Sequence[str], model: object = None, output: TextIO | None = None) -> int:
+    """Analisa o texto de argv e escreve o JSON em output; devolve o código de saída.
+
+    model: modelo de chat pronto (testes); output: destino do JSON, por padrão o stdout.
+    """
+    arguments = read_arguments(argv)
+    try:
+        level = (arguments.log_level or os.environ.get(LOG_LEVEL_VARIABLE) or "WARNING").upper()
+        configure_logging(level)
+        parser = TextParser(build_config(arguments), model=model)
+        result = parser.parse(" ".join(arguments.text) or SAMPLE_TEXT, SYSTEM_PROMPT, AnaliseComentario)
+        print(json.dumps(result, ensure_ascii=False, indent=2), file=output or sys.stdout)
+    except ParserError as error:
+        return EXIT_CODES.get(type(error), 1)
+    return 0
+
+
+@guarded()
+def main(argv: Sequence[str]) -> int:
+    """Prepara o ambiente (.env e UTF-8) e executa run."""
     load_dotenv(ROOT / ".env")
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-
-
-@guarded()
-def main(argv: list[str]) -> int:
-    """Roda a análise de comentários com os argumentos argv e devolve o código de saída."""
     try:
-        prepare_environment()
-        return ParserCli(COMMENT_ANALYSIS).run(argv)
+        return run(argv)
     except ParserError:
         return 1
 
