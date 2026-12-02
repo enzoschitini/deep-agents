@@ -27,7 +27,7 @@ share/python-wheels/
 MANIFEST
 
 # Local Database
-deep_agents/data/
+src/data/
 
 # PyInstaller
 #   Usually these files are written by a python script from a template

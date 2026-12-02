@@ -7,11 +7,11 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage
 
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.runtime import AgentRuntime
-from deep_agents.harness.streaming import AgentStreamer
-from deep_agents.harness.tracing import TraceOptions, Tracer, build_config_snapshot
-from deep_agents.harness.tracing.serialize import clip_str, to_json_safe
+from src.harness.model.model_config import ModelConfig
+from src.harness.runtime import AgentRuntime
+from src.harness.streaming import AgentStreamer
+from src.harness.tracing import TraceOptions, Tracer, build_config_snapshot
+from src.harness.tracing.serialize import clip_str, to_json_safe
 from tests.fakes import laura_spec, search, tool_round
 from tests.fakes_stream import StreamingScriptedChat
 from tests.test_streaming_e2e import ANSWER, USER, Boom, DelegatingStream, Slow, build, run
@@ -119,7 +119,7 @@ def test_error_run_is_recorded(tmp_path):
 
 
 def test_cancelled_run_is_recorded(tmp_path):
-    from deep_agents.harness.streaming import EventKind, Phase
+    from src.harness.streaming import EventKind, Phase
     tracer = make_tracer(tmp_path)
     agent, gw = build(Slow())
     handle = AgentStreamer(agent, gw, tracer=tracer).start(USER)
@@ -179,8 +179,8 @@ def test_tool_schemas_are_pooled_by_hash(tmp_path):
 
     from langchain_core.messages import HumanMessage, SystemMessage
 
-    from deep_agents.harness.tracing.collector import RunCollector
-    from deep_agents.harness.tracing.documents import EndInfo, build_documents
+    from src.harness.tracing.collector import RunCollector
+    from src.harness.tracing.documents import EndInfo, build_documents
     import time
 
     c = RunCollector("r1", TraceOptions(base_dir=tmp_path), {"user_message": "oi"})

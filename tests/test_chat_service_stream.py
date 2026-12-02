@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from deep_agents.frontend.web.server import chat_service
-from deep_agents.frontend.web.server.chat_service import ChatService
-from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
-from deep_agents.harness.streaming.options import StreamOptions
+from src.frontend.web.server import chat_service
+from src.frontend.web.server.chat_service import ChatService
+from src.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from src.harness.streaming.options import StreamOptions
 
 
 def ev(kind, phase, seq=0, *, id="x", visibility=Visibility.PRIMARY, **kw) -> StreamEvent:

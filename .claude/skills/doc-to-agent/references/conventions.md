@@ -1,7 +1,7 @@
 # Prototype conventions
 
-How every prototype in `prototypes/` is laid out, extracted from the reference
-implementation `prototypes/using_skills/` (read its modules too when they exist — they
+How every prototype in `study/prototypes/` is laid out, extracted from the reference
+implementation `study/prototypes/using_skills/` (read its modules too when they exist — they
 are the living example of everything below).
 
 ## Contents
@@ -21,7 +21,7 @@ One responsibility per file. `agent.py` is the heart of the agent: it says what 
 agent *is* — architecture, defaults, wiring — and imports everything else.
 
 ```
-prototypes/<folder>/
+study/prototypes/<folder>/
 ├── <topic>_doc.md      the source doc — never modified
 ├── schemas.py          context schema and structured-output models (only if used)
 ├── tools.py            the tool functions
@@ -48,12 +48,12 @@ write-up of how to run the CLI and what to type at it, which the user reopens ev
 time rather than re-deriving it from the code.
 
 The folder name must be a valid Python identifier (`using_memory`, not `using-memory`)
-for `python -m prototypes.<folder>.run_agent` to work.
+for `python -m study.prototypes.<folder>.run_agent` to work.
 
 **Imports between the modules.** Siblings are imported as top-level modules
 (`from prompts import COORDINATOR_PROMPT`). `agent.py` is the only file that
 bootstraps `sys.path`, right above its local imports, so `python -m
-prototypes.<folder>.run_agent`, `python run_agent.py` and the smoke test all resolve
+study.prototypes.<folder>.run_agent`, `python run_agent.py` and the smoke test all resolve
 the same way:
 
 ```python
@@ -153,10 +153,10 @@ to run:
 ```python
 """
 1. Normal execution:
-python -m prototypes.using_skills.run_agent
+python -m study.prototypes.using_skills.run_agent
 
 2. CLI usage:
-python prototypes/using_skills/run_agent.py --chat --mode interrupt --model anthropic:claude-sonnet-5
+python study/prototypes/using_skills/run_agent.py --chat --mode interrupt --model anthropic:claude-sonnet-5
 """
 ```
 
@@ -261,7 +261,7 @@ the terminal, not only true in the code.
 Copy `assets/run_agent_template.py` and fill in only the spots marked `ADAPT`; the
 header of the template lists them. Then delete the template notes and every `ADAPT`
 comment — the finished file should read as if written by hand, like
-`prototypes/using_skills/run_agent.py`. Leave the engine functions (`paint`,
+`study/prototypes/using_skills/run_agent.py`. Leave the engine functions (`paint`,
 `use_utf8`, `message_text`, `print_banner`, `_echo`, `_ask_decisions`, `turn`,
 `one_shot`) as they are, so every prototype looks and behaves the same — their
 user-facing strings are already Portuguese in the template.
@@ -288,7 +288,7 @@ minimally and in the same style, rather than rewriting it.
 
 ## 7. Worked example: the skills doc
 
-How `prototypes/using_skills/` maps the skills doc onto code — the quality bar for
+How `study/prototypes/using_skills/` maps the skills doc onto code — the quality bar for
 turning prose into mechanisms:
 
 | Doc section | How the prototype shows it |

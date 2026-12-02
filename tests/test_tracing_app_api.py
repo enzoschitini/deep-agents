@@ -10,9 +10,9 @@ import urllib.request
 
 import pytest
 
-from deep_agents.frontend.tracing.dev_seed import generate
-from deep_agents.harness.tracing.repository import ApiError, TraceRepository
-from deep_agents.frontend.tracing.server import make_server
+from src.frontend.tracing.dev_seed import generate
+from src.harness.tracing.repository import ApiError, TraceRepository
+from src.frontend.tracing.server import make_server
 
 
 @pytest.fixture(scope="module")
@@ -454,6 +454,6 @@ def test_make_server_only_local_hosts_and_port_zero(seed):
 
 
 def test_dev_seed_refuses_real_data_dir():
-    from deep_agents.harness.tracing.options import DEFAULT_DIR
+    from src.harness.tracing.options import DEFAULT_DIR
     with pytest.raises(SystemExit):
         generate(DEFAULT_DIR, runs=1)

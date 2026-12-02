@@ -10,10 +10,10 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
-from deep_agents.agents.catalog import load_agent
-from deep_agents.harness.prompts.agent_prompts import AgentPrompts
-from deep_agents.harness.prompts.workspace import WorkspaceAccess
-from deep_agents.harness.toolkit.base import ToolGroup
+from src.agents.catalog import load_agent
+from src.harness.prompts.agent_prompts import AgentPrompts
+from src.harness.prompts.workspace import WorkspaceAccess
+from src.harness.toolkit.base import ToolGroup
 
 SUMMARY_MARKER = "Resuma a conversa abaixo"   # início do SUMMARY_PROMPT (agents/laura/texts.py)
 _ids = itertools.count(1)

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from deep_agents.harness.streaming import AgentStreamer
-from deep_agents.harness.tracing.backfill_costs import CostBackfill
+from src.harness.streaming import AgentStreamer
+from src.harness.tracing.backfill_costs import CostBackfill
 from tests.test_streaming_e2e import DelegatingStream, build, run
 from tests.test_tracing import make_tracer
 
