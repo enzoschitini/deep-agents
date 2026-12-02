@@ -1,6 +1,50 @@
+<div align="center">
+
 # LangChain Deep Agents
 
-Collection of projects dedicated to AI agent development and research. The main piece is an interface for interacting with AI agents equipped with an advanced harness, which lets them make sound decisions when using their tools and operate flexibly in response to a wide variety of requests.
+**Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
+
+Chat in the terminal or in the browser, and inspect every run in a local tracing dashboard.
+
+<br>
+
+[![Python](https://img.shields.io/badge/Python-3.14+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![LangChain](https://img.shields.io/badge/LangChain-Deep_Agents-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://docs.langchain.com/oss/python/deepagents/overview)
+[![License](https://img.shields.io/badge/License-Apache_2.0-D22128?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
+
+[Getting Started](#getting-started-guide) · [Running the Agents](#running-the-agents) · [Environment Variables](#5-set-up-environment-variables) · [Tests](#tests)
+
+</div>
+
+<br>
+
+## Highlights
+
+| | |
+| --- | --- |
+| **Three interfaces** | A terminal CLI, a claude.ai-style web chat and a tracing dashboard, all on top of the same agents. |
+| **Subagents** | The main agent delegates work to subagents and you watch each step live. |
+| **Local tracing** | Every run is recorded as plain JSON: LLM calls, tool calls, tokens, cost and errors. Nothing leaves your machine. |
+| **Multiple providers** | Anthropic, OpenAI, Gemini and Groq models, chosen per agent as `provider:model`. |
+
+## Built with
+
+<div align="center">
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square&logo=langchain&logoColor=white)
+![Anthropic](https://img.shields.io/badge/Anthropic-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=flat-square&logo=openai&logoColor=white)
+![Pinecone](https://img.shields.io/badge/Pinecone-000000?style=flat-square&logo=pinecone&logoColor=white)
+![Tavily](https://img.shields.io/badge/Tavily-search-4B6BFB?style=flat-square)
+![uv](https://img.shields.io/badge/uv-DE5FE9?style=flat-square&logo=uv&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+
+</div>
+
+Agents run on `deepagents` and LangChain, models come from Anthropic and OpenAI, retrieval uses a Pinecone vector store, web search goes through Tavily, and dependencies are managed with `uv`.
+
+---
 
 ## **Getting Started Guide**
 
