@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "run_id": "806ddd17cda949528c315806b9be266b",
+  "sources": [
+    {
+      "domain": "www.laliga.com",
+      "title": "Clasificación de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/laliga-easports/clasificacion"
+    },
+    {
+      "domain": "futbolistadeldia.com",
+      "title": "Clasificación LaLiga 2026/27 actualizada",
+      "url": "https://futbolistadeldia.com/laliga-2026-2027/clasificacion"
+    },
+    {
+      "domain": "www.mundodeportivo.com",
+      "title": "Clasificación LaLiga EA Sports 2026-2027 | Mundo Deportivo",
+      "url": "https://www.mundodeportivo.com/resultados/futbol/laliga/clasificacion/2026-2027"
+    },
+    {
+      "domain": "as.com",
+      "title": "Clasificación LALIGA EA Sports 2026/2027 - AS.com",
+      "url": "https://as.com/resultados/futbol/primera/clasificacion"
+    },
+    {
+      "domain": "espndeportes.espn.com",
+      "title": "Tabla LALIGA Temporada 2026-27 - ESPN DEPORTES",
+      "url": "http://espndeportes.espn.com/futbol/posiciones/_/liga/esp.1"
+    },
+    {
+      "domain": "elpais.com",
+      "title": "Atlético vs Barcelona: estadísticas previas y datos | LALIGA EA Sports 2026/2027 | Fútbol | Deportes en EL PAÍS",
+      "url": "https://elpais.com/deportes/resultados/futbol/primera/2026_2027/directo/regular-a-12-6a4496c62a7a736"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Málaga CF vs Athletic Club - LALIGA EA SPORTS | LALIGA",
+      "url": "https://www.laliga.com/partido/temporada-2026-2027-laliga-ea-sports-malaga-cf-athletic-club-14"
+    }
+  ],
+  "publications": [
+    {
+      "session_id": "20261130-174439",
+      "turn": 1,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.laliga.com",
+          "title": "Clasificación de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/laliga-easports/clasificacion"
+        },
+        {
+          "domain": "futbolistadeldia.com",
+          "title": "Clasificación LaLiga 2026/27 actualizada",
+          "url": "https://futbolistadeldia.com/laliga-2026-2027/clasificacion"
+        },
+        {
+          "domain": "www.mundodeportivo.com",
+          "title": "Clasificación LaLiga EA Sports 2026-2027 | Mundo Deportivo",
+          "url": "https://www.mundodeportivo.com/resultados/futbol/laliga/clasificacion/2026-2027"
+        },
+        {
+          "domain": "as.com",
+          "title": "Clasificación LALIGA EA Sports 2026/2027 - AS.com",
+          "url": "https://as.com/resultados/futbol/primera/clasificacion"
+        },
+        {
+          "domain": "espndeportes.espn.com",
+          "title": "Tabla LALIGA Temporada 2026-27 - ESPN DEPORTES",
+          "url": "http://espndeportes.espn.com/futbol/posiciones/_/liga/esp.1"
+        }
+      ],
+      "id": "318d434499dd4cf48ddf30e5d040e75c",
+      "created_at": "2026-11-30T20:45:41.798048+00:00"
+    },
+    {
+      "session_id": "20261130-174439",
+      "turn": 1,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "elpais.com",
+          "title": "Atlético vs Barcelona: estadísticas previas y datos | LALIGA EA Sports 2026/2027 | Fútbol | Deportes en EL PAÍS",
+          "url": "https://elpais.com/deportes/resultados/futbol/primera/2026_2027/directo/regular-a-12-6a4496c62a7a736"
+        }
+      ],
+      "id": "6430747085304da2b92a9b65d8bccbca",
+      "created_at": "2026-11-30T20:45:46.450270+00:00"
+    },
+    {
+      "session_id": "20261130-174439",
+      "turn": 1,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.laliga.com",
+          "title": "Málaga CF vs Athletic Club - LALIGA EA SPORTS | LALIGA",
+          "url": "https://www.laliga.com/partido/temporada-2026-2027-laliga-ea-sports-malaga-cf-athletic-club-14"
+        }
+      ],
+      "id": "d4b6f1f0557e49518cc5bb9ee949243d",
+      "created_at": "2026-11-30T20:45:51.366193+00:00"
+    }
+  ]
+}

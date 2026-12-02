@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "run_id": "6dc894eefcdd467cae02a10b754e93c2",
+  "root_ids": [
+    "01a232ff-ee70-70b1-b035-3b1f634de3ba"
+  ],
+  "spans": [
+    {
+      "span_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "parent_id": null,
+      "children": [
+        "01a232ff-ee74-7d32-a5bc-384f1e01bfc5",
+        "01a232ff-ee7a-7402-b73d-80ae4a2c4012",
+        "01a232ff-ee7c-7a20-a4f4-62b1f4598e08",
+        "01a232ff-ee7d-7ce3-9c8a-6d43beaf5080",
+        "01a232ff-ee7e-7e22-b650-f3e84894b0d4",
+        "01a232ff-ee86-73e2-a09a-6a51ee057dcc",
+        "01a232ff-ee87-70d2-be59-4b7bd4f51bf4",
+        "01a232ff-ee88-78d1-a231-e76e9f7bc1b3",
+        "01a232ff-f6df-7052-9592-36ffb780c62c",
+        "01a232ff-f6e0-7880-ae33-51524341f36e"
+      ],
+      "type": "chain",
+      "name": "LangGraph",
+      "seq": 1,
+      "status": "completed",
+      "node": null,
+      "step": null,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.248+00:00",
+      "ended_at": "2026-12-01T19:06:05.409+00:00",
+      "start_offset_s": 0.0086,
+      "duration_s": 2.1607,
+      "tags": [],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "messages"
+        ],
+        "n_input_messages": 1,
+        "output_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "run_model_call_count",
+          "skills_load_errors",
+          "skills_metadata",
+          "thread_model_call_count"
+        ]
+      }
+    },
+    {
+      "span_id": "01a232ff-ee74-7d32-a5bc-384f1e01bfc5",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "SkillsMiddleware.before_agent",
+      "seq": 2,
+      "status": "completed",
+      "node": "SkillsMiddleware.before_agent",
+      "step": 1,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.252+00:00",
+      "ended_at": "2026-12-01T19:06:03.257+00:00",
+      "start_offset_s": 0.0126,
+      "duration_s": 0.0045,
+      "tags": [
+        "graph:step:1"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_snapshot_payload",
+          "files",
+          "messages"
+        ],
+        "n_input_messages": 1,
+        "output_keys": [
+          "skills_load_errors",
+          "skills_metadata"
+        ]
+      }
+    },
+    {
+      "span_id": "01a232ff-ee7a-7402-b73d-80ae4a2c4012",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "PatchToolCallsMiddleware.before_agent",
+      "seq": 3,
+      "status": "completed",
+      "node": "PatchToolCallsMiddleware.before_agent",
+      "step": 2,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.258+00:00",
+      "ended_at": "2026-12-01T19:06:03.258+00:00",
+      "start_offset_s": 0.0183,
+      "duration_s": 0.0002,
+      "tags": [
+        "graph:step:2"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_snapshot_payload",
+          "files",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1
+      }
+    },
+    {
+      "span_id": "01a232ff-ee7c-7a20-a4f4-62b1f4598e08",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "CodeInterpreterMiddleware.before_agent",
+      "seq": 4,
+      "status": "completed",
+      "node": "CodeInterpreterMiddleware.before_agent",
+      "step": 3,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.260+00:00",
+      "ended_at": "2026-12-01T19:06:03.260+00:00",
+      "start_offset_s": 0.02,
+      "duration_s": 0.0003,
+      "tags": [
+        "graph:step:3"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_snapshot_payload",
+          "files",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1,
+        "output_keys": [
+          "_quickjs_slot_id"
+        ]
+      }
+    },
+    {
+      "span_id": "01a232ff-ee7d-7ce3-9c8a-6d43beaf5080",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "CountCallings.before_agent",
+      "seq": 5,
+      "status": "completed",
+      "node": "CountCallings.before_agent",
+      "step": 4,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.261+00:00",
+      "ended_at": "2026-12-01T19:06:03.261+00:00",
+      "start_offset_s": 0.0212,
+      "duration_s": 0.0002,
+      "tags": [
+        "graph:step:4"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1
+      }
+    },
+    {
+      "span_id": "01a232ff-ee7e-7e22-b650-f3e84894b0d4",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "MemoryMiddleware.before_agent",
+      "seq": 6,
+      "status": "completed",
+      "node": "MemoryMiddleware.before_agent",
+      "step": 5,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.262+00:00",
+      "ended_at": "2026-12-01T19:06:03.269+00:00",
+      "start_offset_s": 0.0224,
+      "duration_s": 0.0065,
+      "tags": [
+        "graph:step:5"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1,
+        "output_keys": [
+          "memory_contents"
+        ]
+      }
+    },
+    {
+      "span_id": "01a232ff-ee86-73e2-a09a-6a51ee057dcc",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "ModelCallLimitMiddleware.before_model",
+      "seq": 7,
+      "status": "completed",
+      "node": "ModelCallLimitMiddleware.before_model",
+      "step": 6,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.270+00:00",
+      "ended_at": "2026-12-01T19:06:03.270+00:00",
+      "start_offset_s": 0.0299,
+      "duration_s": 0.0004,
+      "tags": [
+        "graph:step:6"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1
+      }
+    },
+    {
+      "span_id": "01a232ff-ee87-70d2-be59-4b7bd4f51bf4",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "CountCallings.before_model",
+      "seq": 8,
+      "status": "completed",
+      "node": "CountCallings.before_model",
+      "step": 7,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.271+00:00",
+      "ended_at": "2026-12-01T19:06:03.272+00:00",
+      "start_offset_s": 0.0314,
+      "duration_s": 0.0004,
+      "tags": [
+        "graph:step:7"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1
+      }
+    },
+    {
+      "span_id": "01a232ff-ee88-78d1-a231-e76e9f7bc1b3",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [
+        "01a232ff-ee92-7663-9316-5ddfc9dcf07a"
+      ],
+      "type": "chain",
+      "name": "model",
+      "seq": 9,
+      "status": "completed",
+      "node": "model",
+      "step": 8,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.272+00:00",
+      "ended_at": "2026-12-01T19:06:05.405+00:00",
+      "start_offset_s": 0.0326,
+      "duration_s": 2.1324,
+      "tags": [
+        "graph:step:8"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 1
+      }
+    },
+    {
+      "span_id": "01a232ff-ee92-7663-9316-5ddfc9dcf07a",
+      "parent_id": "01a232ff-ee88-78d1-a231-e76e9f7bc1b3",
+      "children": [],
+      "type": "llm",
+      "name": "ChatOpenAI",
+      "seq": 10,
+      "status": "completed",
+      "node": "model",
+      "step": 8,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:03.283+00:00",
+      "ended_at": "2026-12-01T19:06:05.404+00:00",
+      "start_offset_s": 0.0434,
+      "duration_s": 2.1212,
+      "tags": [
+        "seq:step:1"
+      ],
+      "error": null,
+      "io": {},
+      "ref": {
+        "llm_call_id": "01a232ff-ee92-7663-9316-5ddfc9dcf07a"
+      }
+    },
+    {
+      "span_id": "01a232ff-f6df-7052-9592-36ffb780c62c",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "ModelCallLimitMiddleware.after_model",
+      "seq": 11,
+      "status": "completed",
+      "node": "ModelCallLimitMiddleware.after_model",
+      "step": 9,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:05.407+00:00",
+      "ended_at": "2026-12-01T19:06:05.407+00:00",
+      "start_offset_s": 2.1667,
+      "duration_s": 0.0004,
+      "tags": [
+        "graph:step:9"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "skills_load_errors",
+          "skills_metadata"
+        ],
+        "n_input_messages": 2,
+        "output_keys": [
+          "run_model_call_count",
+          "thread_model_call_count"
+        ]
+      }
+    },
+    {
+      "span_id": "01a232ff-f6e0-7880-ae33-51524341f36e",
+      "parent_id": "01a232ff-ee70-70b1-b035-3b1f634de3ba",
+      "children": [],
+      "type": "chain",
+      "name": "CodeInterpreterMiddleware.after_agent",
+      "seq": 12,
+      "status": "completed",
+      "node": "CodeInterpreterMiddleware.after_agent",
+      "step": 10,
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "depth": 0,
+      "started_at": "2026-12-01T19:06:05.408+00:00",
+      "ended_at": "2026-12-01T19:06:05.408+00:00",
+      "start_offset_s": 2.1682,
+      "duration_s": 0.0002,
+      "tags": [
+        "graph:step:10"
+      ],
+      "error": null,
+      "io": {
+        "input_keys": [
+          "_quickjs_slot_id",
+          "_quickjs_snapshot_payload",
+          "files",
+          "memory_contents",
+          "messages",
+          "run_model_call_count",
+          "skills_load_errors",
+          "skills_metadata",
+          "thread_model_call_count"
+        ],
+        "n_input_messages": 2
+      }
+    }
+  ]
+}

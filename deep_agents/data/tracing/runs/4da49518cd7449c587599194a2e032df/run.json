@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "4da49518cd7449c587599194a2e032df",
+  "label": null,
+  "session_id": "20261129-074347",
+  "turn": 3,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-29T10:43:55.395+00:00",
+  "ended_at": "2026-11-29T10:44:07.989+00:00",
+  "duration_s": 12.5858,
+  "input": {
+    "user_message": "Crie um post para instagram de Dia das Mães divulgando um dos produtos tente ser criativo mostre os beneficios e o preço",
+    "history_messages": 1,
+    "history_chars": 120
+  },
+  "output": {
+    "answer": "**Post Instagram – Dia das Mães**\n\n**Legenda:**\n\n💐 Mãe não é só amor. É o amor que transborda. 💐\n\nNeste Dia das Mães, presenteie quem equilibra delicadeza e intensidade com o **Kit Presente Lily O Boticário**. 💛\n\n✨ O que vem na caixa:\n🌸 Lily Eau de Parfum, 75 ml\n🌸 Creme Acetinado Desodorante Hidratante Corporal, 250 g\n🎁 Caixa de presente com flores em relevo 3D e detalhes metalizados, que já é um presente antes de ser aberta\n\n💝 Por que ela vai amar:\n✔️ Perfume e hidratação no mesmo presente\n✔️ Edição limitada, com embalagem exclusiva\n✔️ Vem com um voucher que pode virar desconto ou experiência\n\n💰 ~~De R$ 439,80~~\n**Por R$ 373,90** (economize R$ 65,90!)\n\n👉 Peça o seu agora, antes que acabe.\nMarque aquela mãe que merece o mundo! 🥰\n\n#DiaDasMães #Presente #OBoticário #Lily #KitPresente #PresenteParaMãe #AmorDeMãe\n\n**Sugestão de arte (carrossel):**\n1. Capa: \"O amor que transborda\" com o kit entre flores.\n2. Itens do kit.\n3. Benefícios.\n4. Preço com a faixa \"Economize R$ 65,90\".\n\n**Atenção:** a base não tem a data de validade da oferta do Kit Lily. Os dados vêm do \"Catálogo Digital O Boticário Ciclo 05-2025\", que é de 2025, então o preço e a promoção podem ter mudado. Confirme com o revendedor antes de publicar. Os benefícios citados são os que o catálogo traz, e não encontrei nele a descrição das notas do perfume.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 05-2025.pdf (base de conhecimento)",
+    "answer_chars": 1412,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "anthropic:claude-sonnet-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "config_hash": "6acb966a50a65b94",
+  "config_path": "configs/6acb966a50a65b94.json",
+  "totals": {
+    "llm_calls": 2,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 48715,
+    "output_tokens": 1165,
+    "total_tokens": 49880,
+    "cache_read_tokens": 15223,
+    "cache_creation_tokens": 33486,
+    "reasoning_tokens": 296,
+    "cost_usd": 0.096899,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 12.5858,
+    "llm_time_s": 10.9373,
+    "tool_time_s": 2.9651,
+    "time_to_first_llm_token_s": 1.3084,
+    "time_to_first_response_delta_s": 12.5496,
+    "response_stream_s": 0.0293,
+    "n_response_deltas": 132
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 48715,
+      "output_tokens": 1165,
+      "cost_usd": 0.096899,
+      "tool_calls": 2,
+      "llm_time_s": 10.9373
+    }
+  },
+  "by_tool": {
+    "similarity_search": {
+      "calls": 2,
+      "errors": 0,
+      "total_s": 2.9651,
+      "max_s": 1.5361,
+      "avg_s": 1.4826
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "e7fb5bec",
+    "llm_calls": 2,
+    "errors": 0,
+    "input_tokens": 48715,
+    "output_tokens": 1165,
+    "total_tokens": 49880,
+    "cache_read_tokens": 15223,
+    "reasoning_tokens": 296,
+    "llm_time_s": 10.942,
+    "wall_time_s": 12.586,
+    "tools_executed": 2,
+    "cost_usd": 0.09689930000000001,
+    "models": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 2,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 2,
+    "tools": {
+      "similarity_search": 2
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "02c6b52",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "4da49518cd7449c587599194a2e032df",
+    "session_id": "20261129-074347",
+    "turn": 3,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-29T10:43:55.395+00:00",
+    "duration_s": 12.5858,
+    "user_message": "Crie um post para instagram de Dia das Mães divulgando um dos produtos tente ser criativo mostre os beneficios e o preço",
+    "answer_preview": "**Post Instagram – Dia das Mães** **Legenda:** 💐 Mãe não é só amor. É o amor que transborda. 💐 Neste Dia das Mães, presenteie quem equilibra delicadeza e intensidade com o **Kit Presente Lily O Boticá… [+1201 chars truncados]",
+    "model": "anthropic:claude-sonnet-5-5",
+    "config_hash": "6acb966a50a65b94",
+    "input_tokens": 48715,
+    "output_tokens": 1165,
+    "cost_usd": 0.096899,
+    "llm_calls": 2,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/4da49518cd7449c587599194a2e032df"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 19787
+    },
+    "llm_calls.json": {
+      "bytes": 131687
+    },
+    "tool_calls.json": {
+      "bytes": 69353
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 98395
+    },
+    "response.json": {
+      "bytes": 3858
+    },
+    "sources.json": {
+      "bytes": 4331
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 41294
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "5d952c5f27714d8a947a6b3d428f4b04",
+  "label": null,
+  "session_id": "20261129-074153",
+  "turn": 1,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-29T10:42:20.807+00:00",
+  "ended_at": "2026-11-29T10:42:31.112+00:00",
+  "duration_s": 10.254,
+  "input": {
+    "user_message": "Sobre o que fala a base de conhecimento?",
+    "history_messages": 1,
+    "history_chars": 40
+  },
+  "output": {
+    "answer": "Pela amostra consultada, a base reúne **catálogos comerciais de beleza e cuidados pessoais do Grupo Boticário**, incluindo O Boticário, O.U.i e produtos Quem Disse, Berenice?, em ciclos de 2025 e 2026.\n\nOs documentos apresentam **perfumes, maquiagem, cuidados com pele e cabelos, linhas infantis, produtos para pets e aromas para casa**, com descrições, benefícios, códigos, tamanhos, preços e promoções — cuja validade depende do ciclo e da região.\n\n**Fontes:** *Catálogo Digital O Boticário Ciclo 03-2026.pdf*; *Catálogo Digital O Boticário Ciclo 16-2025.pdf*; *Catálogo Digital O.U.i Ciclo 01-2026.pdf* — este panorama é uma amostra dos trechos encontrados, não um inventário completo da base.",
+    "answer_chars": 696,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "b25dfa0f262080fe",
+  "config_path": "configs/b25dfa0f262080fe.json",
+  "totals": {
+    "llm_calls": 2,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 34422,
+    "output_tokens": 289,
+    "total_tokens": 34711,
+    "cache_read_tokens": 18299,
+    "cache_creation_tokens": 16117,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.045024,
+    "tool_calls": 3,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 10.254,
+    "llm_time_s": 7.2214,
+    "tool_time_s": 8.0356,
+    "time_to_first_llm_token_s": 1.2023,
+    "time_to_first_response_delta_s": 7.3925,
+    "response_stream_s": 2.9115,
+    "n_response_deltas": 100
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 34422,
+      "output_tokens": 289,
+      "cost_usd": 0.045024,
+      "tool_calls": 3,
+      "llm_time_s": 7.2214
+    }
+  },
+  "by_tool": {
+    "similarity_search": {
+      "calls": 3,
+      "errors": 0,
+      "total_s": 8.0356,
+      "max_s": 2.7413,
+      "avg_s": 2.6785
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "1c4fa820",
+    "llm_calls": 2,
+    "errors": 0,
+    "input_tokens": 34422,
+    "output_tokens": 289,
+    "total_tokens": 34711,
+    "cache_read_tokens": 18299,
+    "reasoning_tokens": 0,
+    "llm_time_s": 7.227,
+    "wall_time_s": 10.254,
+    "tools_executed": 3,
+    "cost_usd": 0.04502439999999999,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 3,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 2,
+    "tools": {
+      "similarity_search": 3
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "02c6b52",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "5d952c5f27714d8a947a6b3d428f4b04",
+    "session_id": "20261129-074153",
+    "turn": 1,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-29T10:42:20.807+00:00",
+    "duration_s": 10.254,
+    "user_message": "Sobre o que fala a base de conhecimento?",
+    "answer_preview": "Pela amostra consultada, a base reúne **catálogos comerciais de beleza e cuidados pessoais do Grupo Boticário**, incluindo O Boticário, O.U.i e produtos Quem Disse, Berenice?, em ciclos de 2025 e 2026… [+494 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "b25dfa0f262080fe",
+    "input_tokens": 34422,
+    "output_tokens": 289,
+    "cost_usd": 0.045024,
+    "llm_calls": 2,
+    "tool_calls": 3,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/5d952c5f27714d8a947a6b3d428f4b04"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 21283
+    },
+    "llm_calls.json": {
+      "bytes": 142716
+    },
+    "tool_calls.json": {
+      "bytes": 98955
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 78214
+    },
+    "response.json": {
+      "bytes": 3168
+    },
+    "sources.json": {
+      "bytes": 5962
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 52600
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

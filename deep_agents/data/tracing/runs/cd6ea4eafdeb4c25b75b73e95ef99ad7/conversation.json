@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "run_id": "cd6ea4eafdeb4c25b75b73e95ef99ad7",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "Que data é hoje?"
+    },
+    {
+      "role": "assistant",
+      "content": "Hoje é terça-feira, 1º de dezembro de 2026."
+    },
+    {
+      "role": "user",
+      "content": "Quando cai o 13º"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "a1bbf6c0-5f99-4287-a43c-db89cec64e43",
+      "name": null,
+      "content": "Que data é hoje?"
+    },
+    {
+      "type": "ai",
+      "id": "2fb695cc-a2b5-40c2-8676-aedb31f84cd5",
+      "name": null,
+      "content": "Hoje é terça-feira, 1º de dezembro de 2026.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "8070a8f0-3b4e-44a4-97ac-53f5890e5c6f",
+      "name": null,
+      "content": "Quando cai o 13º"
+    },
+    {
+      "type": "ai",
+      "id": "resp_02ada7997f7f0456006b0f1aacf2c087d2a9d8a1f59d1d6be2",
+      "name": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "No Brasil, para quem trabalha com carteira assinada, a **1ª parcela do 13º deve ser paga até 30 de novembro** e a **2ª até 20 de dezembro** — em 2026, como dia 20 cai num domingo, o pagamento deve ser antecipado para **sexta-feira, 18/12**.\n\nVocê está perguntando do 13º da empresa ou do INSS?",
+          "phase": "final_answer",
+          "index": 0,
+          "id": "msg_02ada7997f7f0456006b0f1aaddf0087d29d1bf499b47aad4a"
+        }
+      ],
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 9907,
+        "output_tokens": 90,
+        "total_tokens": 9997,
+        "input_token_details": {
+          "cache_creation": 31,
+          "cache_read": 9873
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_02ada7997f7f0456006b0f1aacf2c087d2a9d8a1f59d1d6be2",
+        "created_at": 1796151981.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

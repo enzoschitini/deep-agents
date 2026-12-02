@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "run_id": "2387a46863b447419d99bf4b2c8832f0",
+  "sources": [
+    {
+      "domain": "www.espn.com.br",
+      "title": "Espanha campeã: veja o ranking atualizado de vencedores da Copa - ESPN",
+      "url": "https://www.espn.com.br/futebol/copa-do-mundo/artigo/_/id/17020912/espanha-campea-ranking-atualizado-vencedores-copa-mundo"
+    },
+    {
+      "domain": "www.fifa.com",
+      "title": "Copa do Mundo da FIFA 2026 | Classificação geral final",
+      "url": "https://www.fifa.com/pt/tournaments/mens/worldcup/canadamexicousa2026/articles/copa-mundo-2026-classificacao-geral-final"
+    },
+    {
+      "domain": "www.instagram.com",
+      "title": "Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"",
+      "url": "https://www.instagram.com/p/Da_aB_SFxVS?hl=en"
+    },
+    {
+      "domain": "swipesports.com",
+      "title": "2026 FIFA World Cup: Champion, Results & History — Swipe Sports",
+      "url": "https://swipesports.com/encyclopedia/2026-fifa-world-cup"
+    },
+    {
+      "domain": "worldcupwiki.com",
+      "title": "2026 FIFA World Cup Final Result: Spain 1-0 Argentina (AET)",
+      "url": "https://worldcupwiki.com/2026-fifa-world-cup-final"
+    },
+    {
+      "domain": "worldcuppass.com",
+      "title": "FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results",
+      "url": "https://worldcuppass.com/world-cup-2026-final"
+    }
+  ],
+  "publications": [
+    {
+      "session_id": "20261125-122409",
+      "turn": 4,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.espn.com.br",
+          "title": "Espanha campeã: veja o ranking atualizado de vencedores da Copa - ESPN",
+          "url": "https://www.espn.com.br/futebol/copa-do-mundo/artigo/_/id/17020912/espanha-campea-ranking-atualizado-vencedores-copa-mundo"
+        },
+        {
+          "domain": "www.fifa.com",
+          "title": "Copa do Mundo da FIFA 2026 | Classificação geral final",
+          "url": "https://www.fifa.com/pt/tournaments/mens/worldcup/canadamexicousa2026/articles/copa-mundo-2026-classificacao-geral-final"
+        },
+        {
+          "domain": "www.instagram.com",
+          "title": "Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"",
+          "url": "https://www.instagram.com/p/Da_aB_SFxVS?hl=en"
+        }
+      ],
+      "id": "9ff0ae52d46c419b904bf6edecd1f020",
+      "created_at": "2026-11-25T15:29:53.478867+00:00"
+    },
+    {
+      "session_id": "20261125-122409",
+      "turn": 4,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "swipesports.com",
+          "title": "2026 FIFA World Cup: Champion, Results & History — Swipe Sports",
+          "url": "https://swipesports.com/encyclopedia/2026-fifa-world-cup"
+        },
+        {
+          "domain": "worldcupwiki.com",
+          "title": "2026 FIFA World Cup Final Result: Spain 1-0 Argentina (AET)",
+          "url": "https://worldcupwiki.com/2026-fifa-world-cup-final"
+        },
+        {
+          "domain": "worldcuppass.com",
+          "title": "FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results",
+          "url": "https://worldcuppass.com/world-cup-2026-final"
+        }
+      ],
+      "id": "fa66a66230f94985aea9a5e76bb6f578",
+      "created_at": "2026-11-25T15:29:53.888175+00:00"
+    }
+  ]
+}

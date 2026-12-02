@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "run_id": "8e05fe5ef73a4ee0be80a16611b171ac",
+  "sources": [
+    {
+      "domain": "docs.anthropic.com",
+      "title": "Models overview - Claude Platform Docs",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    {
+      "domain": "docs.anthropic.com",
+      "title": "Claude Sonnet 5 - Claude Platform Docs",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/whats-new-sonnet-5"
+    },
+    {
+      "domain": "docs.anthropic.com",
+      "title": "Claude Platform release notes - Claude Platform Docs",
+      "url": "https://docs.anthropic.com/en/release-notes/overview"
+    },
+    {
+      "domain": "docs.anthropic.com",
+      "title": "Pricing - Claude Platform Docs",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/pricing"
+    },
+    {
+      "domain": "docs.anthropic.com",
+      "title": "Choosing the right model - Claude Platform Docs",
+      "url": "https://docs.anthropic.com/en/docs/about-claude/models/choosing-a-model"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Claude Sonnet 5.5 System Card",
+      "url": "https://www.anthropic.com/claude-sonnet-5-5-system-card"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Anthropic’s Transparency Hub \\ Anthropic",
+      "url": "https://www.anthropic.com/transparency"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Home",
+      "url": "https://www.anthropic.com"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Sonnet 5.5",
+      "url": "https://www.anthropic.com/claude-sonnet-5-5"
+    },
+    {
+      "domain": "aireleasetracker.com",
+      "title": "Anthropic Models — 30 Releases & Benchmarks",
+      "url": "https://aireleasetracker.com/company/anthropic"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Fable 5.1 and Claude Mythos 5.1 \\ Anthropic",
+      "url": "https://www.anthropic.com/claude-fable-and-mythos-5-1"
+    },
+    {
+      "domain": "platform.claude.com",
+      "title": "What's new in Claude Opus 5.5",
+      "url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Countering misuse of AI: September 2026 / Anthropic \\ Anthropic",
+      "url": "https://www.anthropic.com/threat-intelligence-report-september-2026"
+    },
+    {
+      "domain": "www.youtube.com",
+      "title": "Anthropic Just Dropped Claude Motion, Dashboards + More (AI News)",
+      "url": "https://www.youtube.com/watch?v=LlwhNla5eQg"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Claude Haiku 5.5 System Card - anthropic.com",
+      "url": "https://www.anthropic.com/claude-haiku-5-5-system-card"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+      "url": "https://www.anthropic.com/claude-haiku-5-5?scan=202610080724"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+      "url": "https://www.anthropic.com/claude-haiku-5-5?ref=official"
+    },
+    {
+      "domain": "anthropic.com",
+      "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+      "url": "https://anthropic.com/claude-haiku-5-5?939688b5_page=2&e45d281a_page=2&p=913&post_type=blog"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+      "url": "https://www.anthropic.com/claude-haiku-5-5?amp=1"
+    },
+    {
+      "domain": "evolink.ai",
+      "title": "Claude Opus 5.5 Release Date & What Changed | EvoLink",
+      "url": "https://evolink.ai/blog/claude-opus-5-5-release-date"
+    },
+    {
+      "domain": "www.instagram.com",
+      "title": "Instagram",
+      "url": "https://www.instagram.com/p/DdtkhFwlFIV"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Opus 5.5",
+      "url": "https://www.anthropic.com/claude-opus-5-5"
+    },
+    {
+      "domain": "github.com",
+      "title": "GitHub - jqueryscript/anthropic-claude-timeline: A public timeline of major Anthropic Claude model releases, product updates, and developer platform milestones. · GitHub",
+      "url": "https://github.com/jqueryscript/anthropic-claude-timeline"
+    },
+    {
+      "domain": "www.anthropic.com",
+      "title": "Introducing Claude Opus 5 \\ Anthropic",
+      "url": "https://www.anthropic.com/news/claude-opus-5"
+    },
+    {
+      "domain": "www.growthcab.com",
+      "title": "Claude Haiku 5.5 Pricing: $0.10 Input + Free Calculator",
+      "url": "https://www.growthcab.com/claude-haiku-pricing"
+    },
+    {
+      "domain": "www.mindstudio.ai",
+      "title": "Claude Haiku 5.5 Pricing: How Much Cheaper Is It Than Haiku 4.5? | MindStudio",
+      "url": "https://www.mindstudio.ai/blog/claude-haiku-5-5-pricing"
+    },
+    {
+      "domain": "shattered.io",
+      "title": "Claude Haiku 5.5: Anthropic Cuts API Costs 75%",
+      "url": "https://shattered.io/claude-haiku-5-5-api-price-cut-75-percent-2026"
+    },
+    {
+      "domain": "www.sentra.app",
+      "title": "Claude API Pricing (Nov 2026): Haiku $0.10, Opus $4, Fable 5.2 $8",
+      "url": "https://www.sentra.app/articles/claude-api-pricing"
+    },
+    {
+      "domain": "medium.com",
+      "title": "Medium",
+      "url": "https://medium.com/@andy.a.g/claude-haiku-5-5-costs-0-10-per-million-input-tokens-past-100-000-in-a-prompt-it-all-costs-5x-bd0dc5c3f957"
+    },
+    {
+      "domain": "www.eigent.ai",
+      "title": "Claude Fable 5.2 and Mythos 5.2 Explained",
+      "url": "https://www.eigent.ai/blog/claude-fable-5-2-mythos-5-2"
+    },
+    {
+      "domain": "shattered.io",
+      "title": "Claude Fable 5.2 and Mythos 5.2: 30% Faster [2026]",
+      "url": "https://shattered.io/anthropic-fable-5-2-mythos-5-2-30-percent-faster-8-40-pricing-2026"
+    },
+    {
+      "domain": "www.finout.io",
+      "title": "Claude Fable 5.2 and Mythos 5.2: Pricing, Access, and Cost per Task",
+      "url": "https://www.finout.io/blog/claude-fable-5.2-and-claude-mythos-5.2"
+    },
+    {
+      "domain": "lifearchitect.substack.com",
+      "title": "The Memo - Special edition - Claude Fable 5.2 and Claude Mythos 5.2 - 9/Nov/2026",
+      "url": "https://lifearchitect.substack.com/p/the-memo-special-edition-claude-fable-24d"
+    },
+    {
+      "domain": "assets.claude.com",
+      "title": "Claude Fable 5.2 & Claude Mythos 5.2 System Card",
+      "url": "https://assets.claude.com/27d60918d218125e7504bc7354c4b4626ec56b11.pdf"
+    }
+  ],
+  "publications": [
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Models overview - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/docs/about-claude/models"
+        },
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Claude Sonnet 5 - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/docs/about-claude/models/whats-new-sonnet-5"
+        },
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Claude Platform release notes - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/release-notes/overview"
+        },
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Pricing - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/docs/about-claude/pricing"
+        },
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Choosing the right model - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/docs/about-claude/models/choosing-a-model"
+        }
+      ],
+      "id": "b18972dd88b64e6ab71214732a96cf05",
+      "created_at": "2026-11-25T18:33:15.044225+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.anthropic.com",
+          "title": "Claude Sonnet 5.5 System Card",
+          "url": "https://www.anthropic.com/claude-sonnet-5-5-system-card"
+        },
+        {
+          "domain": "docs.anthropic.com",
+          "title": "Claude Sonnet 5 - Claude Platform Docs",
+          "url": "https://docs.anthropic.com/en/docs/about-claude/models/whats-new-sonnet-5"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Anthropic’s Transparency Hub \\ Anthropic",
+          "url": "https://www.anthropic.com/transparency"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Home",
+          "url": "https://www.anthropic.com"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Sonnet 5.5",
+          "url": "https://www.anthropic.com/claude-sonnet-5-5"
+        }
+      ],
+      "id": "cde2eaf4e72b4b84af3bcbf3c0508c44",
+      "created_at": "2026-11-25T18:33:15.046047+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "aireleasetracker.com",
+          "title": "Anthropic Models — 30 Releases & Benchmarks",
+          "url": "https://aireleasetracker.com/company/anthropic"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Fable 5.1 and Claude Mythos 5.1 \\ Anthropic",
+          "url": "https://www.anthropic.com/claude-fable-and-mythos-5-1"
+        },
+        {
+          "domain": "platform.claude.com",
+          "title": "What's new in Claude Opus 5.5",
+          "url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Countering misuse of AI: September 2026 / Anthropic \\ Anthropic",
+          "url": "https://www.anthropic.com/threat-intelligence-report-september-2026"
+        },
+        {
+          "domain": "www.youtube.com",
+          "title": "Anthropic Just Dropped Claude Motion, Dashboards + More (AI News)",
+          "url": "https://www.youtube.com/watch?v=LlwhNla5eQg"
+        }
+      ],
+      "id": "1c3d59e5d7e4483daf92170e90bc1166",
+      "created_at": "2026-11-25T18:33:17.298254+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.anthropic.com",
+          "title": "Claude Haiku 5.5 System Card - anthropic.com",
+          "url": "https://www.anthropic.com/claude-haiku-5-5-system-card"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+          "url": "https://www.anthropic.com/claude-haiku-5-5?scan=202610080724"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+          "url": "https://www.anthropic.com/claude-haiku-5-5?ref=official"
+        },
+        {
+          "domain": "anthropic.com",
+          "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+          "url": "https://anthropic.com/claude-haiku-5-5?939688b5_page=2&e45d281a_page=2&p=913&post_type=blog"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Haiku 5.5 \\ Anthropic",
+          "url": "https://www.anthropic.com/claude-haiku-5-5?amp=1"
+        }
+      ],
+      "id": "e387ad73cf5a4a1ba9ae2f58625463e2",
+      "created_at": "2026-11-25T18:33:17.394948+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "evolink.ai",
+          "title": "Claude Opus 5.5 Release Date & What Changed | EvoLink",
+          "url": "https://evolink.ai/blog/claude-opus-5-5-release-date"
+        },
+        {
+          "domain": "www.instagram.com",
+          "title": "Instagram",
+          "url": "https://www.instagram.com/p/DdtkhFwlFIV"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Opus 5.5",
+          "url": "https://www.anthropic.com/claude-opus-5-5"
+        },
+        {
+          "domain": "github.com",
+          "title": "GitHub - jqueryscript/anthropic-claude-timeline: A public timeline of major Anthropic Claude model releases, product updates, and developer platform milestones. · GitHub",
+          "url": "https://github.com/jqueryscript/anthropic-claude-timeline"
+        },
+        {
+          "domain": "www.anthropic.com",
+          "title": "Introducing Claude Opus 5 \\ Anthropic",
+          "url": "https://www.anthropic.com/news/claude-opus-5"
+        }
+      ],
+      "id": "5ae30fd004b94e71b7ef248bb4314b4e",
+      "created_at": "2026-11-25T18:33:20.471747+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.growthcab.com",
+          "title": "Claude Haiku 5.5 Pricing: $0.10 Input + Free Calculator",
+          "url": "https://www.growthcab.com/claude-haiku-pricing"
+        },
+        {
+          "domain": "www.mindstudio.ai",
+          "title": "Claude Haiku 5.5 Pricing: How Much Cheaper Is It Than Haiku 4.5? | MindStudio",
+          "url": "https://www.mindstudio.ai/blog/claude-haiku-5-5-pricing"
+        },
+        {
+          "domain": "shattered.io",
+          "title": "Claude Haiku 5.5: Anthropic Cuts API Costs 75%",
+          "url": "https://shattered.io/claude-haiku-5-5-api-price-cut-75-percent-2026"
+        },
+        {
+          "domain": "www.sentra.app",
+          "title": "Claude API Pricing (Nov 2026): Haiku $0.10, Opus $4, Fable 5.2 $8",
+          "url": "https://www.sentra.app/articles/claude-api-pricing"
+        },
+        {
+          "domain": "medium.com",
+          "title": "Medium",
+          "url": "https://medium.com/@andy.a.g/claude-haiku-5-5-costs-0-10-per-million-input-tokens-past-100-000-in-a-prompt-it-all-costs-5x-bd0dc5c3f957"
+        }
+      ],
+      "id": "7d68d922e70b4422895cb5ab1bf7d314",
+      "created_at": "2026-11-25T18:33:20.983833+00:00"
+    },
+    {
+      "session_id": "20261125-152545",
+      "turn": 3,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.eigent.ai",
+          "title": "Claude Fable 5.2 and Mythos 5.2 Explained",
+          "url": "https://www.eigent.ai/blog/claude-fable-5-2-mythos-5-2"
+        },
+        {
+          "domain": "shattered.io",
+          "title": "Claude Fable 5.2 and Mythos 5.2: 30% Faster [2026]",
+          "url": "https://shattered.io/anthropic-fable-5-2-mythos-5-2-30-percent-faster-8-40-pricing-2026"
+        },
+        {
+          "domain": "www.finout.io",
+          "title": "Claude Fable 5.2 and Mythos 5.2: Pricing, Access, and Cost per Task",
+          "url": "https://www.finout.io/blog/claude-fable-5.2-and-claude-mythos-5.2"
+        },
+        {
+          "domain": "lifearchitect.substack.com",
+          "title": "The Memo - Special edition - Claude Fable 5.2 and Claude Mythos 5.2 - 9/Nov/2026",
+          "url": "https://lifearchitect.substack.com/p/the-memo-special-edition-claude-fable-24d"
+        },
+        {
+          "domain": "assets.claude.com",
+          "title": "Claude Fable 5.2 & Claude Mythos 5.2 System Card",
+          "url": "https://assets.claude.com/27d60918d218125e7504bc7354c4b4626ec56b11.pdf"
+        }
+      ],
+      "id": "a241e856e27d45f3ae9deedf02e41e19",
+      "created_at": "2026-11-25T18:33:21.700246+00:00"
+    }
+  ]
+}

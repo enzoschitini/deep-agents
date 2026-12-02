@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "run_id": "2387a46863b447419d99bf4b2c8832f0",
+  "calls": [
+    {
+      "tool_call_id": "toolu_01BpaNe43k12iE2aQUM3gXV4",
+      "span_id": "01a21353-d658-78a1-b453-4cf928a5ce3e",
+      "parent_span_id": "01a21353-d657-7693-a792-8d596246484a",
+      "seq": 14,
+      "name": "internet_search",
+      "kind": "tool",
+      "status": "completed",
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "parent_tool_call_id": null,
+      "caused_by_llm_call_id": "01a21353-cc22-7be0-b29e-d0c6671e4939",
+      "started_at": "2026-11-25T15:29:51.192+00:00",
+      "ended_at": "2026-11-25T15:29:53.479+00:00",
+      "start_offset_s": 2.6556,
+      "duration_s": 2.2864,
+      "input": {
+        "query": "final Copa do Mundo 2026 campeão resultado",
+        "max_results": 3
+      },
+      "input_str": "{'query': 'final Copa do Mundo 2026 campeão resultado', 'max_results': 3}",
+      "output": {
+        "type": "ToolMessage",
+        "text": "[1] Espanha campeã: veja o ranking atualizado de vencedores da Copa - ESPN\nhttps://www.espn.com.br/futebol/copa-do-mundo/artigo/_/id/17020912/espanha-campea-ranking-atualizado-vencedores-copa-mundo\nNeste domingo (18), a Espanha foi campeã da Copa do Mundo 2026 ao vencer a Argentina por 1 a 0, na prorrogação, no MetLife Stadium, em Nova Jersey, na grande final do Mundial.\n\nCom o resultado, a equipe comandada por Luis de la Fuente conquistou seu sonhado Bi, repetindo a façanha da edição de 2010, na África do Sul.\n\nAgora, a Roja se junta a França e Uruguai como detentora de dois troféus da Copa, deixando a Inglaterra na \"lanterninha\" do ranking dos maiores campeões do mundo.\n\n[2] Copa do Mundo da FIFA 2026 | Classificação geral final\nhttps://www.fifa.com/pt/tournaments/mens/worldcup/canadamexicousa2026/articles/copa-mundo-2026-classificacao-geral-final\n# Copa do Mundo 2026: a classificação final do torneio\n\nConfira a posição de cada uma das seleções participantes, do 1º ao 48º lugar, após o término desta edição realizada nos Estados Unidos, México e Canadá.\n\nA Espanha foi coroada a campeã da Copa do Mundo 2026™ após a vitória por 1 a 0 sobre a Argentina na prorrogação da final, realizada no Estádio de Nova York/Nova Jersey. [...] Já a Inglaterra finalizou seu melhor torneio desde a conquista em cada em 1966, graças a um hat-trick de Bukayo Saka em um empolgante duelo contra a França vencido por 6 a 4.\n\nAqui, a FIFA lista cada uma das 48 seleções participantes para mostrar a classificação geral final desta edição. Para as equipes que deixaram o torneio na mesma fase, a posição final foi decidida pelos seguintes critérios: [...] Os campeões defensores viram o sonho de vencer duas Copas do Mundo seguidas terminar no último obstáculo ao final de uma campanha dramática, especialmente no mata-mata. Depois de vencer o Grupo J com tranquilidade, o time de Lionel Scaloni sofreu em diversas oportunidades nas partidas seguintes, mas conseguiu superar Cabo Verde, Egito, Suíça e Inglaterra graças a uma combinação de viradas e gols no final, seguidamente capitaneadas por seu talismã, Lionel Messi. O atacante veterano terminou o\n\n[3] Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"\nhttps://www.instagram.com/p/Da_aB_SFxVS?hl=en\n# Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"\n\nA Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitória sobre a Argentina por 1 a 0 em Nova Jersey, nos Estados Unidos, em uma partida que foi decidida na prorrogação com um gol de Ferran Torres. [...] Com a conquista, os espanhóis entram para o grupo de bicampeões mundiais, que também tem Uruguai e França. O segundo título foi conquistado 22 anos depois do primeiro, em 2010, na África do Sul. O título ocorre depois de três Mundiais desastrosos. Em 2014 caiu na primeira fase. E nos dois seguintes, em 2018 e 2022, parou nas oitavas de final.\n\n🔥ASSINE a Gazeta do Povo e fique por dentro das notícias do Brasil e do mundo: \n\n🔗 Leia a matéria completa (link na bio): [...] [Image: Photo by Gazeta do Povo on July 19, 2026.]\n\n- Author: @gazetadopovo (Gazeta do Povo) (verified)\n- Posted: 2026-07-19T22:10:34+00:00\n- Type: feed\n- Likes: 1138\n- Comments: 69",
+        "is_error": false,
+        "message": {
+          "type": "tool",
+          "id": null,
+          "name": "internet_search",
+          "content": "[1] Espanha campeã: veja o ranking atualizado de vencedores da Copa - ESPN\nhttps://www.espn.com.br/futebol/copa-do-mundo/artigo/_/id/17020912/espanha-campea-ranking-atualizado-vencedores-copa-mundo\nNeste domingo (18), a Espanha foi campeã da Copa do Mundo 2026 ao vencer a Argentina por 1 a 0, na prorrogação, no MetLife Stadium, em Nova Jersey, na grande final do Mundial.\n\nCom o resultado, a equipe comandada por Luis de la Fuente conquistou seu sonhado Bi, repetindo a façanha da edição de 2010, na África do Sul.\n\nAgora, a Roja se junta a França e Uruguai como detentora de dois troféus da Copa, deixando a Inglaterra na \"lanterninha\" do ranking dos maiores campeões do mundo.\n\n[2] Copa do Mundo da FIFA 2026 | Classificação geral final\nhttps://www.fifa.com/pt/tournaments/mens/worldcup/canadamexicousa2026/articles/copa-mundo-2026-classificacao-geral-final\n# Copa do Mundo 2026: a classificação final do torneio\n\nConfira a posição de cada uma das seleções participantes, do 1º ao 48º lugar, após o término desta edição realizada nos Estados Unidos, México e Canadá.\n\nA Espanha foi coroada a campeã da Copa do Mundo 2026™ após a vitória por 1 a 0 sobre a Argentina na prorrogação da final, realizada no Estádio de Nova York/Nova Jersey. [...] Já a Inglaterra finalizou seu melhor torneio desde a conquista em cada em 1966, graças a um hat-trick de Bukayo Saka em um empolgante duelo contra a França vencido por 6 a 4.\n\nAqui, a FIFA lista cada uma das 48 seleções participantes para mostrar a classificação geral final desta edição. Para as equipes que deixaram o torneio na mesma fase, a posição final foi decidida pelos seguintes critérios: [...] Os campeões defensores viram o sonho de vencer duas Copas do Mundo seguidas terminar no último obstáculo ao final de uma campanha dramática, especialmente no mata-mata. Depois de vencer o Grupo J com tranquilidade, o time de Lionel Scaloni sofreu em diversas oportunidades nas partidas seguintes, mas conseguiu superar Cabo Verde, Egito, Suíça e Inglaterra graças a uma combinação de viradas e gols no final, seguidamente capitaneadas por seu talismã, Lionel Messi. O atacante veterano terminou o\n\n[3] Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"\nhttps://www.instagram.com/p/Da_aB_SFxVS?hl=en\n# Gazeta do Povo on Instagram: \"A Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitór…\"\n\nA Espanha é a campeã da Copa do Mundo 2026. O título foi conquistado neste domingo (19) após a vitória sobre a Argentina por 1 a 0 em Nova Jersey, nos Estados Unidos, em uma partida que foi decidida na prorrogação com um gol de Ferran Torres. [...] Com a conquista, os espanhóis entram para o grupo de bicampeões mundiais, que também tem Uruguai e França. O segundo título foi conquistado 22 anos depois do primeiro, em 2010, na África do Sul. O título ocorre depois de três Mundiais desastrosos. Em 2014 caiu na primeira fase. E nos dois seguintes, em 2018 e 2022, parou nas oitavas de final.\n\n🔥ASSINE a Gazeta do Povo e fique por dentro das notícias do Brasil e do mundo: \n\n🔗 Leia a matéria completa (link na bio): [...] [Image: Photo by Gazeta do Povo on July 19, 2026.]\n\n- Author: @gazetadopovo (Gazeta do Povo) (verified)\n- Posted: 2026-07-19T22:10:34+00:00\n- Type: feed\n- Likes: 1138\n- Comments: 69",
+          "tool_call_id": "toolu_01BpaNe43k12iE2aQUM3gXV4",
+          "status": "success"
+        }
+      },
+      "output_chars": 3373,
+      "error": null,
+      "tags": [
+        "seq:step:1"
+      ],
+      "metadata": {
+        "ls_integration": "deepagents",
+        "lc_versions": {
+          "deepagents": "0.7.19"
+        },
+        "lc_agent_name": null,
+        "langgraph_step": 10,
+        "langgraph_node": "tools",
+        "langgraph_triggers": [
+          "__pregel_push"
+        ],
+        "langgraph_path": [
+          "__pregel_push",
+          0,
+          false
+        ],
+        "langgraph_checkpoint_ns": "tools:b8720a41-0b2e-1ce9-bd15-b71b7a2e3fc4",
+        "checkpoint_ns": "tools:b8720a41-0b2e-1ce9-bd15-b71b7a2e3fc4"
+      },
+      "data": {}
+    },
+    {
+      "tool_call_id": "toolu_01523HGMWyjxeK2JBZkZ7W7i",
+      "span_id": "01a21353-d65a-7562-ba20-878658ae5f97",
+      "parent_span_id": "01a21353-d657-7693-a792-8d6592153803",
+      "seq": 15,
+      "name": "internet_search",
+      "kind": "tool",
+      "status": "completed",
+      "agent": "main",
+      "agent_id": null,
+      "ns": [],
+      "parent_tool_call_id": null,
+      "caused_by_llm_call_id": "01a21353-cc22-7be0-b29e-d0c6671e4939",
+      "started_at": "2026-11-25T15:29:51.194+00:00",
+      "ended_at": "2026-11-25T15:29:53.888+00:00",
+      "start_offset_s": 2.6575,
+      "duration_s": 2.694,
+      "input": {
+        "query": "2026 FIFA World Cup final result champion",
+        "max_results": 3
+      },
+      "input_str": "{'query': '2026 FIFA World Cup final result champion', 'max_results': 3}",
+      "output": {
+        "type": "ToolMessage",
+        "text": "[1] 2026 FIFA World Cup: Champion, Results & History — Swipe Sports\nhttps://swipesports.com/encyclopedia/2026-fifa-world-cup\n| Fast facts |\n\n| Champion | Spain (2nd title; first in 2010) |\n| Runner-up | Argentina |\n| Dates | June 11 – July 19, 2026 |\n| Venues | 16 stadiums across the United States, Mexico and Canada |\n| Final result | Spain 1-0 Argentina (a.e.t.), MetLife Stadium |\n| Golden Ball | Rodri (Spain) |\n| Attendance / audience | ~6.8M total (6,810,966), a record; final drew 38.9M avg U.S. viewers on Fox |\n\n## The setup [...] Spain won the 2026 FIFA World Cup, beating Argentina 1-0 after extra time on July 19, 2026 to claim the sport’s biggest prize for the second time in its history. Ferran Torres’s goal in the 106th minute at MetLife Stadium in East Rutherford, New Jersey settled the first World Cup staged jointly by three nations and the first contested by 48 teams — a month-long, cross-continental tournament that ended with the same generational Spanish core that had won UEFA Euro 2024 lifting the trophy over [...] Skip to content\n\nSWIPE SPORTS\n\n# 2026 FIFA World Cup\n\nSpain beat Argentina 1-0 to win the first 48-team FIFA World Cup, hosted across the US, Canada and Mexico in 2026, for its second world title.\n\nReference entry · Last updated September 21, 2026\n\n 2026 FIFA World Cup\n\n[2] 2026 FIFA World Cup Final Result: Spain 1-0 Argentina (AET)\nhttps://worldcupwiki.com/2026-fifa-world-cup-final\n|  |  |\n --- |\n| Final score | Spain 1-0 Argentina (after extra time) |\n| Winning goal | Ferran Torres, 106th minute |\n| Date | Sunday, July 19, 2026, 3:00 PM ET kickoff |\n| Venue | New York New Jersey Stadium (MetLife Stadium), East Rutherford, New Jersey |\n| Capacity | 82,500 |\n| FIFA match number | Match 104 |\n| Referee | Slavko Vincic (Slovenia) |\n| Champion | Spain (second title, after 2010) |\n| Runner-up | Argentina (defending champions) |\n| Golden Boot | Kylian Mbappe, 10 goals | [...] Skip to content\n\nWorld Cup Wiki\n\nWorld Cup Wiki\n\nKnockout Stage\n\n# 2026 FIFA World Cup Final: Spain 1-0 Argentina, Result, Awards & Highlights\n\nByWCW Staff\n\nSpain won the 2026 FIFA World Cup Final, beating Argentina 1-0 after extra time at New York New Jersey Stadium in East Rutherford, New Jersey on Sunday, July 19, 2026. Substitute Ferran Torres scored the winning goal in the 106th minute, a left footed strike buried just under the crossbar, to give Spain a second world title after 2010. [...] | Finish | Prize Money |\n --- |\n| Champion (Spain) | $50 million |\n| Runner-up (Argentina) | $33 million |\n| Third place (England) | $29 million |\n| Fourth place (France) | $27 million |\n| 5th to 8th (quarterfinal exit) | $19 million |\n| 9th to 16th (Round of 16 exit) | $15 million |\n| 17th to 32nd (Round of 32 exit) | $11 million |\n| 33rd to 48th (group stage exit) | $9 million |\n\n[3] FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results\nhttps://worldcuppass.com/world-cup-2026-final\nThis was the first World Cup final in the stadium’s history and the first on US soil since the Rose Bowl staged the 1994 final, and it ended with Spain lifting the trophy in New Jersey.\n\n## FAQ About the World Cup 2026 Final\n\n### Who won the World Cup 2026 final?\n\nSpain won the FIFA World Cup 2026 Final, beating Argentina 1-0 after extra time at MetLife Stadium on July 19, 2026. Ferran Torres scored the only goal in the 106th minute. It is Spain’s second world title after 2010. [...] # FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results\n\nSpain are world champions. Spain won the FIFA World Cup 2026 Final, beating Argentina 1-0 after extra time at MetLife Stadium in East Rutherford, New Jersey, on Sunday, July 19, with Ferran Torres scoring the winner in the 106th minute. [...] | Match | Date | Result | Outcome |\n------|\n| M104 | Sun, Jul 19 | Spain 1-0 Argentina (AET) | Spain are world champions |\n\nThe night carried plenty of history beyond the trophy. Spain now hold the men’s and women’s World Cups at the same time, a first for any nation. Enzo Fernández was sent off late, only the sixth red card in a World Cup final, and Messi, 39, finished what is likely his last World Cup with eight goals and four assists.",
+        "is_error": false,
+        "message": {
+          "type": "tool",
+          "id": null,
+          "name": "internet_search",
+          "content": "[1] 2026 FIFA World Cup: Champion, Results & History — Swipe Sports\nhttps://swipesports.com/encyclopedia/2026-fifa-world-cup\n| Fast facts |\n\n| Champion | Spain (2nd title; first in 2010) |\n| Runner-up | Argentina |\n| Dates | June 11 – July 19, 2026 |\n| Venues | 16 stadiums across the United States, Mexico and Canada |\n| Final result | Spain 1-0 Argentina (a.e.t.), MetLife Stadium |\n| Golden Ball | Rodri (Spain) |\n| Attendance / audience | ~6.8M total (6,810,966), a record; final drew 38.9M avg U.S. viewers on Fox |\n\n## The setup [...] Spain won the 2026 FIFA World Cup, beating Argentina 1-0 after extra time on July 19, 2026 to claim the sport’s biggest prize for the second time in its history. Ferran Torres’s goal in the 106th minute at MetLife Stadium in East Rutherford, New Jersey settled the first World Cup staged jointly by three nations and the first contested by 48 teams — a month-long, cross-continental tournament that ended with the same generational Spanish core that had won UEFA Euro 2024 lifting the trophy over [...] Skip to content\n\nSWIPE SPORTS\n\n# 2026 FIFA World Cup\n\nSpain beat Argentina 1-0 to win the first 48-team FIFA World Cup, hosted across the US, Canada and Mexico in 2026, for its second world title.\n\nReference entry · Last updated September 21, 2026\n\n 2026 FIFA World Cup\n\n[2] 2026 FIFA World Cup Final Result: Spain 1-0 Argentina (AET)\nhttps://worldcupwiki.com/2026-fifa-world-cup-final\n|  |  |\n --- |\n| Final score | Spain 1-0 Argentina (after extra time) |\n| Winning goal | Ferran Torres, 106th minute |\n| Date | Sunday, July 19, 2026, 3:00 PM ET kickoff |\n| Venue | New York New Jersey Stadium (MetLife Stadium), East Rutherford, New Jersey |\n| Capacity | 82,500 |\n| FIFA match number | Match 104 |\n| Referee | Slavko Vincic (Slovenia) |\n| Champion | Spain (second title, after 2010) |\n| Runner-up | Argentina (defending champions) |\n| Golden Boot | Kylian Mbappe, 10 goals | [...] Skip to content\n\nWorld Cup Wiki\n\nWorld Cup Wiki\n\nKnockout Stage\n\n# 2026 FIFA World Cup Final: Spain 1-0 Argentina, Result, Awards & Highlights\n\nByWCW Staff\n\nSpain won the 2026 FIFA World Cup Final, beating Argentina 1-0 after extra time at New York New Jersey Stadium in East Rutherford, New Jersey on Sunday, July 19, 2026. Substitute Ferran Torres scored the winning goal in the 106th minute, a left footed strike buried just under the crossbar, to give Spain a second world title after 2010. [...] | Finish | Prize Money |\n --- |\n| Champion (Spain) | $50 million |\n| Runner-up (Argentina) | $33 million |\n| Third place (England) | $29 million |\n| Fourth place (France) | $27 million |\n| 5th to 8th (quarterfinal exit) | $19 million |\n| 9th to 16th (Round of 16 exit) | $15 million |\n| 17th to 32nd (Round of 32 exit) | $11 million |\n| 33rd to 48th (group stage exit) | $9 million |\n\n[3] FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results\nhttps://worldcuppass.com/world-cup-2026-final\nThis was the first World Cup final in the stadium’s history and the first on US soil since the Rose Bowl staged the 1994 final, and it ended with Spain lifting the trophy in New Jersey.\n\n## FAQ About the World Cup 2026 Final\n\n### Who won the World Cup 2026 final?\n\nSpain won the FIFA World Cup 2026 Final, beating Argentina 1-0 after extra time at MetLife Stadium on July 19, 2026. Ferran Torres scored the only goal in the 106th minute. It is Spain’s second world title after 2010. [...] # FIFA World Cup 2026 Final: Schedule, Teams, Venue & Results\n\nSpain are world champions. Spain won the FIFA World Cup 2026 Final, beating Argentina 1-0 after extra time at MetLife Stadium in East Rutherford, New Jersey, on Sunday, July 19, with Ferran Torres scoring the winner in the 106th minute. [...] | Match | Date | Result | Outcome |\n------|\n| M104 | Sun, Jul 19 | Spain 1-0 Argentina (AET) | Spain are world champions |\n\nThe night carried plenty of history beyond the trophy. Spain now hold the men’s and women’s World Cups at the same time, a first for any nation. Enzo Fernández was sent off late, only the sixth red card in a World Cup final, and Messi, 39, finished what is likely his last World Cup with eight goals and four assists.",
+          "tool_call_id": "toolu_01523HGMWyjxeK2JBZkZ7W7i",
+          "status": "success"
+        }
+      },
+      "output_chars": 4160,
+      "error": null,
+      "tags": [
+        "seq:step:1"
+      ],
+      "metadata": {
+        "ls_integration": "deepagents",
+        "lc_versions": {
+          "deepagents": "0.7.19"
+        },
+        "lc_agent_name": null,
+        "langgraph_step": 10,
+        "langgraph_node": "tools",
+        "langgraph_triggers": [
+          "__pregel_push"
+        ],
+        "langgraph_path": [
+          "__pregel_push",
+          1,
+          false
+        ],
+        "langgraph_checkpoint_ns": "tools:88b39faa-9fe1-d721-243b-00277e7c8fba",
+        "checkpoint_ns": "tools:88b39faa-9fe1-d721-243b-00277e7c8fba"
+      },
+      "data": {}
+    }
+  ]
+}

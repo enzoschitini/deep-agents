@@ -1,0 +1,570 @@
+{
+  "schema_version": 1,
+  "run_id": "3a3d0b25a0734844a95ee29efbcbae4b",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "Busque as informações da base"
+    },
+    {
+      "role": "assistant",
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo."
+    },
+    {
+      "role": "user",
+      "content": "Documentos"
+    },
+    {
+      "role": "assistant",
+      "content": "Quais documentos você quer consultar e quais informações devo buscar neles? Você pode anexar os arquivos ou informar onde estão."
+    },
+    {
+      "role": "user",
+      "content": "Resuma a base"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "81a13aa1-71e0-4b42-8bff-45e38a105682",
+      "name": null,
+      "content": "Busque as informações da base"
+    },
+    {
+      "type": "ai",
+      "id": "d1ac29ac-309f-4136-b2fd-f90e75354c61",
+      "name": null,
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "deb8f443-02db-46d8-92f3-471ea839616b",
+      "name": null,
+      "content": "Documentos"
+    },
+    {
+      "type": "ai",
+      "id": "49ff337b-31d8-4633-849e-cf78ff4c0ebb",
+      "name": null,
+      "content": "Quais documentos você quer consultar e quais informações devo buscar neles? Você pode anexar os arquivos ou informar onde estão.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "8cbceb39-935f-4594-b12b-bd252e3b0056",
+      "name": null,
+      "content": "Resuma a base"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b5294232887d1a01ca8fae6975dd1",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "ls",
+          "arguments": "{\"path\":\"/workspace/\"}",
+          "call_id": "call_0ccb7f6386c34d429ee4143b6c87653c",
+          "id": "fc_0d63e07e4a79c387006b0b5294fd4c87d193113ca73959fe04",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/workspace/"
+          },
+          "id": "call_0ccb7f6386c34d429ee4143b6c87653c",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 8539,
+        "output_tokens": 20,
+        "total_tokens": 8559,
+        "input_token_details": {
+          "cache_creation": 39,
+          "cache_read": 8497
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b5294232887d1a01ca8fae6975dd1",
+        "created_at": 1795904148.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "78ae87d6-5de0-4e99-87e5-9e61af687206",
+      "name": "ls",
+      "content": "['/workspace/CLAUDE.md', '/workspace/README.md', '/workspace/Studio Deep Agents.html', '/workspace/__pycache__/', '/workspace/agent.py', '/workspace/bootstrap.py', '/workspace/cli/', '/workspace/config.py', '/workspace/data/', '/workspace/docs/', '/workspace/frontend/', '/workspace/memory/', '/workspace/model/', '/workspace/prompts/', '/workspace/server/', '/workspace/streaming/', '/workspace/subagents/', '/workspace/toolkit/', '/workspace/tracing/', '/workspace/tracing_app/', '/workspace/utils/']",
+      "tool_call_id": "call_0ccb7f6386c34d429ee4143b6c87653c",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b529586a087d185df6d5026512859",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "ls",
+          "arguments": "{\"path\":\"/workspace/docs/\"}",
+          "call_id": "call_HuKm4puJe0BO3ZgJV6vJSW8A",
+          "id": "fc_0d63e07e4a79c387006b0b5296a51c87d1bdb1214c1a2fa6ff",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/workspace/docs/"
+          },
+          "id": "call_HuKm4puJe0BO3ZgJV6vJSW8A",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 8683,
+        "output_tokens": 21,
+        "total_tokens": 8704,
+        "input_token_details": {
+          "cache_creation": 144,
+          "cache_read": 8536
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b529586a087d185df6d5026512859",
+        "created_at": 1795904149.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "1c1cdec4-fcff-4b8b-9ff4-4e1712b6fc66",
+      "name": "ls",
+      "content": "['/workspace/docs/Mapa_Doc_LangChain_Deep_Agents.html', '/workspace/docs/__pycache__/', '/workspace/docs/arquitetura_agente.md', '/workspace/docs/langchain_update_version.md', '/workspace/docs/structured_output/', '/workspace/docs/subagents/', '/workspace/docs/system_prompt/']",
+      "tool_call_id": "call_HuKm4puJe0BO3ZgJV6vJSW8A",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b5297723c87d1806ee649e53ca439",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "read_file",
+          "arguments": "{\"file_path\":\"/workspace/README.md\",\"offset\":0,\"limit\":140}",
+          "call_id": "call_wAFQ2kGZksqNC3eayIFGVeXA",
+          "id": "fc_0d63e07e4a79c387006b0b5298537887d1abd43fed8f798f5e",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/workspace/README.md",
+            "offset": 0,
+            "limit": 140
+          },
+          "id": "call_wAFQ2kGZksqNC3eayIFGVeXA",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 8781,
+        "output_tokens": 31,
+        "total_tokens": 8812,
+        "input_token_details": {
+          "cache_creation": 98,
+          "cache_read": 8680
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b5297723c87d1806ee649e53ca439",
+        "created_at": 1795904151.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "96e9e94e-a116-4ce0-8947-572e918a2fdd",
+      "name": "read_file",
+      "content": "@@ lines 1-7 of 7 @@\n# LangChain Deep Agents\n\nAn interface for interacting with AI agents. These agents are equipped with an advanced harness that enables them to make sound decisions when using their tools, allowing them to operate flexibly in response to a wide variety of requests.\n\npython -m deep_agents.cli             # CLI\npython -m deep_agents.server          # Web page http://127.0.0.1:8000  (--port)\npython -m deep_agents.tracing_app     # Tracing Dashboard",
+      "tool_call_id": "call_wAFQ2kGZksqNC3eayIFGVeXA",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b52993dd487d1b1c01fb5a775f72c",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "glob",
+          "arguments": "{\"pattern\":\"*.md\",\"path\":\"/workspace/docs/\"}",
+          "call_id": "call_UlliCSQB2K7Y95qaQqHucEIv",
+          "id": "fc_0d63e07e4a79c387006b0b529aa17887d1bff0f2631742cf2e",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "glob",
+          "args": {
+            "pattern": "*.md",
+            "path": "/workspace/docs/"
+          },
+          "id": "call_UlliCSQB2K7Y95qaQqHucEIv",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 8932,
+        "output_tokens": 25,
+        "total_tokens": 8957,
+        "input_token_details": {
+          "cache_creation": 151,
+          "cache_read": 8778
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b52993dd487d1b1c01fb5a775f72c",
+        "created_at": 1795904153.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "6d199609-cc98-4c9b-8876-1376d090fae6",
+      "name": "glob",
+      "content": "['/workspace/docs/arquitetura_agente.md', '/workspace/docs/langchain_update_version.md', '/workspace/docs/subagents/coparation.md', '/workspace/docs/subagents/subagents.md', '/workspace/docs/system_prompt/README.md', '/workspace/docs/system_prompt/diference.md']",
+      "tool_call_id": "call_UlliCSQB2K7Y95qaQqHucEIv",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b529b72d887d18c2e00f5fbac66c3",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "read_file",
+          "arguments": "{\"file_path\":\"/workspace/docs/arquitetura_agente.md\",\"offset\":0,\"limit\":100}",
+          "call_id": "call_wFFtmqQ14g7SfKRy43bhQMzE",
+          "id": "fc_0d63e07e4a79c387006b0b529c5ea087d1874ccea1e4aee2f1",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/workspace/docs/arquitetura_agente.md",
+            "offset": 0,
+            "limit": 100
+          },
+          "id": "call_wFFtmqQ14g7SfKRy43bhQMzE",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 9026,
+        "output_tokens": 36,
+        "total_tokens": 9062,
+        "input_token_details": {
+          "cache_creation": 94,
+          "cache_read": 8929
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b529b72d887d18c2e00f5fbac66c3",
+        "created_at": 1795904155.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "52a45e02-612d-4646-9128-770e66340294",
+      "name": "read_file",
+      "content": "@@ lines 1-100 of 105 | next offset 100 @@\n# Arquitetura de construção do agente\n\nPadrão para adicionar qualquer recurso novo ao agente (modelo, prompt, ferramentas, memória, subagentes…).\nSiga este documento em toda feature nova, para o projeto continuar uniforme.\n\n## A ideia em uma frase\n\n**Cada recurso do agente vive em uma pasta própria, com uma classe principal (fachada) que esconde os detalhes.\nO `agent.py` só monta as peças: um método `build_*` por recurso, que chama a classe principal da pasta.**\n\n```\nagent.py  ──►  AgentBuilder\n                 ├── build_model()   ──►  model/    →  LLMGateway\n                 ├── build_prompt()  ──►  prompts/  →  AgentPrompts\n                 ├── build_tools()   ──►  tools/    →  (classe principal da pasta)\n                 └── build()         ──►  junta tudo em create_deep_agent(...)\n```\n\n## Regras\n\n1. **Uma pasta por recurso**, dentro de `deep_agents/` (`model/`, `prompts/`, `tools/`, …).\n2. **Dentro da pasta, arquivos pequenos**, cada um com uma responsabilidade (config, regras, textos, métricas…).\n   Todo o trabalho de preparar o recurso acontece ali, nunca no `agent.py`.\n3. **Uma classe principal por pasta**, a fachada. É a única coisa que o `agent.py` importa daquela pasta.\n   Ela expõe propriedades/métodos com exatamente o que o `create_deep_agent` precisa.\n4. **O `agent.py` não conhece detalhes**: sem caminhos de arquivo, sem montar backend, sem renomear parâmetros de provedor.\n   Se você está escrevendo isso no `agent.py`, o código pertence à pasta do recurso.\n5. **Um método `build_<recurso>()` por recurso** na classe `AgentBuilder`. Ele instancia/usa a classe principal\n   e devolve o que o `create_deep_agent` espera (um objeto, uma lista ou um `dict` de argumentos).\n6. **`build()` só junta**: chama os `build_*` e passa o resultado para `create_deep_agent`. Sem lógica própria.\n7. **Textos de prompt ficam fora do código**: regras longas em `.md`, textos curtos em um `.py` de constantes.\n8. **Sem função solta de construção** além da classe (ex.: nada de `build_agent()` depois do `AgentBuilder`).\n   Quem precisa de uma fábrica (a CLI) a define do seu lado: `AgentBuilder(config).build()`.\n\n## Como está hoje\n\n| Recurso | Pasta | Classe principal | Método no `AgentBuilder` | O que a pasta contém |\n|---|---|---|---|---|\n| Modelo | `model/` | `LLMGateway` | `build_model()` | `model_config.py` (`ModelConfig`), `provider_rules.py` (regras por provedor), `metrics*.py` (tokens, latência, custo) |\n| Prompt | `prompts/` | `AgentPrompts` (`agent_prompts.py`) | `build_prompt()` | `system.py` (textos), `harness_profile.py` (perfil por modelo), `rules/*.md` (regras carregadas via `memory=`), `skills/<nome>/SKILL.md` (skills carregadas via `skills=`, lidas sob demanda) |\n| Memória (de conversas) | `memory/` | `MemoryBuilder` (`build_memory.py`) | `build_memory()` (devolve `{\"middleware\": [...]}`: o resumo de contexto) | Histórico de mensagens por sessão (`role` human/ai), `storage/` (`StorageMemory`, `MemoryRepository`, `local_csv.py`, `fake_vectorial.py`). `config.py` (ajustes do resumo). A CLI grava os turnos e retoma sessões; o agente só recebe o middleware de resumo e não lê o histórico salvo |\n| Ferramentas | — | ainda não existe | `build_tools()` | hoje devolve `[internet_search]` direto no `agent.py` (pendente de extrair, ver abaixo) |\n\n`AgentBuilder` (em `agent.py`):\n\n```python\nclass AgentBuilder:\n    def __init__(self, config):\n        self.config = config\n        self.gateway = LLMGateway(config)      # classe principal de model/\n        self.prompts = AgentPrompts()          # classe principal de prompts/\n\n    def build_model(self):  return self.gateway.build()\n    def build_prompt(self): ...                # usa self.prompts.* e devolve os kwargs de prompt\n    def build_tools(self):  ...\n\n    def build(self):\n        agent = create_deep_agent(model=self.build_model(), tools=self.build_tools(), **self.build_prompt())\n        return agent, self.gateway\n```\n\n## Como adicionar um recurso novo\n\nExemplo: ferramentas (o mesmo vale para memória de longo prazo, subagentes, skills, middleware…).\n\n1. **Crie a pasta**: `deep_agents/tools/`.\n2. **Crie os arquivos do recurso**, um por responsabilidade (ex.: `search.py` com a definição de `internet_search`,\n   `registry.py` com a lista de ferramentas ativas).\n3. **Crie a classe principal** (ex.: `AgentTools` em `tools/agent_tools.py`) com o que o agente precisa:\n   ```python\n   class AgentTools:\n       @property\n       def tools(self) -> list: ...\n   ```\n4. **Ligue no `AgentBuilder`**: instancie no `__init__` e use no método `build_tools()`:\n   ```python\n   self.tools = AgentTools()\n   def build_tools(self): return self.tools.tools\n   ```\n5. **Se o recurso entra no `create_deep_agent` por um parâmetro novo** (ex.: `subagents=`), adicione um método\n   `build_subagents()` e passe o resultado em `build()`. Recurso que gera vários argumentos devolve um `dict` e entra com `**`.\n6. **Atualize** o `CLAUDE.md` (tabela de estrutura) e a tabela \"Como está hoje\" deste documento.\n\n## Checklist antes de abrir o PR\n\n- [ ] O recurso tem pasta própria e uma classe principal?\n- [ ] O `agent.py` só importa a classe principal, sem detalhes internos da pasta?\n- [ ] Existe um `build_<recurso>()` no `AgentBuilder`, sem lógica além de chamar a classe principal?\n- [ ] Textos longos de prompt estão em `.md` ou em constantes, não espalhados no código?\n- [ ] `CLAUDE.md` e a tabela deste documento estão atualizados?\n- [ ] Se o recurso depende do modelo (como o perfil do harness), ele é refeito a cada troca de modelo (`/modello`)?\n      A CLI reconstrói o agente com `AgentBuilder(config).build()`, então o `build_*` correspondente deve rodar de novo.\n\n## Observações\n\n- **Reconstrução a cada troca**: `build_prompt()` chama `register_harness(spec)` porque o perfil do harness é registrado\n  por modelo. Qualquer recurso que dependa do `spec` do modelo deve ser (re)feito dentro do seu `build_*`, não no `__init__`\n  de módulo.\n- **Nomes dos métodos de prompt**: `AgentPrompts` expõe `system_prompt`, `memory_files`, `backend`, `permissions` e\n  `skills`, `register_harness`. O `build_prompt()` apenas os agrupa nos nomes de parâmetro do `create_deep_agent`",
+      "tool_call_id": "call_wFFtmqQ14g7SfKRy43bhQMzE",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b529d411887d1bccede3f9102f692",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "read_file",
+          "arguments": "{\"file_path\":\"/workspace/docs/langchain_update_version.md\",\"offset\":0,\"limit\":55}",
+          "call_id": "call_Jgf2P91iCCI5eBoxpszTYvjI",
+          "id": "fc_0d63e07e4a79c387006b0b529e9ba887d18af61e16c30649e1",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/workspace/docs/langchain_update_version.md",
+            "offset": 0,
+            "limit": 55
+          },
+          "id": "call_Jgf2P91iCCI5eBoxpszTYvjI",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 10720,
+        "output_tokens": 34,
+        "total_tokens": 10754,
+        "input_token_details": {
+          "cache_creation": 1694,
+          "cache_read": 9023
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b529d411887d1bccede3f9102f692",
+        "created_at": 1795904157.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "8f0f6e85-410c-494c-8f4d-f8ca6d712fa8",
+      "name": "read_file",
+      "content": "@@ lines 1-37 of 37 @@\n# Update version\n\nO langchain principal passou da 0.3.27 para a 1.5.0, ou seja, da série 0.3 para a 1.x. Os números vêm do git diff de pyproject.toml e de uv.lock, e o lock mostra as versões que ficaram instaladas de fato.\n\n| Pacote | Antes | Depois |\n|---|---|---|\n| langchain | 0.3.27 | 1.5.0 |\n| langchain-core | 0.3.81 | 1.8.2 |\n| langchain-community | 0.3.31 | 0.4.2 |\n| langchain-experimental | 0.3.4 | 0.4.2 |\n| langchain-openai | 0.3.35 | 1.1.9 |\n| langchain-google-genai | 2.1.12 | 4.5.0 |\n| langchain-groq | 0.3.8 | 1.2.0 |\n| langchain-text-splitters | 0.3.11 | 1.1.3 |\n\nTambém entraram pacotes novos: langchain-classic (1.0.8), langchain-anthropic (1.7.10) e deepagents.\n\n# Com o update quebraram alguns módulos antigos:\n\n## Agents\n\n- src\\agents\\langchain_tool_agent\\agent_executor.py\n\n## Chat\n\n- src\\chat\\tools\\retrieval.py\n- src\\chat\\tools\\tools.py\n- src\\chat\\buffer_memory.py\n- src\\chat\\InitializeAgent.py\n\n## Dataframe Analyzers\n\n- src\\dataframe_analyzers\\pd_df_agent\\agent.py\n\n## Vector Store\n\nsrc\\vector_store\\pinecone\\embedding.py",
+      "tool_call_id": "call_Jgf2P91iCCI5eBoxpszTYvjI",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b529f840487d1881bdb6200589755",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "read_file",
+          "arguments": "{\"file_path\":\"/workspace/docs/subagents/subagents.md\",\"offset\":0,\"limit\":65}",
+          "call_id": "call_6LUZ8exqId6xXfOcXDbbdQHB",
+          "id": "fc_0d63e07e4a79c387006b0b52a0876c87d18da5068b23f788e2",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/workspace/docs/subagents/subagents.md",
+            "offset": 0,
+            "limit": 65
+          },
+          "id": "call_6LUZ8exqId6xXfOcXDbbdQHB",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 11158,
+        "output_tokens": 34,
+        "total_tokens": 11192,
+        "input_token_details": {
+          "cache_creation": 438,
+          "cache_read": 10717
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b529f840487d1881bdb6200589755",
+        "created_at": 1795904159.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "e98375c0-ec38-45d3-9f6a-f59aac5b9181",
+      "name": "read_file",
+      "content": "@@ lines 1-65 of 119 | next offset 65 @@\n# Subagents no Deep Agents: normais e dinâmicos\n\nMaterial de estudo. Não faz parte do runtime. O script de teste dos subagents dinâmicos é [dynamic_subagents.py](dynamic_subagents.py).\n\n## 1. Subagents normais\n\n### O que são\n\nUm subagent é um agente separado que o agente principal chama pela tool `task`. Ele **não** é só um prompt com tools. A diferença está no **contexto isolado**: o subagent roda numa conversa própria e em branco, e o principal recebe apenas a resposta final.\n\n### Por que usar em vez de passar as tools direto ao principal\n\n| Aspecto | Tools no principal | Subagent |\n|---|---|---|\n| Contexto | Compartilhado: cada resultado bruto (busca, página) entra no histórico e fica lá nos turnos seguintes | Isolado: o trabalho pesado fica fora, só a conclusão volta |\n| Paralelismo | Um único fio de raciocínio | Várias `task` na mesma rodada, uma por ângulo, ao mesmo tempo |\n| Prompt | Tudo no system prompt do principal | Instruções próprias do papel; o principal só precisa saber *quando* delegar |\n| Tools | O principal carrega todas | Cada subagent vê só as dele |\n| Limite de chamadas | Um só | Separado (`SUBAGENT_CALL_LIMIT`) |\n| Modelo | O do principal | Pode ser outro, mais barato (neste projeto todos usam o do gateway) |\n\nO ganho principal é o primeiro: reduz custo e evita estourar o contexto. O `CLAUDE.md` do pacote registra o problema que isso evita: reenviar resultados brutos de busca custava cerca de 24 mil tokens por pergunta.\n\n### Quando compensa\n\n- Tarefa que gera muito material intermediário (várias buscas, leitura de páginas longas).\n- Trabalho divisível em partes independentes (ex.: 3+ ângulos de pesquisa em paralelo).\n- Papel com instruções longas ou específicas que poluiriam o prompt do principal.\n\n### Quando não compensa\n\n- **Tarefa curta:** uma busca única ou uma resposta simples fica mais cara e lenta, porque cada `task` é uma chamada extra de modelo.\n- **Principal precisa ver o resultado inteiro:** ele só vê o resumo do subagent, o que pode perder detalhe. Por isso o `redator` devolve o post completo e a regra `08_subagentes.md` manda o principal entregá-lo sem resumir.\n- **Muita troca de contexto entre etapas:** o subagent não enxerga a conversa. Tudo o que ele precisa tem que ir na `description` da `task`.\n\n## 2. Subagents dinâmicos\n\n### O que \"dinâmico\" significa\n\nDinâmico **não** quer dizer que o modelo cria papéis novos. Quer dizer que o modelo decide **em tempo de execução** quais subagents despachar, quantos, e com qual tarefa, escrevendo código JavaScript que roda no `eval` (REPL do `CodeInterpreterMiddleware`, pacote `langchain-quickjs`).\n\nO `task()` dentro do `eval` aceita só:\n\n| Campo | Função |\n|---|---|\n| `description` | Instruções da tarefa |\n| `subagentType` | Nome de um subagent **já registrado** em `subagents=[...]` |\n| `responseSchema` | (opcional) JSON schema para saída estruturada, devolvida já como objeto |\n\nNão há campo para system prompt nem tools. O código-fonte confirma: `call_subagent_task_tool` em `langchain_quickjs/_subagent.py` repassa `subagent_type` à tool `task` do Deep Agents, que resolve o nome na lista registrada.\n\n### O que é dinâmico, na prática\n\n- **Quantidade:** vem dos dados. 5 tickets = 5 chamadas; 500 = 500.\n- **Composição:** o código decide quais papéis chamar e em que ordem.\n- **Tarefa de cada instância:** gerada em runtime (ex.: um estilo diferente por instância).\n- **Fluxo:** `Promise.all`, loops, votação, torneio. As etapas seguintes dependem dos resultados das anteriores.\n- **Saída:** `responseSchema` entrega objetos que o código manipula sem parsear texto.\n\nExemplo real de uma execução do `dynamic_subagents.py` (pedido: \"gere 4 nomes para um app de finanças e faça um torneio com o juiz\"): 4 instâncias de `criador` em paralelo, depois 2 semifinais e 1 final com o `juiz`. Foram 7 chamadas de 2 papéis, orquestradas por código. Os resultados intermediários ficaram em variáveis JS, e o principal só viu o resumo final.\n\n### Para que serve\n\nA função prática é fazer **código** orquestrar o trabalho, e não o modelo turno a turno.\n",
+      "tool_call_id": "call_6LUZ8exqId6xXfOcXDbbdQHB",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b52a178c487d18ef1cd0d35e12dab",
+      "name": null,
+      "content": [
+        {
+          "type": "function_call",
+          "name": "read_file",
+          "arguments": "{\"file_path\":\"/workspace/docs/system_prompt/README.md\",\"offset\":0,\"limit\":65}",
+          "call_id": "call_qQzkJIOQKnvyBmygT2XjR9rm",
+          "id": "fc_0d63e07e4a79c387006b0b52a2748487d1b3520f0a5069d9aa",
+          "index": 0
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/workspace/docs/system_prompt/README.md",
+            "offset": 0,
+            "limit": 65
+          },
+          "id": "call_qQzkJIOQKnvyBmygT2XjR9rm",
+          "type": "tool_call"
+        }
+      ],
+      "usage_metadata": {
+        "input_tokens": 12254,
+        "output_tokens": 34,
+        "total_tokens": 12288,
+        "input_token_details": {
+          "cache_creation": 1096,
+          "cache_read": 11155
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b52a178c487d18ef1cd0d35e12dab",
+        "created_at": 1795904161.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    },
+    {
+      "type": "tool",
+      "id": "af2a6ba0-e757-4400-9c9a-8f05fabb1a98",
+      "name": "read_file",
+      "content": "@@ lines 1-65 of 257 | next offset 65 @@\n# Deep Agents: recursos de prompt, um por vez\n\nCada recurso tem seu próprio `.py`, isolado dos outros, para você validar um de cada vez antes de combiná-los.\nVerificado contra `deepagents 0.7.40` (código-fonte instalado) e a documentação da LangChain\n([Customize Deep Agents](https://docs.langchain.com/oss/python/deepagents/customization)).\n\n| Arquivo | Recurso | Complexidade |\n|---|---|---|\n| `01_system_prompt.py` | `system_prompt=` | mínima |\n| `05_harness_profile.py` | `HarnessProfile` (prompt que acompanha o modelo) | baixa |\n| `03_memory.py` | `memory=` (`AGENTS.md`) | baixa |\n| `04_skills.py` | `skills=` (`SKILL.md` sob demanda) | média |\n| `06_summarization.py` | `SummarizationMiddleware` + `summary_prompt` | média |\n| `02_subagents.py` | `subagents=` | maior |\n\n`_comum.py` tem utilitários dos exemplos (criação do gateway, impressão do relatório e o \"espião\" de prompt).\n`llm_gateway.py` é a sua interface de modelos com métricas, a mesma de antes.\n\n## Como rodar\n\n```bash\npip install -U deepagents \"langchain[anthropic]\"      # ou o extra do seu provedor\nexport ANTHROPIC_API_KEY=...                           # chave do provedor escolhido\npython 01_system_prompt.py\n```\n\nVariáveis opcionais:\n\n- `MODELO=openai:gpt-5.4` troca o modelo (padrão: `anthropic:claude-sonnet-4-6`).\n- `MOSTRAR_PROMPT=0` esconde o system prompt exibido (padrão: mostra).\n- `PROMPT_MAX=6000` aumenta o limite de caracteres do prompt exibido.\n\nTodo exemplo imprime três coisas: **o system prompt exato que o modelo recebeu na 1ª chamada**, a resposta final e as\nmétricas (tokens, tempo, ferramentas pedidas e executadas). O prompt exibido mostra, na prática, o que cada recurso\ninjeta.\n\n---\n\n## 1. `system_prompt=` — instruções do agente principal\n\n**O que é.** Suas instruções para o agente principal. Aceita `str` ou `SystemMessage` (os blocos de conteúdo e marcadores\n`cache_control` são preservados).\n\n**Como o prompt final é montado** (do código-fonte do `create_deep_agent`):\n\n```\nUSER (seu system_prompt)  →  BASE (base_system_prompt do perfil)  →  SUFFIX (system_prompt_suffix do perfil)\n```\n\nAs partes são separadas por linha em branco. Seu prompt vem **primeiro**.\n\n**Sem `system_prompt` e sem perfil**, o prompt autoral é **vazio**. Eu confirmei isso rodando o agente: o modelo recebeu\num system prompt de 0 caracteres (na versão 0.7.40, o prompt padrão é vazio). Quando\nvocê ativa `memory`, `skills` ou `subagents`, os middlewares correspondentes acrescentam suas próprias seções.\n\n**Quando usar.** Papel, tom, idioma, formato de resposta, regras gerais.\n\n**Observe ao rodar.** O prompt exibido começa com o seu texto, e a resposta deve terminar com \"Dica: ...\".\n\n---\n\n## 2. `subagents=` — delegação com contexto isolado\n\n**O que é.** O agente principal ganha a ferramenta `task`. Ao chamá-la, ele dispara um subagente que roda em contexto\nseparado e devolve só o resultado. Isso evita encher o contexto principal com trabalho detalhado.",
+      "tool_call_id": "call_qQzkJIOQKnvyBmygT2XjR9rm",
+      "status": "success"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d63e07e4a79c387006b0b52a3791887d197bbd5705d306c17",
+      "name": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "A documentação encontrada em `/workspace/docs/` trata do **LangChain Deep Agents**, com foco na construção e configuração de agentes de IA.\nEla cobre arquitetura modular com `AgentBuilder`, modelos, ferramentas, memória, prompts, skills, sumarização e delegação para subagentes, incluindo execução paralela e orquestração por JavaScript.\nTambém registra uma migração do LangChain para a série 1.x e módulos afetados; fontes principais: `arquitetura_agente.md`, `subagents/subagents.md`, `system_prompt/README.md` e `langchain_update_version.md`.",
+          "phase": "final_answer",
+          "index": 0,
+          "id": "msg_0d63e07e4a79c387006b0b52a46cf887d19be4e587cd44479d"
+        }
+      ],
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 13119,
+        "output_tokens": 126,
+        "total_tokens": 13245,
+        "input_token_details": {
+          "cache_creation": 865,
+          "cache_read": 12251
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d63e07e4a79c387006b0b52a3791887d197bbd5705d306c17",
+        "created_at": 1795904163.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

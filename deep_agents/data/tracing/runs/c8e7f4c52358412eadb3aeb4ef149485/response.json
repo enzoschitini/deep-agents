@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "run_id": "c8e7f4c52358412eadb3aeb4ef149485",
+  "answer": "**Post para Instagram: Malbec Desodorante Colônia**\n\nAntes de chegar ao seu pulso, o álcool descansou em barril de carvalho. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, é feito de tempo bem usado.\n\n🪵 Fragrância amadeirada, com exclusivo álcool vínico envelhecido em barris de carvalho\n🌿 Notas de bergamota, musgo e pimenta\n♻️ Acabou? Leve o refil e mantenha a sua marca\n\nPara deixar sua marca por onde passar.\n\nQuer o seu? Me chama no direct. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #Amadeirado #PerfumariaMasculina #Colônia #SeuEstilo\n\n**Ideia visual:** close do frasco sobre um barril ou tábua de carvalho, com luz lateral quente e um fundo escuro. Na arte, a frase \"Antes de chegar a você, descansou em carvalho.\"\n\n**Antes de publicar:**\n- Preço no catálogo: R$ 184,90 (de R$ 209,90) no Ciclo 03-2026. Confirme se o valor e a oferta continuam valendo, e se o produto segue disponível, porque o catálogo é do início do ano.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+  "segments": [
+    {
+      "message_id": "lc_run--01a22702-0e9f-7ff1-9cea-daf558fe6734",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22702-2108-7bf0-9251-4abe062b3102",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22702-423b-72a3-a735-cb1dc9f79729",
+      "final": true,
+      "text": "**Post para Instagram: Malbec Desodorante Colônia**\n\nAntes de chegar ao seu pulso, o álcool descansou em barril de carvalho. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, é feito de tempo bem usado.\n\n🪵 Fragrância amadeirada, com exclusivo álcool vínico envelhecido em barris de carvalho\n🌿 Notas de bergamota, musgo e pimenta\n♻️ Acabou? Leve o refil e mantenha a sua marca\n\nPara deixar sua marca por onde passar.\n\nQuer o seu? Me chama no direct. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #Amadeirado #PerfumariaMasculina #Colônia #SeuEstilo\n\n**Ideia visual:** close do frasco sobre um barril ou tábua de carvalho, com luz lateral quente e um fundo escuro. Na arte, a frase \"Antes de chegar a você, descansou em carvalho.\"\n\n**Antes de publicar:**\n- Preço no catálogo: R$ 184,90 (de R$ 209,90) no Ciclo 03-2026. Confirme se o valor e a oferta continuam valendo, e se o produto segue disponível, porque o catálogo é do início do ano.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+      "n_deltas": 76,
+      "first_delta_at": "2026-11-29T11:13:26.280+00:00",
+      "last_delta_at": "2026-11-29T11:13:26.293+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 30.3656,
+    "response_stream_s": 0.013,
+    "n_response_deltas": 76
+  }
+}

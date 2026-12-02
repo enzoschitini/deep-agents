@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "run_id": "f82e2cf9484241229e4d460a4bddd51a",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "Busque as informações da base"
+    },
+    {
+      "role": "assistant",
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo."
+    },
+    {
+      "role": "user",
+      "content": "Documentos"
+    },
+    {
+      "role": "assistant",
+      "content": "Quais documentos você quer consultar e quais informações devo buscar neles? Você pode anexar os arquivos ou informar onde estão."
+    },
+    {
+      "role": "user",
+      "content": "Resuma a base"
+    },
+    {
+      "role": "assistant",
+      "content": "A documentação encontrada em `/workspace/docs/` trata do **LangChain Deep Agents**, com foco na construção e configuração de agentes de IA.\nEla cobre arquitetura modular com `AgentBuilder`, modelos, ferramentas, memória, prompts, skills, sumarização e delegação para subagentes, incluindo execução paralela e orquestração por JavaScript.\nTambém registra uma migração do LangChain para a série 1.x e módulos afetados; fontes principais: `arquitetura_agente.md`, `subagents/subagents.md`, `system_prompt/README.md` e `langchain_update_version.md`."
+    },
+    {
+      "role": "user",
+      "content": "Falo a vector store"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "b3069d5f-6b26-47a8-99e3-b7b81ef6c472",
+      "name": null,
+      "content": "Busque as informações da base"
+    },
+    {
+      "type": "ai",
+      "id": "0e9acb91-30b1-4194-8b66-cf8f7b6150ef",
+      "name": null,
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "f678fba6-dda4-4104-8d02-78f7be29d5d1",
+      "name": null,
+      "content": "Documentos"
+    },
+    {
+      "type": "ai",
+      "id": "e8fc4ed7-02ab-43b9-85b7-9fc4cce5ec1b",
+      "name": null,
+      "content": "Quais documentos você quer consultar e quais informações devo buscar neles? Você pode anexar os arquivos ou informar onde estão.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "c102aff4-064f-4b69-9cf5-98feddc55d5c",
+      "name": null,
+      "content": "Resuma a base"
+    },
+    {
+      "type": "ai",
+      "id": "a4d8e40b-0dff-4484-8e56-4188e23ca1bd",
+      "name": null,
+      "content": "A documentação encontrada em `/workspace/docs/` trata do **LangChain Deep Agents**, com foco na construção e configuração de agentes de IA.\nEla cobre arquitetura modular com `AgentBuilder`, modelos, ferramentas, memória, prompts, skills, sumarização e delegação para subagentes, incluindo execução paralela e orquestração por JavaScript.\nTambém registra uma migração do LangChain para a série 1.x e módulos afetados; fontes principais: `arquitetura_agente.md`, `subagents/subagents.md`, `system_prompt/README.md` e `langchain_update_version.md`.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "f4db5cdc-620b-4122-a04f-4163c39b64e0",
+      "name": null,
+      "content": "Falo a vector store"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0b908142402380f1006b0b52b2704087d19c3a29442bd655dc",
+      "name": null,
+      "content": [
+        {
+          "id": "rs_0b908142402380f1006b0b52b47f1c87d1bd64d419541faaee",
+          "summary": [],
+          "type": "reasoning",
+          "content": [],
+          "index": 0,
+          "encrypted_content": "gAAAAABrC1K0CVbNoXjhznWDGGH7UzEhI3ptzqapIo_ENjFt1KL6cwvWNiPRV-iDCeNn8DUvUvwsRSCfbKJkEXZr7dgSd9rcQ45VH12GnjUgExST0e2vKZH0oLPmWT2lZNeY17ERXJOMHSA8F9VAqFtRSV4QhwFItcdmb-2lZzW0Q51GYSOhiCy1i-AWey3yS5offra2G1ZTpxnBjoNl38IucaezNvA6W73AKId3sHL7L7Zv84kTwQvmHY2JlTXtyO_8YGwooGQDMe9QEglUsSIQ-9mtFxBZiWAttTeOBHlLBQjUkWlvpW912p7QylQQ_7g871v3R0Mg21JQ_3L68hDjDq9zfKqmGPhlFfWanwcOkq70qRTUESyCotIrVvFsLE-ekgqBdsS0Cv6epETGLAOw9exQLCPkKd-IGhNeIL_Y-XeKnaOsO-w2oG2s-g4LjNhiPyMwrnksFyQeVYLpfgCVVIzREM6OgJxFLu4Z2f1vc1gv-Sw-9Z0nYY5axSUi7BPw1T2TwM2pfcRk-YRGDXaLwmPohM7v23AB8vg1stiA2MM657B-nOy4EUbZFAxCPc4d9avq_7mcRbZH51cx0J9khNqmYWNKJ_oj7fDgso_XA5LgTCFFep1HvkglClbVwPyUrUwafMot-ryhy-nFER4ed6B3Z5RGZB0Mng13g_uKW6v6IPzzw0Z0-WascCbsSbRbXc7GwzLZR-O3LDqeNfX8xcZ68UuzygF_c11sLStCIqEj56TCZmmb05QyXG9F2v0BYpH-INIMwILJ_YD6jeYnd2Jln1-4BhEfB6ZKmzVeQMefj8mz82RZV9vSqxxo6APJXyHg8T7LfyW91ZtIRGimq3Rgkg4BE_u8tuhkuPF5TK3KblwWtWqCSSiSv6dlw4u7aLGBm3xAhHFQzau-X_vSIRmjBChQJ-WAES2pTBbqSw6r8ZIYfLJ73NpfnFjEBdoREUa1c3hBWalgbhy561xK8OcQRVOhF1KD_rcG6WHij92NqAmo84xXn1X8w4hkJ_YnLmfLpxIJUrmb8aDcZQjkfWUTn3Wljl8xfFakl1OdM4N8zkDh1tL4qhFGfO_jug-nrHDB-WRSiZhmM5_CRV3RkMJ6t2MQD2RtiXq8QMqMzcF6OG-XwubRlaitK41W7q4Tc-nvz05aM1gSJy7qLSOdANV3W14TNRnurXl5KZCWhHEmL0tknTgvsi5tcSmso425NoxhV0H6aEP1dtiRaroOtt6FL1v0M9JjAqHreUMwzG4SAIREg3taW-WduLv1zJppzCoL8lbb6lIrOzSaVY3cdo0dgj1A06qAHmSjmvCkNqWmtMAxTA4w4KlxINPMcOW6AcOgPmdHfEmT72Kfh6kGMIKpYyYip1xWttBM8y7Ds8kgQLnSMZ2WniyCh3aAlT3xvxGFg8yqkswtPSefvWwoeYTs21hBYGxcxDs3DNCMdUur9lVX9e5znHTnTSyv1A0iN3E_AQC1BxJgFWbAskU3xmHRSrxcZJCGUA5qrDFKaikGybCcGCXB6Zouu2o5mRk3m7DsNecAOrDA75G7850hUcabqDLTUWkqQ5_mEmb-LL3JyLKMB4i-8KREcjS7j1hF3POELCkwQ7oVLGM6UNGuAFAIFgBrLdL-q0LyPuHv5mlbQm3TRpC4PXiAfBy0NyxlE2w24Jxo-ZhE8YEIGaeZIj_KIvisDmmiFLWN1uxUYfmWs6Fr1jmsEwUu07OLky1VJqDnzMyY9U98aWxXE0-5qetc2exsOKEoeQoh9pXNlWiyHNfyxJE7xh4VySTxoa84MqRcQWNTAXmf8mEv6KarmJE7fyH9wSjHR1hyDyGu9lU8H27f2sHXvev3miARmxW-5lk0E5Y8DC7GhB3hSURpBepCZPS3fpOcFMHrbaek2j0V4wE7FcamAlP6pwm6bCjUUC_yOqGJMvUf78dmOpM56PT6QgLlv6vkApnUHili4btTru_vRAt9zfXk0IY1OeX-HzhQ6v2iSDPLhhlSpB2XVCUrAERorswTHVWJjHZK-QNcz3PcCZN-vBvNMBKJsicBuW4alo0H5vz2atGb4EUMQoEweCGFhKGwvaYbUx4UyCnsQh0UGMqQfAEfSfbtZ3gMNyxUOxXzlKT0tFGHoZA5FGYSazmF_hRsGLgmQzvDsNkJBryd9ZizBgvDqNMilpYMtKmL64RYtoEMyL-toqll8b2aYiW22SXqIhlXEHT7JJARuO44CQc8a6Uq5-TFT4XteWTYWBoHxwA__RX2csW7dXXVAHgZZQDPSsDOMHrRJQA3aEkfUNcN5tPFdS8xWjOO6I_fKBkx705NXLDHxtHOdB_mTgfF8Njh23bUli9D4pFhktEqCaTlLEbOCOSGRy_LjBu9D8Oo_NwpaKoJHTk-8e6YLflYDnDfbgsNLRNnU25sZcZrPcnSGguIBB-gSQaEsl3yWWiK-8srNh9naF7LqIoicFehhMhV67zyxicYITM6KzfVHeAZUf-H-KdtutFcUHoQb00fAnh4Wxx0E7g8mMoZS0KW6wWw7hCum322Aae7j2HjWnGFGzQY8a14QrhjaWoMmBfHfdbK5MOq8_NibriBKln83Psqk5lzaOC5s_4l-Y_LP2cqFrjCPrsoiUCyTduD3V0ZDBhMp8rPwV6k93NoyptE3ftXS0K73Akj_yKgK9T0LcP6D3aMjDmc4lh4QeY3Nr5GpjDdX70RAy55MhhmOwykbOQyJq2296wWumeU4TqfEid6DLIZBtFkbbr-nSE25g19hfHk0-t0JD-VED1VRRe4y8Xl9gG4XlI_mo0g_D_yZeBhLVGEkhEl0dNpcl8gRh_T4vzUE1fdJdjbd8R44Vm7i_RXlMjghrmq7jvenHNNDueX8G4N7k_PtbI9c8dyLgqi7zmWXXftPaTVrTAcIrc7pdLsRGXQJz70rm-7kp3tJi-9r12mKRmyn1FFXNm68JOsn-kjEIcTpUw3qbWTZ6Zh3T6D5xN3ky--1ke-JLGg_xA_xsM-u5AoSZXzCaC4asyOAvLlQd925ZYXl1n56dgp885DLdcilS_e-wnvrJqanWX_mvdFK_8iN9zGUhav7SQS3HuelFnWracyoJevJcF5DooKtOPuDHpTlt5NiCDjbyAiQX5TopYkkH8-PHrDhqF-DU4ic22ooL5IJdQ2njLrqB7WiBFk6N8YBh5biuxTsSA0K_Vz63vj3E6QVyhTrywqKR20Aw2grMQR8cu2SRLn5HUdTIyBsUrNVVCRLK8g9JBH5UKz-T9jnS8HkAS3Gvw_jgueMoKdM2aCg44RRUEl0p45Jamf4tq3_pLTX3peq_3AsvXq9gIZMELcHc-zSUuo8469WfXX2jSseEeyYlVZ2V3_7q1BhibGXvkL6oCUC1ut_dCwIK_qMcVpUZ-UfVGkqBaY5swSTIYivVU3nMMDZnea1VeYNaqNoDcwmh6QDf4sq3qhmd35H74lZxT6qav_uQ4D-M66pg4tjz6LuJnjKQ=="
+        },
+        {
+          "type": "text",
+          "text": "Entendi: você quer um resumo do conteúdo da **vector store**, não dos arquivos locais — minha resposta anterior foi incorreta. Não tenho uma ferramenta de acesso à vector store nesta conversa; você pode disponibilizar uma integração de consulta ou exportar os documentos para eu resumir?",
+          "phase": "final_answer",
+          "index": 1,
+          "id": "msg_0b908142402380f1006b0b52b47f1487d19fa925cf382ee7ce"
+        }
+      ],
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 8676,
+        "output_tokens": 101,
+        "total_tokens": 8777,
+        "input_token_details": {
+          "cache_creation": 137,
+          "cache_read": 8536
+        },
+        "output_token_details": {
+          "reasoning": 39
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0b908142402380f1006b0b52b2704087d19c3a29442bd655dc",
+        "created_at": 1795904178.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

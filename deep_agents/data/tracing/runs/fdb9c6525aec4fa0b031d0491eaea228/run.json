@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "fdb9c6525aec4fa0b031d0491eaea228",
+  "label": null,
+  "session_id": "20261129-080147",
+  "turn": 3,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-29T11:10:36.713+00:00",
+  "ended_at": "2026-11-29T11:10:44.915+00:00",
+  "duration_s": 8.1956,
+  "input": {
+    "user_message": "A quais catalogos você tem acesso?",
+    "history_messages": 3,
+    "history_chars": 1406
+  },
+  "output": {
+    "answer": "Encontrei estes catálogos na base. A ferramenta não lista os documentos. Ela só devolve trechos parecidos com a busca, então esta lista é uma amostra e pode estar incompleta.\n\n**O Boticário**\n- Ciclo 05-2025\n- Ciclo 07-2025 (12/05 a 25/05/2025)\n- Ciclo 14-2025 (22/09 a 12/10/2025)\n- Ciclo 16-2025 (03/11 a 30/11/2025, com ofertas de Beauty November)\n- Ciclo 01-2026 (26/12/2025 a 18/01/2026), cujo arquivo se chama \"Boticário Ciclo 01-2026.pdf\"\n- Ciclo 02-2026 (19/01 a 08/02/2026)\n- Ciclo 03-2026 (09/02 a 01/03/2026)\n\n**O.U.i**\n- Catálogo Digital O.U.i Ciclo 01-2026\n\nOs catálogos de O Boticário trazem perfumaria, maquiagem, cabelos, cuidados corporais, infantil, pets, casa e kits de presente. O catálogo da O.U.i traz perfumaria, com a linha Paris.\n\nPosso buscar outros ciclos ou marcas, se você quiser.\n\n**Fontes:** nomes dos arquivos retornados pela base.",
+    "answer_chars": 863,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "anthropic:claude-sonnet-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "config_hash": "7b2c6998c826800a",
+  "config_path": "configs/7b2c6998c826800a.json",
+  "totals": {
+    "llm_calls": 2,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 59150,
+    "output_tokens": 695,
+    "total_tokens": 59845,
+    "cache_read_tokens": 32777,
+    "cache_creation_tokens": 26367,
+    "reasoning_tokens": 74,
+    "cost_usd": 0.076157,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 8.1956,
+    "llm_time_s": 6.3891,
+    "tool_time_s": 3.4712,
+    "time_to_first_llm_token_s": 1.2061,
+    "time_to_first_response_delta_s": 8.1788,
+    "response_stream_s": 0.016,
+    "n_response_deltas": 73
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 59150,
+      "output_tokens": 695,
+      "cost_usd": 0.076157,
+      "tool_calls": 2,
+      "llm_time_s": 6.3891
+    }
+  },
+  "by_tool": {
+    "similarity_search": {
+      "calls": 2,
+      "errors": 0,
+      "total_s": 3.4712,
+      "max_s": 1.7366,
+      "avg_s": 1.7356
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "b264d869",
+    "llm_calls": 2,
+    "errors": 0,
+    "input_tokens": 59150,
+    "output_tokens": 695,
+    "total_tokens": 59845,
+    "cache_read_tokens": 32777,
+    "reasoning_tokens": 74,
+    "llm_time_s": 6.392,
+    "wall_time_s": 8.196,
+    "tools_executed": 2,
+    "cost_usd": 0.0761572,
+    "models": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 2,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 2,
+    "tools": {
+      "similarity_search": 2
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "eecfa50",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "fdb9c6525aec4fa0b031d0491eaea228",
+    "session_id": "20261129-080147",
+    "turn": 3,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-29T11:10:36.713+00:00",
+    "duration_s": 8.1956,
+    "user_message": "A quais catalogos você tem acesso?",
+    "answer_preview": "Encontrei estes catálogos na base. A ferramenta não lista os documentos. Ela só devolve trechos parecidos com a busca, então esta lista é uma amostra e pode estar incompleta. **O Boticário** - Ciclo 0… [+658 chars truncados]",
+    "model": "anthropic:claude-sonnet-5-5",
+    "config_hash": "7b2c6998c826800a",
+    "input_tokens": 59150,
+    "output_tokens": 695,
+    "cost_usd": 0.076157,
+    "llm_calls": 2,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/fdb9c6525aec4fa0b031d0491eaea228"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 19782
+    },
+    "llm_calls.json": {
+      "bytes": 149321
+    },
+    "tool_calls.json": {
+      "bytes": 95596
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 59382
+    },
+    "response.json": {
+      "bytes": 2562
+    },
+    "sources.json": {
+      "bytes": 5267
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 55149
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

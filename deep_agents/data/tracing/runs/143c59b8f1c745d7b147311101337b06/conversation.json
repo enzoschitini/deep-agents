@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "run_id": "143c59b8f1c745d7b147311101337b06",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "Busque as informações da base"
+    },
+    {
+      "role": "assistant",
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo."
+    },
+    {
+      "role": "user",
+      "content": "Documentos"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "af93b98d-0763-4bd3-9b63-48d091f7f720",
+      "name": null,
+      "content": "Busque as informações da base"
+    },
+    {
+      "type": "ai",
+      "id": "dc160a08-ae20-4d92-9678-5df9c351320f",
+      "name": null,
+      "content": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "56897f79-8d45-4e65-8e11-d9fb2fda28a6",
+      "name": null,
+      "content": "Documentos"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0752f29950df50a1006b0b528cee5087d19af79a5bd0ca73a6",
+      "name": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Quais documentos você quer consultar e quais informações devo buscar neles? Você pode anexar os arquivos ou informar onde estão.",
+          "phase": "final_answer",
+          "index": 0,
+          "id": "msg_0752f29950df50a1006b0b528e5ac087d1b1a48930fb838e4f"
+        }
+      ],
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 8500,
+        "output_tokens": 29,
+        "total_tokens": 8529,
+        "input_token_details": {
+          "cache_creation": 34,
+          "cache_read": 8463
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0752f29950df50a1006b0b528cee5087d19af79a5bd0ca73a6",
+        "created_at": 1795904141.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

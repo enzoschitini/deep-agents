@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "run_id": "79096982f4f34c2fad0e942bb5f936eb",
+  "answer": "Oi! Como posso te ajudar hoje? Se quiser, posso pesquisar na web, resumir textos ou preparar um relatório sobre um tema.",
+  "segments": [
+    {
+      "message_id": "lc_run--01a213f5-4550-7b51-98a3-35fa3262f74b",
+      "final": true,
+      "text": "Oi! Como posso te ajudar hoje? Se quiser, posso pesquisar na web, resumir textos ou preparar um relatório sobre um tema.",
+      "n_deltas": 21,
+      "first_delta_at": "2026-11-25T18:26:14.481+00:00",
+      "last_delta_at": "2026-11-25T18:26:14.547+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 3.704,
+    "response_stream_s": 0.066,
+    "n_response_deltas": 21
+  }
+}

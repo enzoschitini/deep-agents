@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "run_id": "416413b45a1b4fa19336c8866dff544e",
+  "answer": "Desculpe: apresentei a tabela como atual sem confirmar a atualização. A nova consulta também trouxe recortes de rodadas diferentes, então não consigo garantir a classificação de hoje; você quer a tabela de qual temporada ou data?",
+  "segments": [
+    {
+      "message_id": "resp_0ed33aa0a6a372a4006b0de0b6652887d2855b581d64c15e0b",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "resp_0ed33aa0a6a372a4006b0de0b98d2c87d2a10d839b2182267a",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "resp_0ed33aa0a6a372a4006b0de0bd5afc87d29a01f32874c8eba1",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "resp_0ed33aa0a6a372a4006b0de0c05f2887d29e70f362f1083d80",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22e36-03f8-7223-8baa-ae331fd759f3",
+      "final": null,
+      "text": "Desculpe: apresentei a tabela como atual sem confirmar a atualização. A nova consulta também trouxe recortes de rodadas diferentes, então não consigo garantir a classificação de hoje; você quer a tabela de qual temporada ou data?",
+      "n_deltas": 36,
+      "first_delta_at": "2026-11-30T20:47:03.357+00:00",
+      "last_delta_at": "2026-11-30T20:47:04.734+00:00"
+    },
+    {
+      "message_id": "resp_0ed33aa0a6a372a4006b0de0c5c91487d2aed79e5af3911c2c",
+      "final": true,
+      "text": "Desculpe: apresentei a tabela como atual sem confirmar a atualização. A nova consulta também trouxe recortes de rodadas diferentes, então não consigo garantir a classificação de hoje; você quer a tabela de qual temporada ou data?",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 17.6337,
+    "response_stream_s": 1.3768,
+    "n_response_deltas": 36
+  }
+}

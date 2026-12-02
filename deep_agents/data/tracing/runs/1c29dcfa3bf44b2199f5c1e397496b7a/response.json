@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "run_id": "1c29dcfa3bf44b2199f5c1e397496b7a",
+  "answer": "Minha principal indicação seria o **Malbec Desodorante Colônia, 100 ml**, para quem gosta de fragrâncias amadeiradas: ele traz notas de bergamota, musgo e pimenta, é vegano e tem opção de refil.\n\nNo **Catálogo Digital O Boticário Ciclo 02-2026**, aparece por **R$ 209,90** — valor daquele ciclo, sujeito a atualização. Você prefere um perfume mais marcante ou mais fresco?",
+  "segments": [
+    {
+      "message_id": "resp_03c301e344a2d016006b0c08716fd487d190293a5a69d5dda8",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22701-0dd8-7603-8497-22ec38977e17",
+      "final": null,
+      "text": "Minha principal indicação seria o **Malbec Desodorante Colônia, 100 ml**, para quem gosta de fragrâncias amadeiradas: ele traz notas de bergamota, musgo e pimenta, é vegano e tem opção de refil.\n\nNo **Catálogo Digital O Boticário Ciclo 02-2026**, aparece por **R$ 209,90** — valor daquele ciclo, sujeito a atualização. Você prefere um perfume mais marcante ou mais fresco?",
+      "n_deltas": 58,
+      "first_delta_at": "2026-11-29T11:11:51.549+00:00",
+      "last_delta_at": "2026-11-29T11:11:53.249+00:00"
+    },
+    {
+      "message_id": "resp_03c301e344a2d016006b0c087666f487d1b44be2df74875c6a",
+      "final": true,
+      "text": "Minha principal indicação seria o **Malbec Desodorante Colônia, 100 ml**, para quem gosta de fragrâncias amadeiradas: ele traz notas de bergamota, musgo e pimenta, é vegano e tem opção de refil.\n\nNo **Catálogo Digital O Boticário Ciclo 02-2026**, aparece por **R$ 209,90** — valor daquele ciclo, sujeito a atualização. Você prefere um perfume mais marcante ou mais fresco?",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 7.0933,
+    "response_stream_s": 1.7007,
+    "n_response_deltas": 58
+  }
+}

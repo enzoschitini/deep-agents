@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "run_id": "c8e7f4c52358412eadb3aeb4ef149485",
+  "label": null,
+  "session_id": "20261129-080147",
+  "turn": 3,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-29T11:12:55.914+00:00",
+  "ended_at": "2026-11-29T11:13:26.298+00:00",
+  "duration_s": 30.3767,
+  "input": {
+    "user_message": "Quero outro melhor! Está ruim",
+    "history_messages": 9,
+    "history_chars": 3790
+  },
+  "output": {
+    "answer": "**Post para Instagram: Malbec Desodorante Colônia**\n\nAntes de chegar ao seu pulso, o álcool descansou em barril de carvalho. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, é feito de tempo bem usado.\n\n🪵 Fragrância amadeirada, com exclusivo álcool vínico envelhecido em barris de carvalho\n🌿 Notas de bergamota, musgo e pimenta\n♻️ Acabou? Leve o refil e mantenha a sua marca\n\nPara deixar sua marca por onde passar.\n\nQuer o seu? Me chama no direct. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #Amadeirado #PerfumariaMasculina #Colônia #SeuEstilo\n\n**Ideia visual:** close do frasco sobre um barril ou tábua de carvalho, com luz lateral quente e um fundo escuro. Na arte, a frase \"Antes de chegar a você, descansou em carvalho.\"\n\n**Antes de publicar:**\n- Preço no catálogo: R$ 184,90 (de R$ 209,90) no Ciclo 03-2026. Confirme se o valor e a oferta continuam valendo, e se o produto segue disponível, porque o catálogo é do início do ano.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+    "answer_chars": 982,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "anthropic:claude-sonnet-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "config_hash": "7b2c6998c826800a",
+  "config_path": "configs/7b2c6998c826800a.json",
+  "totals": {
+    "llm_calls": 3,
+    "main_llm_calls": 3,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 93872,
+    "output_tokens": 3319,
+    "total_tokens": 97191,
+    "cache_read_tokens": 63472,
+    "cache_creation_tokens": 30392,
+    "reasoning_tokens": 2349,
+    "cost_usd": 0.115533,
+    "tool_calls": 5,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 30.3767,
+    "llm_time_s": 26.3606,
+    "tool_time_s": 5.4534,
+    "time_to_first_llm_token_s": 1.6015,
+    "time_to_first_response_delta_s": 30.3656,
+    "response_stream_s": 0.013,
+    "n_response_deltas": 76
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 3,
+      "input_tokens": 93872,
+      "output_tokens": 3319,
+      "cost_usd": 0.115533,
+      "tool_calls": 5,
+      "llm_time_s": 26.3606
+    }
+  },
+  "by_tool": {
+    "read_file": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 0.0094,
+      "max_s": 0.0094,
+      "avg_s": 0.0094
+    },
+    "similarity_search": {
+      "calls": 4,
+      "errors": 0,
+      "total_s": 5.444,
+      "max_s": 1.963,
+      "avg_s": 1.361
+    }
+  },
+  "skills_used": [
+    "post-redes-sociais"
+  ],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "1d11ee8d",
+    "llm_calls": 3,
+    "errors": 0,
+    "input_tokens": 93872,
+    "output_tokens": 3319,
+    "total_tokens": 97191,
+    "cache_read_tokens": 63472,
+    "reasoning_tokens": 2349,
+    "llm_time_s": 26.365,
+    "wall_time_s": 30.377,
+    "tools_executed": 5,
+    "cost_usd": 0.11553320000000002,
+    "models": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 5,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 3,
+    "tools": {
+      "read_file": 1,
+      "similarity_search": 4
+    },
+    "skills": [
+      "post-redes-sociais"
+    ],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "eecfa50",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "c8e7f4c52358412eadb3aeb4ef149485",
+    "session_id": "20261129-080147",
+    "turn": 3,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-29T11:12:55.914+00:00",
+    "duration_s": 30.3767,
+    "user_message": "Quero outro melhor! Está ruim",
+    "answer_preview": "**Post para Instagram: Malbec Desodorante Colônia** Antes de chegar ao seu pulso, o álcool descansou em barril de carvalho. 🪵 O Malbec Desodorante Colônia, 100 ml, é feito de tempo bem usado. 🪵 Fragrâ… [+773 chars truncados]",
+    "model": "anthropic:claude-sonnet-5-5",
+    "config_hash": "7b2c6998c826800a",
+    "input_tokens": 93872,
+    "output_tokens": 3319,
+    "cost_usd": 0.115533,
+    "llm_calls": 3,
+    "tool_calls": 5,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/c8e7f4c52358412eadb3aeb4ef149485"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 29288
+    },
+    "llm_calls.json": {
+      "bytes": 254168
+    },
+    "tool_calls.json": {
+      "bytes": 119408
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 70668
+    },
+    "response.json": {
+      "bytes": 3053
+    },
+    "sources.json": {
+      "bytes": 6255
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 83121
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

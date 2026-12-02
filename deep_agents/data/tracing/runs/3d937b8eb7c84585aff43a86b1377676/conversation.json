@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "run_id": "3d937b8eb7c84585aff43a86b1377676",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "oi"
+    },
+    {
+      "role": "assistant",
+      "content": "Oi! Sou a Laura. Como posso ajudar?"
+    },
+    {
+      "role": "user",
+      "content": "oi"
+    },
+    {
+      "role": "assistant",
+      "content": "Oi! O que você precisa hoje?"
+    },
+    {
+      "role": "user",
+      "content": "Qual seu nome?"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "aa80aa95-2ac6-4880-bd2f-d2aaccdd2c27",
+      "name": null,
+      "content": "oi"
+    },
+    {
+      "type": "ai",
+      "id": "060a4023-cea8-4f9e-a898-325f37a6ccfe",
+      "name": null,
+      "content": "Oi! Sou a Laura. Como posso ajudar?",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "db389c0b-3738-4a42-a751-a5a5aa2745ac",
+      "name": null,
+      "content": "oi"
+    },
+    {
+      "type": "ai",
+      "id": "52ad40ca-dfe2-450f-b5d7-dd126c6011a8",
+      "name": null,
+      "content": "Oi! O que você precisa hoje?",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "d6bfc412-35f3-42f1-a22d-8dcc5318fb86",
+      "name": null,
+      "content": "Qual seu nome?"
+    },
+    {
+      "type": "ai",
+      "id": "lc_run--01a22d0a-3913-7163-9abc-5b1b9c962ebb",
+      "name": null,
+      "content": "Meu nome é Laura. Como posso ajudar você?",
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 9715,
+        "output_tokens": 11,
+        "total_tokens": 9726,
+        "input_token_details": {
+          "audio": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "stop",
+        "model_name": "gpt-4.1-2025-04-14",
+        "system_fingerprint": "fp_2695390e1d",
+        "service_tier": "default",
+        "model_provider": "openai"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

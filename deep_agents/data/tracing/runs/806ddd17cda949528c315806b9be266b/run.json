@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "run_id": "806ddd17cda949528c315806b9be266b",
+  "label": null,
+  "session_id": "20261130-174439",
+  "turn": 1,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-30T20:45:28.592+00:00",
+  "ended_at": "2026-11-30T20:45:58.687+00:00",
+  "duration_s": 30.0362,
+  "input": {
+    "user_message": "Tabela LaLiga",
+    "history_messages": 1,
+    "history_chars": 13
+  },
+  "output": {
+    "answer": "### LaLiga 2026/27 — classificação\n\n**Primeiros colocados na tabela retornada pelo site oficial:**\n\n| Pos. | Time | Pontos | Jogos |\n|---:|---|---:|---:|\n| 1º | Barcelona | 36 | 13 |\n| 2º | Real Madrid | 33 | 13 |\n| 3º | Atlético de Madrid | 31 | 13 |\n| 4º | Betis | 27 | 13 |\n| 5º | Real Sociedad | 22 | 13 |\n| 6º | Sevilla | 19 | 13 |\n| 7º | Racing Santander | 17 | 13 |\n\n**Atenção:** as fontes consultadas mostram rodadas diferentes; não consegui confirmar a tabela completa atualizada em 30/11/2026.\n\n**Fonte:** [Classificação oficial da LaLiga](https://www.laliga.com/laliga-easports/clasificacion).",
+    "answer_chars": 604,
+    "n_sources": 7
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "e2cdad01264366e6",
+  "config_path": "configs/e2cdad01264366e6.json",
+  "totals": {
+    "llm_calls": 5,
+    "main_llm_calls": 5,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 62215,
+    "output_tokens": 463,
+    "total_tokens": 62678,
+    "cache_read_tokens": 37139,
+    "cache_creation_tokens": 25061,
+    "reasoning_tokens": 56,
+    "cost_usd": 0.071026,
+    "tool_calls": 4,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 30.0362,
+    "llm_time_s": 25.6075,
+    "tool_time_s": 4.2736,
+    "time_to_first_llm_token_s": 2.1912,
+    "time_to_first_response_delta_s": 26.7356,
+    "response_stream_s": 3.3583,
+    "n_response_deltas": 104
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 5,
+      "input_tokens": 62215,
+      "output_tokens": 463,
+      "cost_usd": 0.071027,
+      "tool_calls": 4,
+      "llm_time_s": 25.6075
+    }
+  },
+  "by_tool": {
+    "read_file": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 0.0068,
+      "max_s": 0.0068,
+      "avg_s": 0.0068
+    },
+    "internet_search": {
+      "calls": 3,
+      "errors": 0,
+      "total_s": 4.2668,
+      "max_s": 1.5785,
+      "avg_s": 1.4223
+    }
+  },
+  "skills_used": [
+    "busca-na-web"
+  ],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "281310c5",
+    "llm_calls": 5,
+    "errors": 0,
+    "input_tokens": 62215,
+    "output_tokens": 463,
+    "total_tokens": 62678,
+    "cache_read_tokens": 37139,
+    "reasoning_tokens": 56,
+    "llm_time_s": 25.615,
+    "wall_time_s": 30.036,
+    "tools_executed": 4,
+    "cost_usd": 0.0710264,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 4,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 5,
+    "tools": {
+      "read_file": 1,
+      "internet_search": 3
+    },
+    "skills": [
+      "busca-na-web"
+    ],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "d8aca84",
+      "branch": "release/langchain-deep-agents",
+      "dirty": false
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "806ddd17cda949528c315806b9be266b",
+    "session_id": "20261130-174439",
+    "turn": 1,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-30T20:45:28.592+00:00",
+    "duration_s": 30.0362,
+    "user_message": "Tabela LaLiga",
+    "answer_preview": "### LaLiga 2026/27 — classificação **Primeiros colocados na tabela retornada pelo site oficial:** | Pos. | Time | Pontos | Jogos | |---:|---|---:|---:| | 1º | Barcelona | 36 | 13 | | 2º | Real Madrid … [+400 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "e2cdad01264366e6",
+    "input_tokens": 62215,
+    "output_tokens": 463,
+    "cost_usd": 0.071026,
+    "llm_calls": 5,
+    "tool_calls": 4,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/806ddd17cda949528c315806b9be266b"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 37886
+    },
+    "llm_calls.json": {
+      "bytes": 299519
+    },
+    "tool_calls.json": {
+      "bytes": 34090
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 94077
+    },
+    "response.json": {
+      "bytes": 3541
+    },
+    "sources.json": {
+      "bytes": 4102
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 32469
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

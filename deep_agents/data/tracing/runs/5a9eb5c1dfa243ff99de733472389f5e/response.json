@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "5a9eb5c1dfa243ff99de733472389f5e",
+  "answer": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+  "segments": [
+    {
+      "message_id": "lc_run--01a2243a-4908-7a81-b661-953fcb844ef9",
+      "final": null,
+      "text": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+      "n_deltas": 18,
+      "first_delta_at": "2026-11-28T22:15:31.529+00:00",
+      "last_delta_at": "2026-11-28T22:15:32.031+00:00"
+    },
+    {
+      "message_id": "resp_061374eede1ef30f006b0b528246b887d1a591c953157986d3",
+      "final": true,
+      "text": "Qual base você quer consultar e quais informações deseja buscar? Envie o nome, link ou caminho do arquivo.",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 2.2951,
+    "response_stream_s": 0.5013,
+    "n_response_deltas": 18
+  }
+}

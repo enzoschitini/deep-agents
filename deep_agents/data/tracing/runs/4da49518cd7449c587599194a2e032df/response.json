@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "4da49518cd7449c587599194a2e032df",
+  "answer": "**Post Instagram – Dia das Mães**\n\n**Legenda:**\n\n💐 Mãe não é só amor. É o amor que transborda. 💐\n\nNeste Dia das Mães, presenteie quem equilibra delicadeza e intensidade com o **Kit Presente Lily O Boticário**. 💛\n\n✨ O que vem na caixa:\n🌸 Lily Eau de Parfum, 75 ml\n🌸 Creme Acetinado Desodorante Hidratante Corporal, 250 g\n🎁 Caixa de presente com flores em relevo 3D e detalhes metalizados, que já é um presente antes de ser aberta\n\n💝 Por que ela vai amar:\n✔️ Perfume e hidratação no mesmo presente\n✔️ Edição limitada, com embalagem exclusiva\n✔️ Vem com um voucher que pode virar desconto ou experiência\n\n💰 ~~De R$ 439,80~~\n**Por R$ 373,90** (economize R$ 65,90!)\n\n👉 Peça o seu agora, antes que acabe.\nMarque aquela mãe que merece o mundo! 🥰\n\n#DiaDasMães #Presente #OBoticário #Lily #KitPresente #PresenteParaMãe #AmorDeMãe\n\n**Sugestão de arte (carrossel):**\n1. Capa: \"O amor que transborda\" com o kit entre flores.\n2. Itens do kit.\n3. Benefícios.\n4. Preço com a faixa \"Economize R$ 65,90\".\n\n**Atenção:** a base não tem a data de validade da oferta do Kit Lily. Os dados vêm do \"Catálogo Digital O Boticário Ciclo 05-2025\", que é de 2025, então o preço e a promoção podem ter mudado. Confirme com o revendedor antes de publicar. Os benefícios citados são os que o catálogo traz, e não encontrei nele a descrição das notas do perfume.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 05-2025.pdf (base de conhecimento)",
+  "segments": [
+    {
+      "message_id": "lc_run--01a226e7-7fd0-7d33-b401-756be011d6fc",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a226e7-909a-74f2-8fdd-77b399de484c",
+      "final": true,
+      "text": "**Post Instagram – Dia das Mães**\n\n**Legenda:**\n\n💐 Mãe não é só amor. É o amor que transborda. 💐\n\nNeste Dia das Mães, presenteie quem equilibra delicadeza e intensidade com o **Kit Presente Lily O Boticário**. 💛\n\n✨ O que vem na caixa:\n🌸 Lily Eau de Parfum, 75 ml\n🌸 Creme Acetinado Desodorante Hidratante Corporal, 250 g\n🎁 Caixa de presente com flores em relevo 3D e detalhes metalizados, que já é um presente antes de ser aberta\n\n💝 Por que ela vai amar:\n✔️ Perfume e hidratação no mesmo presente\n✔️ Edição limitada, com embalagem exclusiva\n✔️ Vem com um voucher que pode virar desconto ou experiência\n\n💰 ~~De R$ 439,80~~\n**Por R$ 373,90** (economize R$ 65,90!)\n\n👉 Peça o seu agora, antes que acabe.\nMarque aquela mãe que merece o mundo! 🥰\n\n#DiaDasMães #Presente #OBoticário #Lily #KitPresente #PresenteParaMãe #AmorDeMãe\n\n**Sugestão de arte (carrossel):**\n1. Capa: \"O amor que transborda\" com o kit entre flores.\n2. Itens do kit.\n3. Benefícios.\n4. Preço com a faixa \"Economize R$ 65,90\".\n\n**Atenção:** a base não tem a data de validade da oferta do Kit Lily. Os dados vêm do \"Catálogo Digital O Boticário Ciclo 05-2025\", que é de 2025, então o preço e a promoção podem ter mudado. Confirme com o revendedor antes de publicar. Os benefícios citados são os que o catálogo traz, e não encontrei nele a descrição das notas do perfume.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 05-2025.pdf (base de conhecimento)",
+      "n_deltas": 132,
+      "first_delta_at": "2026-11-29T10:44:07.945+00:00",
+      "last_delta_at": "2026-11-29T10:44:07.974+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 12.5496,
+    "response_stream_s": 0.0293,
+    "n_response_deltas": 132
+  }
+}

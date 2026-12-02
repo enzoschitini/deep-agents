@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "run_id": "ae7b04c746c641d0b78653b23f544742",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "oi"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "5cb0362b-9229-42ce-b00f-3d6edbaa824e",
+      "name": null,
+      "content": "oi"
+    },
+    {
+      "type": "ai",
+      "id": "resp_0d8891221cbbfc97006b103adddb6087d2a750c9a75ed6f3fe",
+      "name": null,
+      "content": [
+        {
+          "type": "text",
+          "text": "Oi! Sou a Laura. Como posso ajudar?",
+          "phase": "final_answer",
+          "index": 0,
+          "id": "msg_0d8891221cbbfc97006b103adec61487d29a969523754174f9"
+        }
+      ],
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 9872,
+        "output_tokens": 14,
+        "total_tokens": 9886,
+        "input_token_details": {
+          "cache_creation": 9869,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "model_provider": "openai",
+        "id": "resp_0d8891221cbbfc97006b103adddb6087d2a750c9a75ed6f3fe",
+        "created_at": 1796225757.0,
+        "metadata": {},
+        "model": "gpt-6.1-sol",
+        "object": "response",
+        "service_tier": "default",
+        "status": "completed",
+        "model_name": "gpt-6.1-sol"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

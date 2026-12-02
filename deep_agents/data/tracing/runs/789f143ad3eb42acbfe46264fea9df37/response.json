@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "789f143ad3eb42acbfe46264fea9df37",
+  "answer": "Olá, Eva! Sou a Laura, como posso ajudar você hoje?",
+  "segments": [
+    {
+      "message_id": "lc_run--01a2134e-c0ed-7420-ac6d-d11a0a8717ae",
+      "final": null,
+      "text": "Olá, Eva! Sou a Laura, como posso ajudar você hoje?",
+      "n_deltas": 10,
+      "first_delta_at": "2026-11-25T15:24:20.651+00:00",
+      "last_delta_at": "2026-11-25T15:24:21.212+00:00"
+    },
+    {
+      "message_id": "resp_01830e8fefb952b2006b06fda34bf487d2aeff97a538684f2a",
+      "final": true,
+      "text": "Olá, Eva! Sou a Laura, como posso ajudar você hoje?",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 2.666,
+    "response_stream_s": 0.5605,
+    "n_response_deltas": 10
+  }
+}

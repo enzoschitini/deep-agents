@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "run_id": "dae9678429db42aa9da7e1daaf8dcba9",
+  "answer": "**Post para Instagram: Malbec Desodorante Colônia**\n\nDo barril de carvalho para o seu próximo encontro. O caminho passa por Malbec. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, traz uma fragrância amadeirada produzida com exclusivo álcool vínico envelhecido em barris de carvalho.\n\n✨ É esse detalhe de origem que dá personalidade à escolha de quem prefere os amadeirados.\n\n👔 Você escolhe a camisa, acerta os detalhes e finaliza com um perfume que combina com o seu estilo. Sem precisar inventar um personagem.\n\nMe chama no direct para encontrar o seu Malbec. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #FragranciaAmadeirada #PerfumariaMasculina #SeuEstilo\n\n**Ideia visual:** frasco sobre uma superfície de madeira, com luz lateral quente e uma camisa ao fundo; na arte, a frase “Sua assinatura começa nos detalhes”.\n\n**Antes de publicar:**\n- Confirme o preço e a disponibilidade: no Ciclo 03-2026, o frasco de 100 ml aparece de R$ 209,90 por R$ 184,90, mas essa oferta não está confirmada para hoje.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+  "segments": [
+    {
+      "message_id": "resp_004d3374b930b33d006b0c088c5b3487d1839d1ce9d50eac27",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "resp_004d3374b930b33d006b0c088ed10c87d1b01bbe07525f60af",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "resp_004d3374b930b33d006b0c08941e4487d1a1d0ffac6257c0f9",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22701-9208-7112-83de-255642477cf7",
+      "final": null,
+      "text": "**Post para Instagram: Malbec Desodorante Colônia**\n\nDo barril de carvalho para o seu próximo encontro. O caminho passa por Malbec. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, traz uma fragrância amadeirada produzida com exclusivo álcool vínico envelhecido em barris de carvalho.\n\n✨ É esse detalhe de origem que dá personalidade à escolha de quem prefere os amadeirados.\n\n👔 Você escolhe a camisa, acerta os detalhes e finaliza com um perfume que combina com o seu estilo. Sem precisar inventar um personagem.\n\nMe chama no direct para encontrar o seu Malbec. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #FragranciaAmadeirada #PerfumariaMasculina #SeuEstilo\n\n**Ideia visual:** frasco sobre uma superfície de madeira, com luz lateral quente e uma camisa ao fundo; na arte, a frase “Sua assinatura começa nos detalhes”.\n\n**Antes de publicar:**\n- Confirme o preço e a disponibilidade: no Ciclo 03-2026, o frasco de 100 ml aparece de R$ 209,90 por R$ 184,90, mas essa oferta não está confirmada para hoje.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+      "n_deltas": 163,
+      "first_delta_at": "2026-11-29T11:12:25.755+00:00",
+      "last_delta_at": "2026-11-29T11:12:29.962+00:00"
+    },
+    {
+      "message_id": "resp_004d3374b930b33d006b0c0898448487d1bc9c155a213243cc",
+      "final": true,
+      "text": "**Post para Instagram: Malbec Desodorante Colônia**\n\nDo barril de carvalho para o seu próximo encontro. O caminho passa por Malbec. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, traz uma fragrância amadeirada produzida com exclusivo álcool vínico envelhecido em barris de carvalho.\n\n✨ É esse detalhe de origem que dá personalidade à escolha de quem prefere os amadeirados.\n\n👔 Você escolhe a camisa, acerta os detalhes e finaliza com um perfume que combina com o seu estilo. Sem precisar inventar um personagem.\n\nMe chama no direct para encontrar o seu Malbec. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #FragranciaAmadeirada #PerfumariaMasculina #SeuEstilo\n\n**Ideia visual:** frasco sobre uma superfície de madeira, com luz lateral quente e uma camisa ao fundo; na arte, a frase “Sua assinatura começa nos detalhes”.\n\n**Antes de publicar:**\n- Confirme o preço e a disponibilidade: no Ciclo 03-2026, o frasco de 100 ml aparece de R$ 209,90 por R$ 184,90, mas essa oferta não está confirmada para hoje.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 13.7807,
+    "response_stream_s": 4.2073,
+    "n_response_deltas": 163
+  }
+}

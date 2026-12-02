@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "b900a3173ca647f6b522be71d06692d5",
+  "label": null,
+  "session_id": "20261125-122409",
+  "turn": 3,
+  "origin": "cli",
+  "status": "completed",
+  "started_at": "2026-11-25T15:29:27.591+00:00",
+  "ended_at": "2026-11-25T15:29:37.109+00:00",
+  "duration_s": 9.5106,
+  "input": {
+    "user_message": "Entendi",
+    "history_messages": 5,
+    "history_chars": 200
+  },
+  "output": {
+    "answer": "A Espanha ganhou a Copa do Mundo de 2026. Venceu a Argentina por 1 a 0 na final, no MetLife Stadium, nos Estados Unidos. Essa informação vem só da Wikipédia, e não confirmei em uma segunda fonte.\n\nSe você quis dizer outra Copa, como a Libertadores ou a Copa do Brasil, me diga qual.\n\nFonte: Lista de finais da Copa do Mundo FIFA – Wikipédia (https://pt.wikipedia.org/wiki/Lista_de_finais_da_Copa_do_Mundo_FIFA)",
+    "answer_chars": 410,
+    "n_sources": 5
+  },
+  "model": {
+    "spec": "anthropic:claude-sonnet-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "config_hash": "8b99892fe2df4d1f",
+  "config_path": "configs/8b99892fe2df4d1f.json",
+  "totals": {
+    "llm_calls": 2,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 30550,
+    "output_tokens": 431,
+    "total_tokens": 30981,
+    "cache_read_tokens": 14118,
+    "cache_creation_tokens": 16426,
+    "reasoning_tokens": 108,
+    "cost_usd": 0.046799,
+    "tool_calls": 1,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 9.5106,
+    "llm_time_s": 4.9178,
+    "tool_time_s": 4.495,
+    "time_to_first_llm_token_s": 1.1376,
+    "time_to_first_response_delta_s": 9.4894,
+    "response_stream_s": 0.0207,
+    "n_response_deltas": 35
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 30550,
+      "output_tokens": 431,
+      "cost_usd": 0.046799,
+      "tool_calls": 1,
+      "llm_time_s": 4.9178
+    }
+  },
+  "by_tool": {
+    "internet_search": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 4.495,
+      "max_s": 4.495,
+      "avg_s": 4.495
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "c04920bd",
+    "llm_calls": 2,
+    "errors": 0,
+    "input_tokens": 30550,
+    "output_tokens": 431,
+    "total_tokens": 30981,
+    "cache_read_tokens": 14118,
+    "reasoning_tokens": 108,
+    "llm_time_s": 4.92,
+    "wall_time_s": 9.511,
+    "tools_executed": 1,
+    "cost_usd": 0.0467988,
+    "models": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 1,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 2,
+    "tools": {
+      "internet_search": 1
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "0eec8f6",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "b900a3173ca647f6b522be71d06692d5",
+    "session_id": "20261125-122409",
+    "turn": 3,
+    "origin": "cli",
+    "status": "completed",
+    "started_at": "2026-11-25T15:29:27.591+00:00",
+    "duration_s": 9.5106,
+    "user_message": "Entendi",
+    "answer_preview": "A Espanha ganhou a Copa do Mundo de 2026. Venceu a Argentina por 1 a 0 na final, no MetLife Stadium, nos Estados Unidos. Essa informação vem só da Wikipédia, e não confirmei em uma segunda fonte. Se v… [+208 chars truncados]",
+    "model": "anthropic:claude-sonnet-5-5",
+    "config_hash": "8b99892fe2df4d1f",
+    "input_tokens": 30550,
+    "output_tokens": 431,
+    "cost_usd": 0.046799,
+    "llm_calls": 2,
+    "tool_calls": 1,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/b900a3173ca647f6b522be71d06692d5"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 18296
+    },
+    "llm_calls.json": {
+      "bytes": 93230
+    },
+    "tool_calls.json": {
+      "bytes": 10240
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 35647
+    },
+    "response.json": {
+      "bytes": 1619
+    },
+    "sources.json": {
+      "bytes": 2788
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 9999
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

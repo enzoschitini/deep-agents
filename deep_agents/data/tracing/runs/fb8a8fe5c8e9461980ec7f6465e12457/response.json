@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "fb8a8fe5c8e9461980ec7f6465e12457",
+  "answer": "Encontrei os seguintes arquivos na base de conhecimento:\n\n1. Boticário Ciclo 01-2026.pdf\n2. Catálogo Digital O Boticário Ciclo 02-2026.pdf\n3. Catálogo Digital O Boticário Ciclo 07-2025.pdf\n4. Catálogo Digital O Boticário Ciclo 03-2026.pdf\n\nEsses são exemplos dos principais catálogos presentes, geralmente trazendo ciclos de lançamentos e ofertas do Boticário. Caso queira detalhes de um deles ou buscar outro conteúdo, é só pedir!",
+  "segments": [
+    {
+      "message_id": "lc_run--01a22d0a-d19e-7e73-81f7-d0c206eae342",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22d0a-e717-7802-8ab8-2fe89305058e",
+      "final": true,
+      "text": "Encontrei os seguintes arquivos na base de conhecimento:\n\n1. Boticário Ciclo 01-2026.pdf\n2. Catálogo Digital O Boticário Ciclo 02-2026.pdf\n3. Catálogo Digital O Boticário Ciclo 07-2025.pdf\n4. Catálogo Digital O Boticário Ciclo 03-2026.pdf\n\nEsses são exemplos dos principais catálogos presentes, geralmente trazendo ciclos de lançamentos e ofertas do Boticário. Caso queira detalhes de um deles ou buscar outro conteúdo, é só pedir!",
+      "n_deltas": 62,
+      "first_delta_at": "2026-11-30T15:20:20.340+00:00",
+      "last_delta_at": "2026-11-30T15:20:21.029+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 6.9119,
+    "response_stream_s": 0.6892,
+    "n_response_deltas": 62
+  }
+}

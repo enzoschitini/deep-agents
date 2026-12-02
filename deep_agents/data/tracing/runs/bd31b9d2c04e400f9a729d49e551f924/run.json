@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "run_id": "bd31b9d2c04e400f9a729d49e551f924",
+  "label": null,
+  "session_id": "20261125-085703",
+  "turn": 1,
+  "origin": "cli",
+  "status": "completed",
+  "started_at": "2026-11-25T11:57:28.538+00:00",
+  "ended_at": "2026-11-25T11:57:43.231+00:00",
+  "duration_s": 14.6897,
+  "input": {
+    "user_message": "Liste os 5 primeiros times da LaLiga",
+    "history_messages": 1,
+    "history_chars": 36
+  },
+  "output": {
+    "answer": "Os cinco primeiros da LaLiga em **25 de novembro de 2026** são:\n\n1. Barcelona\n2. Real Madrid\n3. Atlético de Madrid\n4. Real Betis\n5. Real Sociedad\n\n**Fontes:** [LaLiga](https://www.laliga.com/laliga-easports/clasificacion) e [ESPN](https://espndeportes.espn.com/futbol/posiciones/_/liga/esp.1).",
+    "answer_chars": 293,
+    "n_sources": 5
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "51ef522bce107b5b",
+  "config_path": "configs/51ef522bce107b5b.json",
+  "totals": {
+    "llm_calls": 3,
+    "main_llm_calls": 3,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 29060,
+    "output_tokens": 183,
+    "total_tokens": 29243,
+    "cache_read_tokens": 26116,
+    "cache_creation_tokens": 2935,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.011797,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 14.6897,
+    "llm_time_s": 13.0234,
+    "tool_time_s": 1.5881,
+    "time_to_first_llm_token_s": 1.3816,
+    "time_to_first_response_delta_s": 13.0324,
+    "response_stream_s": 1.6601,
+    "n_response_deltas": 31
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 3,
+      "input_tokens": 29060,
+      "output_tokens": 183,
+      "cost_usd": 0.011797,
+      "tool_calls": 2,
+      "llm_time_s": 13.0234
+    }
+  },
+  "by_tool": {
+    "read_file": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 0.0038,
+      "max_s": 0.0038,
+      "avg_s": 0.0038
+    },
+    "internet_search": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 1.5843,
+      "max_s": 1.5843,
+      "avg_s": 1.5843
+    }
+  },
+  "skills_used": [
+    "busca-na-web"
+  ],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "809d1d4b",
+    "llm_calls": 3,
+    "errors": 0,
+    "input_tokens": 29060,
+    "output_tokens": 183,
+    "total_tokens": 29243,
+    "cache_read_tokens": 26116,
+    "reasoning_tokens": 0,
+    "llm_time_s": 13.026,
+    "wall_time_s": 14.69,
+    "tools_executed": 2,
+    "cost_usd": 0.0117971,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 2,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 3,
+    "tools": {
+      "read_file": 1,
+      "internet_search": 1
+    },
+    "skills": [
+      "busca-na-web"
+    ],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "4ec4cce",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "bd31b9d2c04e400f9a729d49e551f924",
+    "session_id": "20261125-085703",
+    "turn": 1,
+    "origin": "cli",
+    "status": "completed",
+    "started_at": "2026-11-25T11:57:28.538+00:00",
+    "duration_s": 14.6897,
+    "user_message": "Liste os 5 primeiros times da LaLiga",
+    "answer_preview": "Os cinco primeiros da LaLiga em **25 de novembro de 2026** são: 1. Barcelona 2. Real Madrid 3. Atlético de Madrid 4. Real Betis 5. Real Sociedad **Fontes:** [LaLiga](https://www.laliga.com/laliga-easp… [+91 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "51ef522bce107b5b",
+    "input_tokens": 29060,
+    "output_tokens": 183,
+    "cost_usd": 0.011797,
+    "llm_calls": 3,
+    "tool_calls": 2,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/bd31b9d2c04e400f9a729d49e551f924"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 24825
+    },
+    "llm_calls.json": {
+      "bytes": 135440
+    },
+    "tool_calls.json": {
+      "bytes": 23235
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 37108
+    },
+    "response.json": {
+      "bytes": 2115
+    },
+    "sources.json": {
+      "bytes": 2512
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 15115
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

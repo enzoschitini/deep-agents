@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "run_id": "46ba89c25f334c9f88c9ab6319202e05",
+  "answer": "Barcelona, Real Madrid e Atlético de Madrid: três rivais, nenhuma torcida disposta a ceder.\n\nA rivalidade entre os três dá um tempero especial à LaLiga. Cada confronto direto carrega mais do que a disputa pela bola: coloca frente a frente ambições e o orgulho de quem veste cada camisa.\n\nSem cravar posições ou distâncias na tabela, fica o convite: acompanhe essa disputa e defenda seu favorito nos comentários.\n\n#LaLiga #Barcelona #RealMadrid #AtleticoDeMadrid\n\nFontes:\nhttps://www.laliga.com/laliga-easports/clasificacion\nhttps://www.fcbarcelona.es/es/futbol/primer-equipo/clasificacion\n\nAtenção: os resultados consultados apresentam tabelas de rodadas diferentes e não permitem confirmar a classificação especificamente em 25/11/2026; por isso, o post não afirma que os três sejam os líderes nessa data.",
+  "segments": [
+    {
+      "message_id": "resp_00518a95e6005bbb006b06cd39a9a887d2934d81962d85ae64",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a21292-07da-70c2-9faa-8319f939eb47",
+      "final": null,
+      "text": "Barcelona, Real Madrid e Atlético de Madrid: três rivais, nenhuma torcida disposta a ceder.\n\nA rivalidade entre os três dá um tempero especial à LaLiga. Cada confronto direto carrega mais do que a disputa pela bola: coloca frente a frente ambições e o orgulho de quem veste cada camisa.\n\nSem cravar posições ou distâncias na tabela, fica o convite: acompanhe essa disputa e defenda seu favorito nos comentários.\n\n#LaLiga #Barcelona #RealMadrid #AtleticoDeMadrid\n\nFontes:\nhttps://www.laliga.com/laliga-easports/clasificacion\nhttps://www.fcbarcelona.es/es/futbol/primer-equipo/clasificacion\n\nAtenção: os resultados consultados apresentam tabelas de rodadas diferentes e não permitem confirmar a classificação especificamente em 25/11/2026; por isso, o post não afirma que os três sejam os líderes nessa data.",
+      "n_deltas": 107,
+      "first_delta_at": "2026-11-25T11:58:12.073+00:00",
+      "last_delta_at": "2026-11-25T11:58:15.117+00:00"
+    },
+    {
+      "message_id": "resp_00518a95e6005bbb006b06cd520dd887d29346b615e022df74",
+      "final": true,
+      "text": "Barcelona, Real Madrid e Atlético de Madrid: três rivais, nenhuma torcida disposta a ceder.\n\nA rivalidade entre os três dá um tempero especial à LaLiga. Cada confronto direto carrega mais do que a disputa pela bola: coloca frente a frente ambições e o orgulho de quem veste cada camisa.\n\nSem cravar posições ou distâncias na tabela, fica o convite: acompanhe essa disputa e defenda seu favorito nos comentários.\n\n#LaLiga #Barcelona #RealMadrid #AtleticoDeMadrid\n\nFontes:\nhttps://www.laliga.com/laliga-easports/clasificacion\nhttps://www.fcbarcelona.es/es/futbol/primer-equipo/clasificacion\n\nAtenção: os resultados consultados apresentam tabelas de rodadas diferentes e não permitem confirmar a classificação especificamente em 25/11/2026; por isso, o post não afirma que os três sejam os líderes nessa data.",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 26.683,
+    "response_stream_s": 3.0437,
+    "n_response_deltas": 107
+  }
+}

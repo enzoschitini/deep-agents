@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "39e90a8c1a2546cdb0e3fd4b3a0d6620",
+  "sources": [
+    {
+      "domain": "www.laliga.com",
+      "title": "Clasificación de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/laliga-easports/clasificacion"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Resultados de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/laliga-easports/resultados"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Horarios de la decimocuarta jornada de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/noticias/horarios-de-la-decimocuarta-jornada-de-laliga-ea-sports-2026-27"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Resultados de la Jornada 12 de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-12"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Resultados de LALIGA HYPERMOTION 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/laliga-hypermotion/resultados"
+    },
+    {
+      "domain": "www.365scores.com",
+      "title": "¿Dónde ver Espanyol vs Getafe hoy EN VIVO por LaLiga?",
+      "url": "https://www.365scores.com/es/news/donde-ver-espanyol-vs-getafe-hoy"
+    },
+    {
+      "domain": "www.oddschecker.com",
+      "title": "Espanyol vs Getafe: Pronósticos de Apuestas, Cuotas y Alineaciones 30/11/2026",
+      "url": "https://www.oddschecker.com/es/pronosticos/futbol/2026/noviembre/cng301-pronostico-espanyol-vs-getafe-30-11-26"
+    },
+    {
+      "domain": "onefootball.com",
+      "title": "Espanyol - Getafe - Pronóstico, dónde ver y alineaciones 30-11-2026",
+      "url": "https://onefootball.com/es/apuestas/pronosticos/espanyol-vs-getafe-30-11-2026"
+    },
+    {
+      "domain": "www.eurosport.es",
+      "title": "Espanyol - Getafe en directo - La Liga: Resultados y resúmenes de Fútbol - 30/11/2026",
+      "url": "https://www.eurosport.es/futbol/la-liga/2026-2027/espanyol-getafe_mtc21891461/live.shtml"
+    },
+    {
+      "domain": "tn.com.ar",
+      "title": "Espanyol vs Getafe, en vivo, por La Liga de España: minuto a minuto y qué canal pasa el partido por TV | TN",
+      "url": "https://tn.com.ar/deportes/futbol/2026/11/30/espanyol-vs-getafe-en-vivo-por-la-fecha-14-de-la-liga-de-espana-hora-donde-ver-y-formaciones"
+    },
+    {
+      "domain": "www.instagram.com",
+      "title": "De Tacón A Lo Loco on Instagram: \"📊 RESUMEN DE LA JORNADA 14 | LALIGA HYPERMOTION 2026/27 🔥 Así queda la clasificación después de cato…\"",
+      "url": "https://www.instagram.com/p/DgHoyspgr2f"
+    },
+    {
+      "domain": "www.facebook.com",
+      "title": "¿Cómo va la tabla de posiciones de La Liga en la jornada 14?",
+      "url": "https://www.facebook.com/groups/721436345797784/posts/1641616627113080"
+    },
+    {
+      "domain": "elpais.com",
+      "title": "Clasificación LALIGA EA Sports 2026/2027: | Fútbol | Deportes en EL PAÍS",
+      "url": "https://elpais.com/deportes/resultados/futbol/primera/clasificacion"
+    },
+    {
+      "domain": "espndeportes.espn.com",
+      "title": "Barcelona remonta y se distancia del Madrid: así va la tabla de LaLiga - ESPN",
+      "url": "https://espndeportes.espn.com/futbol/espana/nota/_/id/17156747/espana-laliga-como-esta-la-clasificacion-barcelona-real-madrid-temporada-2026-2027"
+    },
+    {
+      "domain": "tavily.com",
+      "title": "LALIGA",
+      "url": "https://tavily.com/knowledge/company/UPPDU4v06zCi"
+    }
+  ],
+  "publications": [
+    {
+      "session_id": "20261130-174439",
+      "turn": 5,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.laliga.com",
+          "title": "Clasificación de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/laliga-easports/clasificacion"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Resultados de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/laliga-easports/resultados"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Horarios de la decimocuarta jornada de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/noticias/horarios-de-la-decimocuarta-jornada-de-laliga-ea-sports-2026-27"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Resultados de la Jornada 12 de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/laliga-easports/resultados/2026-27/jornada-12"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Resultados de LALIGA HYPERMOTION 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/laliga-hypermotion/resultados"
+        }
+      ],
+      "id": "b226cacb8e024738b794deba3fe44767",
+      "created_at": "2026-11-30T20:49:49.958414+00:00"
+    },
+    {
+      "session_id": "20261130-174439",
+      "turn": 5,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.365scores.com",
+          "title": "¿Dónde ver Espanyol vs Getafe hoy EN VIVO por LaLiga?",
+          "url": "https://www.365scores.com/es/news/donde-ver-espanyol-vs-getafe-hoy"
+        },
+        {
+          "domain": "www.oddschecker.com",
+          "title": "Espanyol vs Getafe: Pronósticos de Apuestas, Cuotas y Alineaciones 30/11/2026",
+          "url": "https://www.oddschecker.com/es/pronosticos/futbol/2026/noviembre/cng301-pronostico-espanyol-vs-getafe-30-11-26"
+        },
+        {
+          "domain": "onefootball.com",
+          "title": "Espanyol - Getafe - Pronóstico, dónde ver y alineaciones 30-11-2026",
+          "url": "https://onefootball.com/es/apuestas/pronosticos/espanyol-vs-getafe-30-11-2026"
+        },
+        {
+          "domain": "www.eurosport.es",
+          "title": "Espanyol - Getafe en directo - La Liga: Resultados y resúmenes de Fútbol - 30/11/2026",
+          "url": "https://www.eurosport.es/futbol/la-liga/2026-2027/espanyol-getafe_mtc21891461/live.shtml"
+        },
+        {
+          "domain": "tn.com.ar",
+          "title": "Espanyol vs Getafe, en vivo, por La Liga de España: minuto a minuto y qué canal pasa el partido por TV | TN",
+          "url": "https://tn.com.ar/deportes/futbol/2026/11/30/espanyol-vs-getafe-en-vivo-por-la-fecha-14-de-la-liga-de-espana-hora-donde-ver-y-formaciones"
+        }
+      ],
+      "id": "317c39eaeaf24a8f995659e0e6660ae5",
+      "created_at": "2026-11-30T20:49:50.778591+00:00"
+    },
+    {
+      "session_id": "20261130-174439",
+      "turn": 5,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.instagram.com",
+          "title": "De Tacón A Lo Loco on Instagram: \"📊 RESUMEN DE LA JORNADA 14 | LALIGA HYPERMOTION 2026/27 🔥 Así queda la clasificación después de cato…\"",
+          "url": "https://www.instagram.com/p/DgHoyspgr2f"
+        },
+        {
+          "domain": "www.facebook.com",
+          "title": "¿Cómo va la tabla de posiciones de La Liga en la jornada 14?",
+          "url": "https://www.facebook.com/groups/721436345797784/posts/1641616627113080"
+        },
+        {
+          "domain": "elpais.com",
+          "title": "Clasificación LALIGA EA Sports 2026/2027: | Fútbol | Deportes en EL PAÍS",
+          "url": "https://elpais.com/deportes/resultados/futbol/primera/clasificacion"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Horarios de la decimocuarta jornada de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/noticias/horarios-de-la-decimocuarta-jornada-de-laliga-ea-sports-2026-27"
+        },
+        {
+          "domain": "espndeportes.espn.com",
+          "title": "Barcelona remonta y se distancia del Madrid: así va la tabla de LaLiga - ESPN",
+          "url": "https://espndeportes.espn.com/futbol/espana/nota/_/id/17156747/espana-laliga-como-esta-la-clasificacion-barcelona-real-madrid-temporada-2026-2027"
+        },
+        {
+          "domain": "tavily.com",
+          "title": "LALIGA",
+          "url": "https://tavily.com/knowledge/company/UPPDU4v06zCi"
+        }
+      ],
+      "id": "00493172c0d644d4a48e59ba9f38001e",
+      "created_at": "2026-11-30T20:49:53.522224+00:00"
+    }
+  ]
+}

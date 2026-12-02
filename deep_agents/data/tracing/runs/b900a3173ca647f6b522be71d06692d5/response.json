@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "b900a3173ca647f6b522be71d06692d5",
+  "answer": "A Espanha ganhou a Copa do Mundo de 2026. Venceu a Argentina por 1 a 0 na final, no MetLife Stadium, nos Estados Unidos. Essa informação vem só da Wikipédia, e não confirmei em uma segunda fonte.\n\nSe você quis dizer outra Copa, como a Libertadores ou a Copa do Brasil, me diga qual.\n\nFonte: Lista de finais da Copa do Mundo FIFA – Wikipédia (https://pt.wikipedia.org/wiki/Lista_de_finais_da_Copa_do_Mundo_FIFA)",
+  "segments": [
+    {
+      "message_id": "lc_run--01a21353-7a68-7b01-9ccf-567ac4f9fead",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a21353-9687-7273-806b-5fa8b7555eab",
+      "final": true,
+      "text": "A Espanha ganhou a Copa do Mundo de 2026. Venceu a Argentina por 1 a 0 na final, no MetLife Stadium, nos Estados Unidos. Essa informação vem só da Wikipédia, e não confirmei em uma segunda fonte.\n\nSe você quis dizer outra Copa, como a Libertadores ou a Copa do Brasil, me diga qual.\n\nFonte: Lista de finais da Copa do Mundo FIFA – Wikipédia (https://pt.wikipedia.org/wiki/Lista_de_finais_da_Copa_do_Mundo_FIFA)",
+      "n_deltas": 35,
+      "first_delta_at": "2026-11-25T15:29:37.081+00:00",
+      "last_delta_at": "2026-11-25T15:29:37.101+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 9.4894,
+    "response_stream_s": 0.0207,
+    "n_response_deltas": 35
+  }
+}

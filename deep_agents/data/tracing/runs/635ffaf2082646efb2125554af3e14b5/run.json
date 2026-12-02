@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "run_id": "635ffaf2082646efb2125554af3e14b5",
+  "label": null,
+  "session_id": "20261202-074424",
+  "turn": 1,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-12-02T11:13:39.547+00:00",
+  "ended_at": "2026-12-02T11:13:44.218+00:00",
+  "duration_s": 4.6612,
+  "input": {
+    "user_message": "O que você faz?",
+    "history_messages": 3,
+    "history_chars": 62
+  },
+  "output": {
+    "answer": "Eu pesquiso informações na internet e na base de documentos e transformo os resultados em respostas, resumos, comparações e relatórios. Também crio e reviso posts para redes sociais, legendas e textos de divulgação, adaptando o tom ao seu público.",
+    "answer_chars": 247,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "2b0df6eb70577cb2",
+  "config_path": "configs/2b0df6eb70577cb2.json",
+  "totals": {
+    "llm_calls": 1,
+    "main_llm_calls": 1,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 9899,
+    "output_tokens": 59,
+    "total_tokens": 9958,
+    "cache_read_tokens": 9869,
+    "cache_creation_tokens": 27,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.00165,
+    "tool_calls": 0,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 4.6612,
+    "llm_time_s": 4.5723,
+    "tool_time_s": 0,
+    "time_to_first_llm_token_s": 1.7678,
+    "time_to_first_response_delta_s": 3.3548,
+    "response_stream_s": 1.3156,
+    "n_response_deltas": 39
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 1,
+      "input_tokens": 9899,
+      "output_tokens": 59,
+      "cost_usd": 0.00165,
+      "tool_calls": 0,
+      "llm_time_s": 4.5723
+    }
+  },
+  "by_tool": {},
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "d5404ac1",
+    "llm_calls": 1,
+    "errors": 0,
+    "input_tokens": 9899,
+    "output_tokens": 59,
+    "total_tokens": 9958,
+    "cache_read_tokens": 9869,
+    "reasoning_tokens": 0,
+    "llm_time_s": 4.574,
+    "wall_time_s": 4.661,
+    "tools_executed": 0,
+    "cost_usd": 0.0016504,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 0,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 1,
+    "tools": {},
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "01e758b",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "635ffaf2082646efb2125554af3e14b5",
+    "session_id": "20261202-074424",
+    "turn": 1,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-12-02T11:13:39.547+00:00",
+    "duration_s": 4.6612,
+    "user_message": "O que você faz?",
+    "answer_preview": "Eu pesquiso informações na internet e na base de documentos e transformo os resultados em respostas, resumos, comparações e relatórios. Também crio e reviso posts para redes sociais, legendas e textos… [+47 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "2b0df6eb70577cb2",
+    "input_tokens": 9899,
+    "output_tokens": 59,
+    "cost_usd": 0.00165,
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/635ffaf2082646efb2125554af3e14b5"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 11771
+    },
+    "llm_calls.json": {
+      "bytes": 56597
+    },
+    "tool_calls.json": {
+      "bytes": 88
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 29914
+    },
+    "response.json": {
+      "bytes": 1551
+    },
+    "sources.json": {
+      "bytes": 112
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 2395
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

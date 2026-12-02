@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "run_id": "4082032e788649c6ab2feaf12344efa9",
+  "label": null,
+  "session_id": "20261129-080147",
+  "turn": 5,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-29T11:01:50.022+00:00",
+  "ended_at": "2026-11-29T11:02:30.647+00:00",
+  "duration_s": 40.6179,
+  "input": {
+    "user_message": "Crie um post para instagram de Dia das Mães divulgando um dos produtos tente ser criativo mostre os beneficios e o preço",
+    "history_messages": 1,
+    "history_chars": 120
+  },
+  "output": {
+    "answer": "**Post para Instagram: Kit Lily Jumbo**\n\nEla diz que não precisa de nada. Você sabe que merece um presente de verdade. 💐\n\nNeste Dia das Mães, o Kit Lily Jumbo reúne perfume e hidratação numa caixa de presente que já chega pronta para emocionar.\n\n🌸 Lily eau de parfum, 30 ml\n🤍 Creme acetinado desodorante hidratante, 250 g: pele perfumada e hidratada por até 48h (em testes de eficácia)\n🎁 Caixa de presente de 21 x 21 x 10,5 cm\n\nÉ só abrir a caixa e sentir o cheiro de flor. Um jeito de dizer \"eu reparo em você\" sem precisar de discurso.\n\nPor R$ 299,90.\n\nMe chama no direct para garantir o seu. 💬\n\n#DiaDasMães #KitLily #OBoticário #PresenteDiaDasMães #Lily #PresentePraMãe #Perfumaria\n\n**Ideia visual:** foto da caixa aberta sobre uma mesa de café da manhã, com o frasco e o creme à mostra, em luz natural. Uma mão entrega o presente à outra.\n\n**Antes de publicar:**\n- O Dia das Mães (segundo domingo de maio de 2027) está a mais de 5 meses. Revise a campanha perto da data.\n- Confirme se o preço de R$ 299,90 (Ciclo 03-2026) continua valendo no ciclo da campanha.\n- O catálogo não traz esse kit como específico de Dia das Mães, então confirme se há condição ou embalagem especial para a data.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+    "answer_chars": 1252,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "anthropic:claude-sonnet-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "config_hash": "c4089f53e010bb63",
+  "config_path": "configs/c4089f53e010bb63.json",
+  "totals": {
+    "llm_calls": 7,
+    "main_llm_calls": 5,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 2,
+    "input_tokens": 165078,
+    "output_tokens": 5154,
+    "total_tokens": 170232,
+    "cache_read_tokens": 83225,
+    "cache_creation_tokens": 46154,
+    "reasoning_tokens": 1483,
+    "cost_usd": 0.246645,
+    "tool_calls": 7,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 40.6179,
+    "llm_time_s": 37.2385,
+    "tool_time_s": 4.5255,
+    "time_to_first_llm_token_s": 0.7366,
+    "time_to_first_response_delta_s": 40.6038,
+    "response_stream_s": 0.0155,
+    "n_response_deltas": 100
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 7,
+      "input_tokens": 165078,
+      "output_tokens": 5154,
+      "cost_usd": 0.246645,
+      "tool_calls": 7,
+      "llm_time_s": 37.2385
+    }
+  },
+  "by_tool": {
+    "read_file": {
+      "calls": 2,
+      "errors": 0,
+      "total_s": 0.0135,
+      "max_s": 0.0087,
+      "avg_s": 0.0067
+    },
+    "similarity_search": {
+      "calls": 5,
+      "errors": 0,
+      "total_s": 4.512,
+      "max_s": 1.8757,
+      "avg_s": 0.9024
+    }
+  },
+  "skills_used": [
+    "post-redes-sociais"
+  ],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "4a6a4340",
+    "llm_calls": 7,
+    "errors": 0,
+    "input_tokens": 165078,
+    "output_tokens": 5154,
+    "total_tokens": 170232,
+    "cache_read_tokens": 83225,
+    "reasoning_tokens": 1483,
+    "llm_time_s": 37.244,
+    "wall_time_s": 40.618,
+    "tools_executed": 7,
+    "cost_usd": 0.2466455,
+    "models": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 7,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 7,
+    "tools": {
+      "read_file": 2,
+      "similarity_search": 5
+    },
+    "skills": [
+      "post-redes-sociais"
+    ],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "02c6b52",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "4082032e788649c6ab2feaf12344efa9",
+    "session_id": "20261129-080147",
+    "turn": 5,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-29T11:01:50.022+00:00",
+    "duration_s": 40.6179,
+    "user_message": "Crie um post para instagram de Dia das Mães divulgando um dos produtos tente ser criativo mostre os beneficios e o preço",
+    "answer_preview": "**Post para Instagram: Kit Lily Jumbo** Ela diz que não precisa de nada. Você sabe que merece um presente de verdade. 💐 Neste Dia das Mães, o Kit Lily Jumbo reúne perfume e hidratação numa caixa de pr… [+1042 chars truncados]",
+    "model": "anthropic:claude-sonnet-5-5",
+    "config_hash": "c4089f53e010bb63",
+    "input_tokens": 165078,
+    "output_tokens": 5154,
+    "cost_usd": 0.246645,
+    "llm_calls": 7,
+    "tool_calls": 7,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/4082032e788649c6ab2feaf12344efa9"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 46030
+    },
+    "llm_calls.json": {
+      "bytes": 427058
+    },
+    "tool_calls.json": {
+      "bytes": 178132
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 105599
+    },
+    "response.json": {
+      "bytes": 4032
+    },
+    "sources.json": {
+      "bytes": 9578
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 168247
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

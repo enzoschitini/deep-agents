@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "run_id": "ae7b04c746c641d0b78653b23f544742",
+  "label": null,
+  "session_id": "20261202-123546",
+  "turn": 1,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-12-02T15:35:57.072+00:00",
+  "ended_at": "2026-12-02T15:35:59.516+00:00",
+  "duration_s": 2.4364,
+  "input": {
+    "user_message": "oi",
+    "history_messages": 1,
+    "history_chars": 2
+  },
+  "output": {
+    "answer": "Oi! Sou a Laura. Como posso ajudar?",
+    "answer_chars": 35,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "2b0df6eb70577cb2",
+  "config_path": "configs/2b0df6eb70577cb2.json",
+  "totals": {
+    "llm_calls": 1,
+    "main_llm_calls": 1,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 9872,
+    "output_tokens": 14,
+    "total_tokens": 9886,
+    "cache_read_tokens": 0,
+    "cache_creation_tokens": 9869,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.024819,
+    "tool_calls": 0,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 2.4364,
+    "llm_time_s": 2.3473,
+    "tool_time_s": 0,
+    "time_to_first_llm_token_s": 1.1792,
+    "time_to_first_response_delta_s": 1.8836,
+    "response_stream_s": 0.5607,
+    "n_response_deltas": 7
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 1,
+      "input_tokens": 9872,
+      "output_tokens": 14,
+      "cost_usd": 0.024819,
+      "tool_calls": 0,
+      "llm_time_s": 2.3473
+    }
+  },
+  "by_tool": {},
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "8f3c467a",
+    "llm_calls": 1,
+    "errors": 0,
+    "input_tokens": 9872,
+    "output_tokens": 14,
+    "total_tokens": 9886,
+    "cache_read_tokens": 0,
+    "reasoning_tokens": 0,
+    "llm_time_s": 2.349,
+    "wall_time_s": 2.436,
+    "tools_executed": 0,
+    "cost_usd": 0.0248185,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 0,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 1,
+    "tools": {},
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "cb05e94",
+      "branch": "release/langchain-deep-agents",
+      "dirty": false
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "ae7b04c746c641d0b78653b23f544742",
+    "session_id": "20261202-123546",
+    "turn": 1,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-12-02T15:35:57.072+00:00",
+    "duration_s": 2.4364,
+    "user_message": "oi",
+    "answer_preview": "Oi! Sou a Laura. Como posso ajudar?",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "2b0df6eb70577cb2",
+    "input_tokens": 9872,
+    "output_tokens": 14,
+    "cost_usd": 0.024819,
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/ae7b04c746c641d0b78653b23f544742"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 11772
+    },
+    "llm_calls.json": {
+      "bytes": 55734
+    },
+    "tool_calls.json": {
+      "bytes": 88
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 8849
+    },
+    "response.json": {
+      "bytes": 886
+    },
+    "sources.json": {
+      "bytes": 112
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 1657
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

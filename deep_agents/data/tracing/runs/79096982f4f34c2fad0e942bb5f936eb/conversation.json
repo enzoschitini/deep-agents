@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "run_id": "79096982f4f34c2fad0e942bb5f936eb",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "Oiee"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "f7d2f944-64ef-4204-b062-7eca4b35aa24",
+      "name": null,
+      "content": "Oiee"
+    },
+    {
+      "type": "ai",
+      "id": "lc_run--01a213f5-4550-7b51-98a3-35fa3262f74b",
+      "name": null,
+      "content": "Oi! Como posso te ajudar hoje? Se quiser, posso pesquisar na web, resumir textos ou preparar um relatório sobre um tema.",
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 8566,
+        "output_tokens": 356,
+        "total_tokens": 8922,
+        "input_token_details": {
+          "audio": 0,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 320
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "stop",
+        "model_name": "gpt-5-nano-2025-08-07",
+        "service_tier": "default",
+        "model_provider": "openai"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

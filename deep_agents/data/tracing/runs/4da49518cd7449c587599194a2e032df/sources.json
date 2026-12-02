@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "run_id": "4da49518cd7449c587599194a2e032df",
+  "sources": [],
+  "publications": [
+    {
+      "session_id": "20261129-074347",
+      "turn": 3,
+      "toolkit": "vector_db",
+      "tool": "similarity_search",
+      "kind": "documents",
+      "payload": [
+        {
+          "id": "437a1051-eb3f-4500-ab0a-17e7c7d88d73",
+          "file_id": "1779707926075627100sjCI",
+          "file_name": "Catálogo Digital O Boticário Ciclo 07-2025.pdf",
+          "score": 0.543225527
+        },
+        {
+          "id": "aef7e948-2726-40d6-aafc-f3592b83cd55",
+          "file_id": "1779707896489741500kabS",
+          "file_name": "Catálogo Digital O Boticário Ciclo 02-2026.pdf",
+          "score": 0.537562609
+        },
+        {
+          "id": "02bdcfea-c87e-4e77-a414-b08c70112c15",
+          "file_id": "1779707883061382800YyaB",
+          "file_name": "Boticário Ciclo 01-2026.pdf",
+          "score": 0.525169432
+        },
+        {
+          "id": "ff8ab090-4657-46cb-8b4d-e5b98aa34634",
+          "file_id": "1779707935237662200Nobq",
+          "file_name": "Catálogo Digital O Boticário Ciclo 14-2025.pdf",
+          "score": 0.516090214
+        },
+        {
+          "id": "e0593d07-2b5c-4b1c-98db-038a8c3084fc",
+          "file_id": "1779707926075627100sjCI",
+          "file_name": "Catálogo Digital O Boticário Ciclo 07-2025.pdf",
+          "score": 0.515967309
+        },
+        {
+          "id": "e687da4c-d41b-4bd8-9cd9-9b9f1546c837",
+          "file_id": "1779707926075627100sjCI",
+          "file_name": "Catálogo Digital O Boticário Ciclo 07-2025.pdf",
+          "score": 0.515810728
+        },
+        {
+          "id": "b2f89537-7c65-4d94-8e9a-755ef9341144",
+          "file_id": "17797079084735748001td0",
+          "file_name": "Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+          "score": 0.514688075
+        },
+        {
+          "id": "ad973316-8f4b-4c57-9598-4b61a36f27f4",
+          "file_id": "1779707935237662200Nobq",
+          "file_name": "Catálogo Digital O Boticário Ciclo 14-2025.pdf",
+          "score": 0.512081683
+        }
+      ],
+      "id": "305a5a59cce0421f93fc91e97eed4d81",
+      "created_at": "2026-11-29T10:43:59.655339+00:00"
+    },
+    {
+      "session_id": "20261129-074347",
+      "turn": 3,
+      "toolkit": "vector_db",
+      "tool": "similarity_search",
+      "kind": "documents",
+      "payload": [
+        {
+          "id": "34c0ad59-c5c2-4fee-b268-20102195e22a",
+          "file_id": "1779707896489741500kabS",
+          "file_name": "Catálogo Digital O Boticário Ciclo 02-2026.pdf",
+          "score": 0.51722163
+        },
+        {
+          "id": "eb8dcfa6-4608-4cb9-af72-0c263622c165",
+          "file_id": "1779707944744311000EP1T",
+          "file_name": "Catálogo Digital O Boticário Ciclo 16-2025.pdf",
+          "score": 0.514836133
+        },
+        {
+          "id": "f8279154-7400-4d01-a89a-f130b6732912",
+          "file_id": "1779707883061382800YyaB",
+          "file_name": "Boticário Ciclo 01-2026.pdf",
+          "score": 0.512127817
+        },
+        {
+          "id": "8a8bf83c-37f6-47be-a9cc-bab8679e2706",
+          "file_id": "1779707917554448200L93u",
+          "file_name": "Catálogo Digital O Boticário Ciclo 05-2025.pdf",
+          "score": 0.511962891
+        },
+        {
+          "id": "1c7f0583-d24e-4afa-ae38-520228923b55",
+          "file_id": "1779707883061382800YyaB",
+          "file_name": "Boticário Ciclo 01-2026.pdf",
+          "score": 0.509665668
+        },
+        {
+          "id": "0a65aac4-2d41-4c31-a93f-4c60127a409c",
+          "file_id": "1779707896489741500kabS",
+          "file_name": "Catálogo Digital O Boticário Ciclo 02-2026.pdf",
+          "score": 0.509002447
+        },
+        {
+          "id": "3552664a-0aa6-4272-9a6e-fb2b5717cac1",
+          "file_id": "1779707944744311000EP1T",
+          "file_name": "Catálogo Digital O Boticário Ciclo 16-2025.pdf",
+          "score": 0.508671045
+        },
+        {
+          "id": "15627881-183f-4ed2-af09-78c75e9cc5c6",
+          "file_id": "1779707926075627100sjCI",
+          "file_name": "Catálogo Digital O Boticário Ciclo 07-2025.pdf",
+          "score": 0.506657898
+        }
+      ],
+      "id": "0d13bd5b94434a5cbb2dc4579a8fe59b",
+      "created_at": "2026-11-29T10:43:59.756768+00:00"
+    }
+  ]
+}

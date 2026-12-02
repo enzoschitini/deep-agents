@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "ee4f4afc5d534a1d8d40ab6061e0d2f3",
+  "label": null,
+  "session_id": "20261128-192112",
+  "turn": 1,
+  "origin": "cli",
+  "status": "completed",
+  "started_at": "2026-11-28T22:21:25.315+00:00",
+  "ended_at": "2026-11-28T22:21:36.076+00:00",
+  "duration_s": 10.7564,
+  "input": {
+    "user_message": "Resuma a base",
+    "history_messages": 1,
+    "history_chars": 13
+  },
+  "output": {
+    "answer": "A **amostra consultada da base** reúne catálogos de O Boticário e O.U.i de 2025 e início de 2026, com perfumaria, maquiagem, cuidados corporais, faciais e capilares, proteção solar, produtos infantis, para pets e para casa.  \nOs documentos trazem descrições, códigos, volumes, preços sugeridos, kits, refis, lançamentos e promoções por ciclo e região — portanto, **não devem ser tratados como preços ou ofertas vigentes hoje**.  \n**Fontes:** *Catálogo Digital O Boticário Ciclos 07, 14 e 16-2025*, *Boticário Ciclo 01-2026*, *Catálogo Digital O Boticário Ciclo 02-2026* e *Catálogo Digital O.U.i Ciclo 01-2026*, todos em PDF.",
+    "answer_chars": 625,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "2405f2fedb05a6da",
+  "config_path": "configs/2405f2fedb05a6da.json",
+  "totals": {
+    "llm_calls": 2,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 32573,
+    "output_tokens": 290,
+    "total_tokens": 32863,
+    "cache_read_tokens": 18000,
+    "cache_creation_tokens": 14567,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.041129,
+    "tool_calls": 3,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 10.7564,
+    "llm_time_s": 7.5255,
+    "tool_time_s": 9.4171,
+    "time_to_first_llm_token_s": 1.333,
+    "time_to_first_response_delta_s": 7.7188,
+    "response_stream_s": 3.0417,
+    "n_response_deltas": 92
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 32573,
+      "output_tokens": 290,
+      "cost_usd": 0.041129,
+      "tool_calls": 3,
+      "llm_time_s": 7.5255
+    }
+  },
+  "by_tool": {
+    "similarity_search": {
+      "calls": 3,
+      "errors": 0,
+      "total_s": 9.4171,
+      "max_s": 3.1442,
+      "avg_s": 3.139
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "52e4be78",
+    "llm_calls": 2,
+    "errors": 0,
+    "input_tokens": 32573,
+    "output_tokens": 290,
+    "total_tokens": 32863,
+    "cache_read_tokens": 18000,
+    "reasoning_tokens": 0,
+    "llm_time_s": 7.529,
+    "wall_time_s": 10.756,
+    "tools_executed": 3,
+    "cost_usd": 0.0411295,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 3,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 2,
+    "tools": {
+      "similarity_search": 3
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "bd2213b",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "ee4f4afc5d534a1d8d40ab6061e0d2f3",
+    "session_id": "20261128-192112",
+    "turn": 1,
+    "origin": "cli",
+    "status": "completed",
+    "started_at": "2026-11-28T22:21:25.315+00:00",
+    "duration_s": 10.7564,
+    "user_message": "Resuma a base",
+    "answer_preview": "A **amostra consultada da base** reúne catálogos de O Boticário e O.U.i de 2025 e início de 2026, com perfumaria, maquiagem, cuidados corporais, faciais e capilares, proteção solar, produtos infantis,… [+421 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "2405f2fedb05a6da",
+    "input_tokens": 32573,
+    "output_tokens": 290,
+    "cost_usd": 0.041129,
+    "llm_calls": 2,
+    "tool_calls": 3,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/ee4f4afc5d534a1d8d40ab6061e0d2f3"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 21281
+    },
+    "llm_calls.json": {
+      "bytes": 139059
+    },
+    "tool_calls.json": {
+      "bytes": 94261
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 72833
+    },
+    "response.json": {
+      "bytes": 2947
+    },
+    "sources.json": {
+      "bytes": 5284
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 50076
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

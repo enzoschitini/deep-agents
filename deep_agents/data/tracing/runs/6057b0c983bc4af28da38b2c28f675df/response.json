@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "6057b0c983bc4af28da38b2c28f675df",
+  "answer": "**Post para Instagram: Malbec Desodorante Colônia**\n\nAntes da fragrância, existe o álcool. Em Malbec, ele envelheceu em carvalho. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, começa por um ingrediente que quase ninguém vê: o álcool vínico, exclusivo, envelhecido em barris de carvalho.\n\n🪵 Base: álcool vínico exclusivo, envelhecido em barris de carvalho\n🌿 Notas: bergamota, musgo e pimenta\n🍷 Fragrância amadeirada, vegana\n♻️ Refil de 100 ml para reabastecer o mesmo frasco\n\nÉ uma composição que pede atenção aos detalhes, do barril ao frasco. Quem presta atenção percebe.\n\nQuer saber mais sobre a fragrância? Me chama no direct. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #Amadeirado #PerfumariaMasculina #AlcoolVínico #Colônia\n\n**Ideia visual:** carrossel de 3 slides. Slide 1: barril de carvalho em close, com o texto \"Tudo começa no álcool\". Slide 2: as três notas em destaque (bergamota, musgo, pimenta). Slide 3: o frasco com a frase \"Envelhecido em carvalho. Feito para ficar.\"\n\n**Antes de publicar:**\n- O catálogo só informa o álcool vínico envelhecido em barris de carvalho, as notas (bergamota, musgo, pimenta) e o selo vegano. Ele não traz pirâmide olfativa (notas de topo, coração e fundo), tempo de envelhecimento nem etapas de produção, e eu não inventei nada disso. Peça esses dados ao time de produto antes de aprofundar o lado técnico.\n- Confira o preço: R$ 184,90 (de R$ 209,90) no Ciclo 03-2026. O refil custa R$ 144,90 (de R$ 169,90).\n- Revise as notas citadas com o time de produto. O texto do PDF é fragmentado, e bergamota, musgo e pimenta aparecem junto do Malbec e do refil dele, mas outras notas aparecem em blocos vizinhos.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+  "segments": [
+    {
+      "message_id": "lc_run--01a22704-3be9-7842-a304-21aecd2d05aa",
+      "final": false,
+      "text": "",
+      "n_deltas": 0,
+      "first_delta_at": null,
+      "last_delta_at": null
+    },
+    {
+      "message_id": "lc_run--01a22704-4f90-7050-b335-8bc7de27fe5c",
+      "final": true,
+      "text": "**Post para Instagram: Malbec Desodorante Colônia**\n\nAntes da fragrância, existe o álcool. Em Malbec, ele envelheceu em carvalho. 🪵\n\nO Malbec Desodorante Colônia, 100 ml, começa por um ingrediente que quase ninguém vê: o álcool vínico, exclusivo, envelhecido em barris de carvalho.\n\n🪵 Base: álcool vínico exclusivo, envelhecido em barris de carvalho\n🌿 Notas: bergamota, musgo e pimenta\n🍷 Fragrância amadeirada, vegana\n♻️ Refil de 100 ml para reabastecer o mesmo frasco\n\nÉ uma composição que pede atenção aos detalhes, do barril ao frasco. Quem presta atenção percebe.\n\nQuer saber mais sobre a fragrância? Me chama no direct. 💬\n\n#Malbec #OBoticário #PerfumeMasculino #Amadeirado #PerfumariaMasculina #AlcoolVínico #Colônia\n\n**Ideia visual:** carrossel de 3 slides. Slide 1: barril de carvalho em close, com o texto \"Tudo começa no álcool\". Slide 2: as três notas em destaque (bergamota, musgo, pimenta). Slide 3: o frasco com a frase \"Envelhecido em carvalho. Feito para ficar.\"\n\n**Antes de publicar:**\n- O catálogo só informa o álcool vínico envelhecido em barris de carvalho, as notas (bergamota, musgo, pimenta) e o selo vegano. Ele não traz pirâmide olfativa (notas de topo, coração e fundo), tempo de envelhecimento nem etapas de produção, e eu não inventei nada disso. Peça esses dados ao time de produto antes de aprofundar o lado técnico.\n- Confira o preço: R$ 184,90 (de R$ 209,90) no Ciclo 03-2026. O refil custa R$ 144,90 (de R$ 169,90).\n- Revise as notas citadas com o time de produto. O texto do PDF é fragmentado, e bergamota, musgo e pimenta aparecem junto do Malbec e do refil dele, mas outras notas aparecem em blocos vizinhos.\n\n**Fonte:** Catálogo Digital O Boticário Ciclo 03-2026.pdf",
+      "n_deltas": 144,
+      "first_delta_at": "2026-11-29T11:15:39.292+00:00",
+      "last_delta_at": "2026-11-29T11:15:39.326+00:00"
+    }
+  ],
+  "intermediate_texts": [],
+  "reasoning": {
+    "text": "",
+    "n_deltas": 0
+  },
+  "timing": {
+    "time_to_first_response_delta_s": 20.6987,
+    "response_stream_s": 0.0333,
+    "n_response_deltas": 144
+  }
+}

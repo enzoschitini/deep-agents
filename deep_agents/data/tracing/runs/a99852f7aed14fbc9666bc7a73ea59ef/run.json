@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "run_id": "a99852f7aed14fbc9666bc7a73ea59ef",
+  "label": null,
+  "session_id": "20261130-175136",
+  "turn": 6,
+  "origin": "web",
+  "status": "completed",
+  "started_at": "2026-11-30T20:51:49.610+00:00",
+  "ended_at": "2026-11-30T20:52:10.653+00:00",
+  "duration_s": 21.0352,
+  "input": {
+    "user_message": "Qual o produto mais barato e o mais caro?",
+    "history_messages": 1,
+    "history_chars": 41
+  },
+  "output": {
+    "answer": "Entre os trechos que consultei, o produto mais barato é a **Máscara Sachê Cuide-se Bem**, nas versões Banana ou Pasta de Abacate (30 ml). Ela custa **R$ 16,90** e sai por **R$ 12,90** em promoção (Ciclo 05-2025). O mais caro é o **Kit Casa 214 Vanilla Sublime**, por **R$ 399,90** (Ciclo 03-2026). Se a comparação for só entre itens avulsos, os mais caros são os perfumes **Malbec Signature EDP** (90 ml) e **The Blend EDP** (100 ml), ambos a **R$ 349,90** (Ciclo 14-2025).\n\nAlgumas ressalvas:\n- **O que deixei de fora:** sacolas e embalagens de presente, que custam a partir de R$ 1,00, porque não são produtos de beleza.\n- **Kits com preço maior:** o Kit Elysée (R$ 449,80) e o Kit Lily (R$ 439,80) aparecem com valores mais altos, mas esse é o preço \"de\" (o valor original antes do desconto). Na prática eles saem por R$ 359,90 e R$ 373,90, abaixo do Kit Casa 214.\n- **Limite da busca:** a base reúne vários ciclos de catálogo (de 2025 a 2026), e a busca só traz os trechos mais parecidos com a pergunta, sem ler a base inteira. Pode haver algum item mais barato ou mais caro que não apareceu.\n\nSe quiser, posso refazer a comparação só para o catálogo mais recente ou para uma categoria específica.",
+    "answer_chars": 1201,
+    "n_sources": 0
+  },
+  "model": {
+    "spec": "anthropic:claude-opus-5-5",
+    "provider": "anthropic",
+    "model_id": "claude-opus-5-5",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "claude-opus-5-5"
+    ]
+  },
+  "config_hash": "f39f07009c72f594",
+  "config_path": "configs/f39f07009c72f594.json",
+  "totals": {
+    "llm_calls": 3,
+    "main_llm_calls": 3,
+    "subagent_llm_calls": 0,
+    "summary_llm_calls": 0,
+    "input_tokens": 128054,
+    "output_tokens": 1506,
+    "total_tokens": 129560,
+    "cache_read_tokens": 81461,
+    "cache_creation_tokens": 46585,
+    "reasoning_tokens": 523,
+    "cost_usd": 0.279369,
+    "tool_calls": 5,
+    "subagent_calls": 0,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 21.0352,
+    "llm_time_s": 15.0152,
+    "tool_time_s": 16.6417,
+    "time_to_first_llm_token_s": 0.8742,
+    "time_to_first_response_delta_s": 21.0153,
+    "response_stream_s": 0.0203,
+    "n_response_deltas": 95
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 3,
+      "input_tokens": 128054,
+      "output_tokens": 1506,
+      "cost_usd": 0.279369,
+      "tool_calls": 5,
+      "llm_time_s": 15.0152
+    }
+  },
+  "by_tool": {
+    "similarity_search": {
+      "calls": 5,
+      "errors": 0,
+      "total_s": 16.6417,
+      "max_s": 5.0236,
+      "avg_s": 3.3283
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "0a307ffc",
+    "llm_calls": 3,
+    "errors": 0,
+    "input_tokens": 128054,
+    "output_tokens": 1506,
+    "total_tokens": 129560,
+    "cache_read_tokens": 81461,
+    "reasoning_tokens": 523,
+    "llm_time_s": 15.02,
+    "wall_time_s": 21.035,
+    "tools_executed": 5,
+    "cost_usd": 0.2793692,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "stats": {
+    "n_tools": 5,
+    "n_subagents": 0,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 3,
+    "tools": {
+      "similarity_search": 5
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "d8aca84",
+      "branch": "release/langchain-deep-agents",
+      "dirty": false
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "a99852f7aed14fbc9666bc7a73ea59ef",
+    "session_id": "20261130-175136",
+    "turn": 6,
+    "origin": "web",
+    "status": "completed",
+    "started_at": "2026-11-30T20:51:49.610+00:00",
+    "duration_s": 21.0352,
+    "user_message": "Qual o produto mais barato e o mais caro?",
+    "answer_preview": "Entre os trechos que consultei, o produto mais barato é a **Máscara Sachê Cuide-se Bem**, nas versões Banana ou Pasta de Abacate (30 ml). Ela custa **R$ 16,90** e sai por **R$ 12,90** em promoção (Cic… [+999 chars truncados]",
+    "model": "anthropic:claude-opus-5-5",
+    "config_hash": "f39f07009c72f594",
+    "input_tokens": 128054,
+    "output_tokens": 1506,
+    "cost_usd": 0.279369,
+    "llm_calls": 3,
+    "tool_calls": 5,
+    "subagent_calls": 0,
+    "errors": 0,
+    "path": "runs/a99852f7aed14fbc9666bc7a73ea59ef"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 29288
+    },
+    "llm_calls.json": {
+      "bytes": 286298
+    },
+    "tool_calls.json": {
+      "bytes": 162643
+    },
+    "subagents.json": {
+      "bytes": 94
+    },
+    "events.json": {
+      "bytes": 82461
+    },
+    "response.json": {
+      "bytes": 3450
+    },
+    "sources.json": {
+      "bytes": 10283
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 89492
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

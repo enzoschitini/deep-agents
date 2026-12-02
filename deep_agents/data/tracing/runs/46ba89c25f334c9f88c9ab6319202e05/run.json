@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "run_id": "46ba89c25f334c9f88c9ab6319202e05",
+  "label": null,
+  "session_id": "20261125-085703",
+  "turn": 2,
+  "origin": "cli",
+  "status": "completed",
+  "started_at": "2026-11-25T11:57:45.390+00:00",
+  "ended_at": "2026-11-25T11:58:15.117+00:00",
+  "duration_s": 29.6754,
+  "input": {
+    "user_message": "Crie um post sobre a competição entre os primeiros 3 colocados de LaLiga",
+    "history_messages": 3,
+    "history_chars": 401
+  },
+  "output": {
+    "answer": "Barcelona, Real Madrid e Atlético de Madrid: três rivais, nenhuma torcida disposta a ceder.\n\nA rivalidade entre os três dá um tempero especial à LaLiga. Cada confronto direto carrega mais do que a disputa pela bola: coloca frente a frente ambições e o orgulho de quem veste cada camisa.\n\nSem cravar posições ou distâncias na tabela, fica o convite: acompanhe essa disputa e defenda seu favorito nos comentários.\n\n#LaLiga #Barcelona #RealMadrid #AtleticoDeMadrid\n\nFontes:\nhttps://www.laliga.com/laliga-easports/clasificacion\nhttps://www.fcbarcelona.es/es/futbol/primer-equipo/clasificacion\n\nAtenção: os resultados consultados apresentam tabelas de rodadas diferentes e não permitem confirmar a classificação especificamente em 25/11/2026; por isso, o post não afirma que os três sejam os líderes nessa data.",
+    "answer_chars": 806,
+    "n_sources": 17
+  },
+  "model": {
+    "spec": "openai:gpt-6.1-sol",
+    "provider": "openai",
+    "model_id": "gpt-6.1-sol",
+    "temperature": null,
+    "thinking": null,
+    "max_tokens": null,
+    "timeout": 120,
+    "max_retries": 2,
+    "extra": {},
+    "resolved_kwargs": {
+      "timeout": 120,
+      "max_retries": 2
+    },
+    "models_used": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "config_hash": "51ef522bce107b5b",
+  "config_path": "configs/51ef522bce107b5b.json",
+  "totals": {
+    "llm_calls": 5,
+    "main_llm_calls": 2,
+    "subagent_llm_calls": 3,
+    "summary_llm_calls": 0,
+    "input_tokens": 32793,
+    "output_tokens": 916,
+    "total_tokens": 33709,
+    "cache_read_tokens": 22674,
+    "cache_creation_tokens": 9264,
+    "reasoning_tokens": 37,
+    "cost_usd": 0.036297,
+    "tool_calls": 6,
+    "subagent_calls": 1,
+    "dynamic_subagents": 0,
+    "errors": 0
+  },
+  "timing": {
+    "wall_time_s": 29.6754,
+    "llm_time_s": 25.1607,
+    "tool_time_s": 8.7788,
+    "time_to_first_llm_token_s": 0.5862,
+    "time_to_first_response_delta_s": 26.683,
+    "response_stream_s": 3.0437,
+    "n_response_deltas": 107
+  },
+  "by_agent": {
+    "main": {
+      "llm_calls": 2,
+      "input_tokens": 17662,
+      "output_tokens": 468,
+      "cost_usd": 0.007893,
+      "tool_calls": 1,
+      "llm_time_s": 12.9369
+    },
+    "redator": {
+      "llm_calls": 3,
+      "input_tokens": 15131,
+      "output_tokens": 448,
+      "cost_usd": 0.028405,
+      "tool_calls": 5,
+      "llm_time_s": 12.2238
+    }
+  },
+  "by_tool": {
+    "task": {
+      "calls": 1,
+      "errors": 0,
+      "total_s": 16.6813,
+      "max_s": 16.6813,
+      "avg_s": 16.6813
+    },
+    "internet_search": {
+      "calls": 5,
+      "errors": 0,
+      "total_s": 8.7788,
+      "max_s": 2.6217,
+      "avg_s": 1.7558
+    }
+  },
+  "skills_used": [],
+  "files_touched": [],
+  "report_summary": {
+    "run_label": "cd8ab532",
+    "llm_calls": 5,
+    "errors": 0,
+    "input_tokens": 32793,
+    "output_tokens": 916,
+    "total_tokens": 33709,
+    "cache_read_tokens": 22674,
+    "reasoning_tokens": 37,
+    "llm_time_s": 25.163,
+    "wall_time_s": 29.675,
+    "tools_executed": 6,
+    "cost_usd": 0.0362974,
+    "models": [
+      "gpt-6.1-sol"
+    ]
+  },
+  "stats": {
+    "n_tools": 6,
+    "n_subagents": 1,
+    "n_dynamic_subagents": 0,
+    "n_llm_calls": 5,
+    "tools": {
+      "task": 1,
+      "internet_search": 5
+    },
+    "skills": [],
+    "files": [],
+    "todos_updates": 0,
+    "errors": 0
+  },
+  "error": null,
+  "environment": {
+    "python": "3.14.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "deepagents": "0.7.19",
+      "langgraph": "1.2.24",
+      "langchain": "1.5.2",
+      "langchain-core": "1.8.3",
+      "langchain-openai": "1.8.3",
+      "langchain-anthropic": "1.7.4",
+      "langchain-google-genai": "4.4.0",
+      "langchain-quickjs": "0.3.9",
+      "tavily-python": "0.8.5",
+      "rich": "15.0.0"
+    },
+    "git": {
+      "commit": "4ec4cce",
+      "branch": "release/langchain-deep-agents",
+      "dirty": true
+    }
+  },
+  "tags": [],
+  "annotations": {},
+  "index_entry": {
+    "run_id": "46ba89c25f334c9f88c9ab6319202e05",
+    "session_id": "20261125-085703",
+    "turn": 2,
+    "origin": "cli",
+    "status": "completed",
+    "started_at": "2026-11-25T11:57:45.390+00:00",
+    "duration_s": 29.6754,
+    "user_message": "Crie um post sobre a competição entre os primeiros 3 colocados de LaLiga",
+    "answer_preview": "Barcelona, Real Madrid e Atlético de Madrid: três rivais, nenhuma torcida disposta a ceder. A rivalidade entre os três dá um tempero especial à LaLiga. Cada confronto direto carrega mais do que a disp… [+601 chars truncados]",
+    "model": "openai:gpt-6.1-sol",
+    "config_hash": "51ef522bce107b5b",
+    "input_tokens": 32793,
+    "output_tokens": 916,
+    "cost_usd": 0.036297,
+    "llm_calls": 5,
+    "tool_calls": 6,
+    "subagent_calls": 1,
+    "errors": 0,
+    "path": "runs/46ba89c25f334c9f88c9ab6319202e05"
+  },
+  "files": {
+    "spans.json": {
+      "bytes": 38832
+    },
+    "llm_calls.json": {
+      "bytes": 195821
+    },
+    "tool_calls.json": {
+      "bytes": 68567
+    },
+    "subagents.json": {
+      "bytes": 3082
+    },
+    "events.json": {
+      "bytes": 107202
+    },
+    "response.json": {
+      "bytes": 3507
+    },
+    "sources.json": {
+      "bytes": 9379
+    },
+    "errors.json": {
+      "bytes": 124
+    },
+    "conversation.json": {
+      "bytes": 8411
+    },
+    "run.json": {
+      "bytes": null
+    }
+  }
+}

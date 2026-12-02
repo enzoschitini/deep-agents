@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "run_id": "46f7eb0456fa4f94b6f2086d06a5f87b",
+  "input_messages": [
+    {
+      "role": "user",
+      "content": "oi"
+    },
+    {
+      "role": "assistant",
+      "content": "Oi! Sou a Laura. Como posso ajudar?"
+    },
+    {
+      "role": "user",
+      "content": "oi"
+    },
+    {
+      "role": "assistant",
+      "content": "Oi! O que você precisa hoje?"
+    },
+    {
+      "role": "user",
+      "content": "Qual seu nome?"
+    },
+    {
+      "role": "assistant",
+      "content": "Meu nome é Laura. Como posso ajudar você?"
+    },
+    {
+      "role": "user",
+      "content": "Quais arquivos estão na base de conhecimento?"
+    }
+  ],
+  "final_messages": [
+    {
+      "type": "human",
+      "id": "22c5906a-a26f-4b65-a63c-a55ba5948c47",
+      "name": null,
+      "content": "oi"
+    },
+    {
+      "type": "ai",
+      "id": "1aeff5d7-17e0-4609-b5fa-26fcf3d5d8b4",
+      "name": null,
+      "content": "Oi! Sou a Laura. Como posso ajudar?",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "2eed600d-f2a0-4366-8c33-d297e8bf1772",
+      "name": null,
+      "content": "oi"
+    },
+    {
+      "type": "ai",
+      "id": "0855a3e2-1ebc-464f-82f6-3f4386ee5e77",
+      "name": null,
+      "content": "Oi! O que você precisa hoje?",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "5b694feb-4711-4ef1-b6b0-d96b4418e1cd",
+      "name": null,
+      "content": "Qual seu nome?"
+    },
+    {
+      "type": "ai",
+      "id": "dd987863-7802-46ff-bc79-ab63ef5e1921",
+      "name": null,
+      "content": "Meu nome é Laura. Como posso ajudar você?",
+      "tool_calls": []
+    },
+    {
+      "type": "human",
+      "id": "6fcc3bac-7a27-4407-aea3-fb6756d72972",
+      "name": null,
+      "content": "Quais arquivos estão na base de conhecimento?"
+    },
+    {
+      "type": "ai",
+      "id": "lc_run--01a22d0a-915e-71a1-9e8e-d99c9b38d35d",
+      "name": null,
+      "content": "Os arquivos da base de conhecimento não ficam diretamente visíveis, mas posso buscar informações específicas dentro dela para você. Se quiser saber temas ou produtos disponíveis, me diga o que procura ou peça um panorama da base que eu trago uma amostra das informações contidas nos documentos. Deseja buscar algo específico?",
+      "tool_calls": [],
+      "usage_metadata": {
+        "input_tokens": 9742,
+        "output_tokens": 62,
+        "total_tokens": 9804,
+        "input_token_details": {
+          "audio": 0,
+          "cache_read": 9600
+        },
+        "output_token_details": {
+          "audio": 0,
+          "reasoning": 0
+        }
+      },
+      "response_metadata": {
+        "finish_reason": "stop",
+        "model_name": "gpt-4.1-2025-04-14",
+        "system_fingerprint": "fp_2695390e1d",
+        "service_tier": "default",
+        "model_provider": "openai"
+      }
+    }
+  ],
+  "todos": [],
+  "files": {},
+  "state_keys": [
+    "_quickjs_slot_id",
+    "_quickjs_snapshot_payload",
+    "files",
+    "memory_contents",
+    "messages",
+    "run_model_call_count",
+    "skills_load_errors",
+    "skills_metadata",
+    "thread_model_call_count"
+  ]
+}

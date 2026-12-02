@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "run_id": "8c3261b0403341a891a8294513b00bd8",
+  "sources": [
+    {
+      "domain": "futbolistadeldia.com",
+      "title": "Clasificación LaLiga 2026/27 actualizada",
+      "url": "https://futbolistadeldia.com/laliga-2026-2027/clasificacion"
+    },
+    {
+      "domain": "www.abc.es",
+      "title": "Clasificación y resultados de la LaLiga EA Sports 2026-2027 | ABC",
+      "url": "https://www.abc.es/deportes/futbol/liga-primera/2026-2027/clasificacion-resultados-sd.html"
+    },
+    {
+      "domain": "www.mundodeportivo.com",
+      "title": "Clasificación LaLiga EA Sports 2026-2027 | Mundo Deportivo",
+      "url": "https://www.mundodeportivo.com/resultados/futbol/laliga/clasificacion/2026-2027"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Standing of LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/en-GB/laliga-easports/standing"
+    },
+    {
+      "domain": "gobetpoint.com",
+      "title": "LaLiga EA Sports 2026-27: clasificación y claves",
+      "url": "https://gobetpoint.com/competiciones/laliga-ea-sports"
+    },
+    {
+      "domain": "www.futbolperuano.com",
+      "title": "Tabla de Posiciones - LaLiga de España - 2026/2027",
+      "url": "https://www.futbolperuano.com/futbol-internacional/espana/tabla-de-posiciones"
+    },
+    {
+      "domain": "www.sportingnews.com",
+      "title": "Posiciones de La Liga hoy: Así está la clasificación en España | Sporting News",
+      "url": "https://www.sportingnews.com/mx/futbol/news/posiciones-la-liga-hoy-clasificacion/8ef8e0eb7ae04a43131e5a73"
+    },
+    {
+      "domain": "www.lavanguardia.com",
+      "title": "Así está la clasificación de LaLiga EA Sports tras los resultados de los partidos de la Jornada 14 disputados hoy, domingo 29 de noviembre",
+      "url": "https://www.lavanguardia.com/deportes/futbol/20261129/0/laliga-primera-division-2026-2027-resultado-clasificacion-ca-jornada-14-ctx.html"
+    },
+    {
+      "domain": "www.laliga.com",
+      "title": "Horarios de la decimocuarta jornada de LALIGA EA SPORTS 2026/27 | LALIGA",
+      "url": "https://www.laliga.com/noticias/horarios-de-la-decimocuarta-jornada-de-laliga-ea-sports-2026-27"
+    },
+    {
+      "domain": "tavily.com",
+      "title": "LALIGA",
+      "url": "https://tavily.com/knowledge/company/UPPDU4v06zCi"
+    }
+  ],
+  "publications": [
+    {
+      "session_id": "20261130-174439",
+      "turn": 4,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "futbolistadeldia.com",
+          "title": "Clasificación LaLiga 2026/27 actualizada",
+          "url": "https://futbolistadeldia.com/laliga-2026-2027/clasificacion"
+        },
+        {
+          "domain": "www.abc.es",
+          "title": "Clasificación y resultados de la LaLiga EA Sports 2026-2027 | ABC",
+          "url": "https://www.abc.es/deportes/futbol/liga-primera/2026-2027/clasificacion-resultados-sd.html"
+        },
+        {
+          "domain": "www.mundodeportivo.com",
+          "title": "Clasificación LaLiga EA Sports 2026-2027 | Mundo Deportivo",
+          "url": "https://www.mundodeportivo.com/resultados/futbol/laliga/clasificacion/2026-2027"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Standing of LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/en-GB/laliga-easports/standing"
+        },
+        {
+          "domain": "gobetpoint.com",
+          "title": "LaLiga EA Sports 2026-27: clasificación y claves",
+          "url": "https://gobetpoint.com/competiciones/laliga-ea-sports"
+        }
+      ],
+      "id": "2d693f925bf44811ae537defb4070a69",
+      "created_at": "2026-11-30T20:48:53.330946+00:00"
+    },
+    {
+      "session_id": "20261130-174439",
+      "turn": 4,
+      "toolkit": "tavily",
+      "tool": "internet_search",
+      "kind": "sources",
+      "payload": [
+        {
+          "domain": "www.futbolperuano.com",
+          "title": "Tabla de Posiciones - LaLiga de España - 2026/2027",
+          "url": "https://www.futbolperuano.com/futbol-internacional/espana/tabla-de-posiciones"
+        },
+        {
+          "domain": "www.sportingnews.com",
+          "title": "Posiciones de La Liga hoy: Así está la clasificación en España | Sporting News",
+          "url": "https://www.sportingnews.com/mx/futbol/news/posiciones-la-liga-hoy-clasificacion/8ef8e0eb7ae04a43131e5a73"
+        },
+        {
+          "domain": "www.lavanguardia.com",
+          "title": "Así está la clasificación de LaLiga EA Sports tras los resultados de los partidos de la Jornada 14 disputados hoy, domingo 29 de noviembre",
+          "url": "https://www.lavanguardia.com/deportes/futbol/20261129/0/laliga-primera-division-2026-2027-resultado-clasificacion-ca-jornada-14-ctx.html"
+        },
+        {
+          "domain": "www.laliga.com",
+          "title": "Horarios de la decimocuarta jornada de LALIGA EA SPORTS 2026/27 | LALIGA",
+          "url": "https://www.laliga.com/noticias/horarios-de-la-decimocuarta-jornada-de-laliga-ea-sports-2026-27"
+        },
+        {
+          "domain": "tavily.com",
+          "title": "LALIGA",
+          "url": "https://tavily.com/knowledge/company/UPPDU4v06zCi"
+        }
+      ],
+      "id": "4f1cc2aab8064744977fea66d3f19f74",
+      "created_at": "2026-11-30T20:48:54.867780+00:00"
+    }
+  ]
+}
