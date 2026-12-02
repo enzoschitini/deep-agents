@@ -34,6 +34,7 @@ export class ApiClient {
 
   state() { return this.request("/api/state"); }
   usage(period) { return this.request(`/api/usage?period=${encodeURIComponent(period)}`); }
+  applications() { return this.request("/api/applications"); }
   stop() { return this.request("/api/chat/stop", {}); }
   setModel(model) { return this.request("/api/model", { model }); }
   newSession() { return this.request("/api/session/new", {}); }

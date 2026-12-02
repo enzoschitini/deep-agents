@@ -8,6 +8,7 @@
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
   GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
   GET  /api/export         baixa todas as conversas em JSON
+  GET  /api/applications   catálogo de aplicações: [{"id","name","summary","description"}], na ordem do catálogo
   GET  /api/files/<id>     um anexo (`?download=1` baixa); HTML sai isolado em sandbox, sem rede
   GET  /api/files/<id>/preview  anexo Word convertido em HTML
   POST /api/chat com "instructions": preferências do usuário para o turno
@@ -31,6 +32,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from deep_agents.harness.attachments.docx import docx_to_html
+from deep_agents.frontend.web.server.applications import list_applications
 from deep_agents.frontend.web.server.chat_service import ChatService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
@@ -126,6 +128,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._usage(parse_qs(url.query).get("period", ["7d"])[0])
         if url.path == "/api/export":
             return self._export()
+        if url.path == "/api/applications":
+            return self._applications()
         if url.path.startswith("/api/files/"):
             return self._file(url.path.removeprefix("/api/files/"), "download" in parse_qs(url.query))
         super().do_GET()
@@ -178,6 +182,14 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             logger.exception("falha ao responder o uso")
             self._json({"error": "riepilogo non disponibile"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _applications(self) -> None:
+        """Responde o catálogo de aplicações."""
+        try:
+            self._json(list_applications())
+        except Exception:
+            logger.exception("falha ao listar as aplicações")
+            self._json({"error": "applicazioni non disponibili"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _export(self) -> None:
         """Envia as conversas como arquivo para baixar."""

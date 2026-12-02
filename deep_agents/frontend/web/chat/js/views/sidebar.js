@@ -27,6 +27,8 @@ export class Sidebar {
     byId("scrim").addEventListener("click", () => this.closeDrawer());
     byId("newChat").addEventListener("click", () => { this.closeDrawer(); actions.onNew(); });
     byId("searchBtn").addEventListener("click", () => { this.closeDrawer(); actions.onSearch(); });
+    this.applicationsButton = byId("appsBtn");
+    this.applicationsButton.addEventListener("click", () => { this.closeDrawer(); actions.onApplications(); });
     this.history.addEventListener("scroll", () => menu.close(), { passive: true });
     this.narrow.addEventListener("change", () => this.closeDrawer());
     this.setCollapsed(prefs.get("sidebarClosed", false));
@@ -43,6 +45,11 @@ export class Sidebar {
     const label = collapsed ? "Mostra barra laterale" : "Chiudi barra laterale";
     this.toggleButton.setAttribute("aria-label", label);
     this.toggleButton.title = label;
+  }
+
+  setApplicationsActive(active) {
+    if (active) this.applicationsButton.setAttribute("aria-current", "page");
+    else this.applicationsButton.removeAttribute("aria-current");
   }
 
   closeDrawer() {

@@ -14,6 +14,7 @@ import { Toast } from "./ui/toast.js";
 import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
+import { ApplicationsView } from "./views/applications.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
@@ -22,6 +23,7 @@ const log = logger("app");
 const BUSY_MESSAGE = "C'è una risposta in corso: attendi che finisca.";
 const BRAND = "Deep Agents";
 const SETTINGS_ROUTE = /^#impostazioni(?:\/([a-z]+))?$/;
+const APPLICATIONS_ROUTE = /^#applicazioni(?:\/([\w-]+))?$/;
 const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
@@ -70,7 +72,12 @@ class App {
         onNew: () => this.newChat(),
         onSelect: (id) => this.openSession(id),
         onSearch: () => this.search.open(this.store.state.sessions),
+        onApplications: () => this.openApplications(),
       },
+    });
+    this.applications = new ApplicationsView({
+      onOpen: (id) => this.openApplications(id),
+      onMenu: () => byId("app").classList.add("side-open"),
     });
     this.settings = new SettingsView({
       context: this.settingsContext(),
@@ -135,8 +142,10 @@ class App {
     this.showProfile();
     this.conversation.showHome(this.greetingName());
     this.composer.setView("home");
+    const catalog = this.loadApplications();
     try {
       this.store.replace(await this.api.state());
+      this.applications.setCatalog(await catalog);
       this.showSession();
       this.route();
       if (!this.settings.isOpen) this.composer.focus();
@@ -145,6 +154,15 @@ class App {
       byId("greetingText").textContent = "Backend non raggiungibile";
       byId("offline").hidden = false;
       this.composer.setDisabled(true);
+    }
+  }
+
+  async loadApplications() {
+    try {
+      return await this.api.applications();
+    } catch (error) {
+      log.error("applicazioni non caricate", error);
+      return null;
     }
   }
 
@@ -162,7 +180,9 @@ class App {
     const name = sessionName(session);
     this.titleButton.hidden = !session || byId("main").dataset.view !== "chat";
     byId("titleText").textContent = name;
-    const page = this.settings.isOpen ? "Impostazioni" : name.slice(0, 60);
+    let page = name.slice(0, 60);
+    if (this.settings.isOpen) page = "Impostazioni";
+    else if (this.applications.isOpen) page = "Applicazioni";
     document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
@@ -186,15 +206,29 @@ class App {
 
   route() {
     const match = location.hash.match(SETTINGS_ROUTE);
-    if (match) {
+    const apps = location.hash.match(APPLICATIONS_ROUTE);
+    if (match || apps) {
       this.menu.close();
       this.sidebar.closeDrawer();
       this.files.close();
-      this.settings.open(match[1]);
-    } else {
-      this.settings.close();
     }
+    if (match) this.settings.open(match[1]);
+    else this.settings.close();
+    if (apps && !match) this.applications.open(apps[1] ?? "");
+    else this.applications.close();
+    this.sidebar.setApplicationsActive(this.applications.isOpen);
     this.renderTitle();
+  }
+
+  openApplications(id = "") {
+    history.pushState(null, "", id ? `#applicazioni/${id}` : "#applicazioni");
+    this.route();
+  }
+
+  leaveApplications() {
+    if (!this.applications.isOpen) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    this.route();
   }
 
   openSettings(section = "generale", { replace = false } = {}) {
@@ -232,12 +266,14 @@ class App {
 
   async newChat() {
     this.closeSettings();
+    this.leaveApplications();
     if (!this.guard()) return;
     if (await this.mutate(() => this.api.newSession(), { redraw: true })) this.composer.focus();
   }
 
   async openSession(id) {
     this.closeSettings();
+    this.leaveApplications();
     if (id === this.store.state.session || !this.guard()) return;
     await this.mutate(() => this.api.resume(id), { redraw: true });
   }
