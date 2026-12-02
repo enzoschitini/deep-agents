@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from deep_agents.harness.streaming.actions.summarize import clip
-from deep_agents.harness.streaming.events import EventKind, Phase
+from src.harness.streaming.actions.summarize import clip
+from src.harness.streaming.events import EventKind, Phase
 
 _GENERIC_KEYS = ("query", "path", "file_path", "url", "pattern")
 

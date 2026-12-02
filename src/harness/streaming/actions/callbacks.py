@@ -15,13 +15,13 @@ from uuid import UUID
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage
 
-from deep_agents.harness.streaming.actions.classifier import classify
-from deep_agents.harness.streaming.actions.labels import label
-from deep_agents.harness.streaming.actions.summarize import clip, content_text, safe_repr, tool_output, to_jsonable
-from deep_agents.harness.streaming.bus import EventBus
-from deep_agents.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
-from deep_agents.harness.streaming.options import StreamOptions
-from deep_agents.harness.streaming.registry import RunRegistry
+from src.harness.streaming.actions.classifier import classify
+from src.harness.streaming.actions.labels import label
+from src.harness.streaming.actions.summarize import clip, content_text, safe_repr, tool_output, to_jsonable
+from src.harness.streaming.bus import EventBus
+from src.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
+from src.harness.streaming.options import StreamOptions
+from src.harness.streaming.registry import RunRegistry
 
 
 class ActionStats:

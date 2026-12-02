@@ -1,6 +1,6 @@
 """A Laura precisa enxergar a base vetorial e saber quando usá-la."""
-from deep_agents.harness.streaming.actions.labels import tool_hint
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.streaming.actions.labels import tool_hint
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
 from tests.fakes import laura_prompts, laura_spec
 
 RULE = "10_base_de_conhecimento.md"

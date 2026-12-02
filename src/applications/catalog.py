@@ -1,7 +1,7 @@
 """Catálogo de aplicações: o único lugar de `applications` que as interfaces consultam.
 
 Aplicação nova: criar a pasta dela e acrescentar uma linha em `APPLICATIONS`.
-Teste (sem custo): `uv run python deep_agents/applications/catalog.py`; esperado "catalog: ok".
+Teste (sem custo): `uv run python src/applications/catalog.py`; esperado "catalog: ok".
 """
 
 from dataclasses import dataclass

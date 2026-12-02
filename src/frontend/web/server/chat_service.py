@@ -18,15 +18,15 @@ import time
 from datetime import datetime
 from typing import Any, Callable, Iterator
 
-from deep_agents.agents.catalog import load_agent
-from deep_agents.frontend.web.server.usage import UsageReport
-from deep_agents.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
-from deep_agents.harness.model.metrics import format_metrics
-from deep_agents.harness.prompts.user_instructions import CONFIG_KEY
-from deep_agents.harness.results import manage_result_json
-from deep_agents.harness.runtime import AgentRuntime
-from deep_agents.harness.streaming.events import EventKind, Phase, Visibility
-from deep_agents.harness.streaming.streamer import AgentStreamer
+from src.agents.catalog import load_agent
+from src.frontend.web.server.usage import UsageReport
+from src.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
+from src.harness.model.metrics import format_metrics
+from src.harness.prompts.user_instructions import CONFIG_KEY
+from src.harness.results import manage_result_json
+from src.harness.runtime import AgentRuntime
+from src.harness.streaming.events import EventKind, Phase, Visibility
+from src.harness.streaming.streamer import AgentStreamer
 
 
 logger = logging.getLogger(__name__)

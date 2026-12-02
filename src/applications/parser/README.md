@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.langchain.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-uv run python -m deep_agents.applications.parser "seu texto"
+uv run python -m src.applications.parser "seu texto"
 
-uv run python deep_agents/applications/parser/test/teste.py --offline
+uv run python src/applications/parser/test/teste.py --offline
 
-uv run python deep_agents/applications/parser/test/json_to_model_cases.py
+uv run python src/applications/parser/test/json_to_model_cases.py
 
 # Structured output
 

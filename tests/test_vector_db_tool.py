@@ -5,11 +5,11 @@ import pytest
 from langchain_core.tools import tool as as_langchain_tool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
-from deep_agents.agents.shared.tools.vector_db import pinecone_retriever
-from deep_agents.agents.shared.tools.vector_db.pinecone_retriever import PineconeRetriever
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
-from deep_agents.harness.toolkit.side_channel import SideChannel
-from deep_agents.agents.shared.tools.vector_db.tool import VectorDbTools
+from src.agents.shared.tools.vector_db import pinecone_retriever
+from src.agents.shared.tools.vector_db.pinecone_retriever import PineconeRetriever
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.toolkit.side_channel import SideChannel
+from src.agents.shared.tools.vector_db.tool import VectorDbTools
 
 CONFIG = {"vector_db": {"enabled": True, "tools": None}}
 GROUPS = {"vector_db": VectorDbTools}

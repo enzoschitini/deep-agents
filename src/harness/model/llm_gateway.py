@@ -14,10 +14,10 @@ from typing import Any, Callable, Iterator
 from langchain.chat_models import init_chat_model
 from langchain_core.callbacks import BaseCallbackHandler
 
-from deep_agents.harness.model.metrics import CallMetrics, RunReport
-from deep_agents.harness.model.metrics_callback import MetricsCallbackHandler
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.model.provider_rules import DEFAULT_RULES, ProviderRules, build_kwargs
+from src.harness.model.metrics import CallMetrics, RunReport
+from src.harness.model.metrics_callback import MetricsCallbackHandler
+from src.harness.model.model_config import ModelConfig
+from src.harness.model.provider_rules import DEFAULT_RULES, ProviderRules, build_kwargs
 
 
 class LLMGateway:

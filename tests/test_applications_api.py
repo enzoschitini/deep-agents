@@ -6,10 +6,10 @@ import urllib.request
 
 import pytest
 
-from deep_agents.applications.base import ApplicationError
-from deep_agents.applications.catalog import APPLICATIONS
-from deep_agents.frontend.web.server.app import make_server
-from deep_agents.frontend.web.server.applications import RUNNERS, list_applications
+from src.applications.base import ApplicationError
+from src.applications.catalog import APPLICATIONS
+from src.frontend.web.server.app import make_server
+from src.frontend.web.server.applications import RUNNERS, list_applications
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def test_a_failure_in_the_catalog_becomes_a_500_with_a_message(base_url, monkeyp
     def broken():
         raise RuntimeError("catalogo rotto")
 
-    monkeypatch.setattr("deep_agents.frontend.web.server.app.list_applications", broken)
+    monkeypatch.setattr("src.frontend.web.server.app.list_applications", broken)
 
     with pytest.raises(urllib.error.HTTPError) as error:
         urllib.request.urlopen(f"{base_url}/api/applications")

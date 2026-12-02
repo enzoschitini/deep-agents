@@ -93,8 +93,8 @@ def build_agent(model=DEFAULT_MODEL, analyst_model=None, permission_mode="deny")
 
 """
 1. Normal execution:
-python -m prototypes.using_skills.run_agent
+python -m study.prototypes.using_skills.run_agent
 
 2. CLI usage:
-python prototypes/using_skills/run_agent.py --chat --mode interrupt --model anthropic:claude-sonnet-5
+python study/prototypes/using_skills/run_agent.py --chat --mode interrupt --model anthropic:claude-sonnet-5
 """

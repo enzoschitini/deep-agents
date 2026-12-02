@@ -2,8 +2,8 @@
 from collections.abc import Mapping
 from typing import Callable
 
-from deep_agents.harness.toolkit.side_channel import SideChannel
-from deep_agents.harness.toolkit.base import ToolGroup
+from src.harness.toolkit.side_channel import SideChannel
+from src.harness.toolkit.base import ToolGroup
 
 
 class ToolkitBuilder:

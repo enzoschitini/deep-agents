@@ -19,7 +19,7 @@ from pathlib import Path
 from deepagents.backends import FilesystemBackend
 from deepagents.middleware.filesystem import FilesystemPermission
 
-from deep_agents.harness.paths import CODE_DIRS
+from src.harness.paths import CODE_DIRS
 
 _RW = ["read", "write"]
 

@@ -10,7 +10,7 @@ from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-from deep_agents.harness.tracing.collector import RunCollector
+from src.harness.tracing.collector import RunCollector
 
 
 def _guard(fn):

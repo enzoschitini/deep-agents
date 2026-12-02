@@ -15,9 +15,9 @@ from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
-from deep_agents.frontend.cli.live_turn import LiveTurn
-from deep_agents.frontend.cli.theme import AGENT_COLOR, ERROR_COLOR, MUTED, USER_COLOR
-from deep_agents.harness.model.metrics import format_metrics
+from src.frontend.cli.live_turn import LiveTurn
+from src.frontend.cli.theme import AGENT_COLOR, ERROR_COLOR, MUTED, USER_COLOR
+from src.harness.model.metrics import format_metrics
 
 
 def _cause_chain(error: BaseException) -> list[BaseException]:
@@ -33,11 +33,11 @@ def _cause_chain(error: BaseException) -> list[BaseException]:
 
 
 def _origin(error: BaseException) -> str | None:
-    """Último frame do código do projeto (deep_agents) no traceback; senão o último frame qualquer."""
+    """Último frame do código do projeto (src) no traceback; senão o último frame qualquer."""
     frames = traceback.extract_tb(error.__traceback__) if error.__traceback__ else []
     if not frames:
         return None
-    own = [f for f in frames if "deep_agents" in Path(f.filename).parts]
+    own = [f for f in frames if "src" in Path(f.filename).parts]
     frame = (own or frames)[-1]
     try:
         shown = Path(frame.filename).resolve().relative_to(Path.cwd())

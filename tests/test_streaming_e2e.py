@@ -8,14 +8,14 @@ import threading
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 
-from deep_agents.harness.builder import AgentBuilder
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.runtime import AgentRuntime
-from deep_agents.harness.streaming import AgentStreamer, EventKind, Phase, Visibility
-from deep_agents.harness.streaming.adapters import ListSink
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
-from deep_agents.harness.toolkit.side_channel import SideChannel
+from src.harness.builder import AgentBuilder
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.model_config import ModelConfig
+from src.harness.runtime import AgentRuntime
+from src.harness.streaming import AgentStreamer, EventKind, Phase, Visibility
+from src.harness.streaming.adapters import ListSink
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.toolkit.side_channel import SideChannel
 from tests.fakes import FakeTavily, internet_search, laura_spec, read_skill, search, tool_call, tool_round
 from tests.fakes_stream import StreamingScriptedChat
 

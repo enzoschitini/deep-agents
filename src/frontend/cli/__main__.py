@@ -1,6 +1,6 @@
 """Chat no terminal.
 
-Rodar (as perguntas chamam o modelo, com custo): `uv run python -m deep_agents.frontend.cli [--agent laura]`
+Rodar (as perguntas chamam o modelo, com custo): `uv run python -m src.frontend.cli [--agent laura]`
 ou o botão Play. Teste sem custo: acrescentar `--help`.
 """
 
@@ -16,10 +16,10 @@ import argparse  # noqa: E402
 
 from rich.console import Console  # noqa: E402
 
-from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
-from deep_agents.frontend.cli import ChatCLI  # noqa: E402
-from deep_agents.frontend.cli.renderer import Renderer  # noqa: E402
-from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
+from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from src.frontend.cli import ChatCLI  # noqa: E402
+from src.frontend.cli.renderer import Renderer  # noqa: E402
+from src.harness.runtime import AgentRuntime  # noqa: E402
 
 
 def chat_loop(agent_id: str) -> None:
@@ -43,11 +43,11 @@ def chat_loop(agent_id: str) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     """Lê `--agent` e abre o chat."""
-    parser = argparse.ArgumentParser(prog="python -m deep_agents.frontend.cli", description="Chat nel terminale con un agente.")
+    parser = argparse.ArgumentParser(prog="python -m src.frontend.cli", description="Chat nel terminale con un agente.")
     parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
     chat_loop(parser.parse_args(argv).agent)
 
 
-# python -m deep_agents.frontend.cli
+# python -m src.frontend.cli
 if __name__ == "__main__":
     main()

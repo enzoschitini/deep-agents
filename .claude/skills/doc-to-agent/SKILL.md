@@ -2,21 +2,21 @@
 name: doc-to-agent
 description: >-
   Turns a documentation page (usually a LangChain Deep Agents doc saved as .md/.mdx
-  inside a prototypes/ folder) into a runnable prototype agent in that same folder:
+  inside a study/prototypes/ folder) into a runnable prototype agent in that same folder:
   agent.py, the standard run_agent.py CLI (one-shot or --chat), and the support files
   the agent needs, putting every topic of the doc into practice. Use whenever the user
   gives a path to a doc and wants an agent, a prototype, a practical example or a
   playground built from it ("crie o agente dessa doc", "gera o protótipo de
-  prototypes/using_memory/memory_doc.md"), or wants to regenerate one of the
-  prototypes/ agents from its doc — even if they only paste the path. Also produces a
+  study/prototypes/using_memory/memory_doc.md"), or wants to regenerate one of the
+  study/prototypes/ agents from its doc — even if they only paste the path. Also produces a
   usage.md next to the agent with how to run the CLI and example prompts to try.
 ---
 
 # doc-to-agent
 
 The user studies Deep Agents one doc page at a time. For each page they create a
-folder in `prototypes/` holding the doc, and a real agent that puts every topic of
-that page into practice, runnable normally (`python -m prototypes.<folder>.run_agent`)
+folder in `study/prototypes/` holding the doc, and a real agent that puts every topic of
+that page into practice, runnable normally (`python -m study.prototypes.<folder>.run_agent`)
 or through the CLI (`run_agent.py --chat ...`). This skill builds that agent.
 
 A prototype succeeds on three counts:
@@ -85,7 +85,7 @@ One responsibility per file. `agent.py` is the heart: it says what the agent *is
 what its pieces contain.
 
 ```
-prototypes/<folder>/
+study/prototypes/<folder>/
 ├── <topic>_doc.md   the source doc — never modified
 ├── schemas.py       context schema, structured-output models (only if the doc has them)
 ├── tools.py         the tool functions
@@ -108,7 +108,7 @@ prototypes/<folder>/
   `prompts.py` → one module per role) rather than growing.
 - Siblings are imported as top-level modules (`from prompts import COORDINATOR_PROMPT`).
   `agent.py` is the only file that bootstraps the path, right above its local imports,
-  so `python -m prototypes.<folder>.run_agent`, `python run_agent.py` and the smoke
+  so `python -m study.prototypes.<folder>.run_agent`, `python run_agent.py` and the smoke
   test all resolve the same way:
 
   ```python
@@ -246,11 +246,11 @@ to see something happen. Keep it scannable, not a rewrite of the doc. Structure:
 ## Execução
 
 Normal:
-    python -m prototypes.<folder>.run_agent
+    python -m study.prototypes.<folder>.run_agent
 
 CLI:
-    python prototypes/<folder>/run_agent.py [flags]
-    python prototypes/<folder>/run_agent.py --chat [flags]
+    python study/prototypes/<folder>/run_agent.py [flags]
+    python study/prototypes/<folder>/run_agent.py --chat [flags]
 
 Flags:
 - `--model <provider:model>` — padrão <DEFAULT_MODEL>
@@ -280,7 +280,7 @@ out the sequence as one numbered prompt entry.
 1. Offline smoke test — no API key needed:
 
    ```bash
-   .venv/Scripts/python.exe <skill-dir>/scripts/smoke_test.py prototypes/<folder>
+   .venv/Scripts/python.exe <skill-dir>/scripts/smoke_test.py study/prototypes/<folder>
    ```
 
    It compiles every file, builds the agent with a fake model and runs one turn,
@@ -291,7 +291,7 @@ out the sequence as one numbered prompt entry.
    the system prompt and confirm that skills, memory or subagents appear in it. Fix
    every failure before going on.
 2. A live run from the repo root, when `ANTHROPIC_API_KEY` is set: run
-   `.venv/Scripts/python.exe -m prototypes.<folder>.run_agent` once (the default
+   `.venv/Scripts/python.exe -m study.prototypes.<folder>.run_agent` once (the default
    one-shot, which also proves the `python -m` entry point works). It costs one
    real run and is the only proof that the model actually uses the mechanisms. Check
    that the expected markers appear **and that the answer is in Portuguese**. If a

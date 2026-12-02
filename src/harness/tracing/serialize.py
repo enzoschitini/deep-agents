@@ -14,7 +14,7 @@ from uuid import UUID
 
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
-from deep_agents.harness.streaming.actions.summarize import content_text, safe_repr, tool_output
+from src.harness.streaming.actions.summarize import content_text, safe_repr, tool_output
 
 REDACTED = "[redacted]"
 # `max_tokens`/`max_output_tokens` NÃO casam (o `token` só conta no fim da chave e no singular).

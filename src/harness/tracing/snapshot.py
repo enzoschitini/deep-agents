@@ -16,11 +16,11 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from deep_agents.harness.paths import REPO_ROOT
-from deep_agents.harness.tracing.serialize import to_json_safe
+from src.harness.paths import REPO_ROOT
+from src.harness.tracing.serialize import to_json_safe
 
 if TYPE_CHECKING:
-    from deep_agents.harness.spec import AgentSpec
+    from src.harness.spec import AgentSpec
 
 logger = logging.getLogger("deep_agents.tracing")
 
@@ -92,7 +92,7 @@ def build_config_snapshot(
             snapshot[name] = {"error": f"{type(e).__name__}: {e}"}
 
     def model():
-        from deep_agents.harness.model.provider_rules import DEFAULT_RULES, build_kwargs
+        from src.harness.model.provider_rules import DEFAULT_RULES, build_kwargs
         return {
             "spec": model_config.spec, "provider": model_config.provider, "model_id": model_config.model_id,
             "temperature": model_config.temperature, "thinking": model_config.thinking,
@@ -102,8 +102,8 @@ def build_config_snapshot(
         }
 
     def prompts():
-        from deep_agents.harness.prompts.agent_prompts import AgentPrompts
-        from deep_agents.harness.prompts.workspace import WorkspaceAccess
+        from src.harness.prompts.agent_prompts import AgentPrompts
+        from src.harness.prompts.workspace import WorkspaceAccess
         ap = AgentPrompts(spec.prompts, WorkspaceAccess(spec.workspace))
         return {
             "system_prompt": ap.system_prompt,   # com a data de hoje

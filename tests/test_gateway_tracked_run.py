@@ -6,9 +6,9 @@ import uuid
 
 import pytest
 
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.metrics_callback import MetricsCallbackHandler
-from deep_agents.harness.model.model_config import ModelConfig
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.metrics_callback import MetricsCallbackHandler
+from src.harness.model.model_config import ModelConfig
 
 
 def make_gateway():

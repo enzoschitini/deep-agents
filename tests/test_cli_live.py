@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 from rich.console import Console
 
-from deep_agents.frontend.cli.renderer import Renderer, format_metrics
-from deep_agents.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
+from src.frontend.cli.renderer import Renderer, format_metrics
+from src.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
 
 
 class Seq:

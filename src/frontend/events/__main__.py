@@ -1,6 +1,6 @@
 """Despeja os eventos do streaming de uma pergunta.
 
-Uso (chama o modelo, com custo): `uv run python -m deep_agents.frontend.events "pergunta" [--agent laura]
+Uso (chama o modelo, com custo): `uv run python -m src.frontend.events "pergunta" [--agent laura]
 [--level primary|secondary|debug] [--jsonl saida.jsonl]`. Teste sem custo: `--help`.
 Roda o agente real e imprime os eventos como linhas de texto; a resposta sai palavra a palavra."""
 
@@ -14,14 +14,14 @@ _RAIZ = Path(__file__).resolve().parents[3]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
-from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
-from deep_agents.harness.streaming import AgentStreamer, EventKind, Phase, Visibility  # noqa: E402
-from deep_agents.harness.streaming.adapters import JsonlSink  # noqa: E402
+from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from src.harness.runtime import AgentRuntime  # noqa: E402
+from src.harness.streaming import AgentStreamer, EventKind, Phase, Visibility  # noqa: E402
+from src.harness.streaming.adapters import JsonlSink  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m deep_agents.frontend.events")
+    ap = argparse.ArgumentParser(prog="python -m src.frontend.events")
     ap.add_argument("question")
     ap.add_argument("--level", choices=[v.value for v in Visibility], default="secondary")
     ap.add_argument("--jsonl", help="grava todos os eventos (JSON por linha) neste arquivo")

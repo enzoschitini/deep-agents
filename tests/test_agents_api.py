@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from deep_agents.agents.catalog import AGENTS, DEFAULT_AGENT
-from deep_agents.frontend.web.server.agents import get_agent, list_agents
-from deep_agents.frontend.web.server.app import make_server
-from deep_agents.frontend.web.server.chat_service import ChatService
+from src.agents.catalog import AGENTS, DEFAULT_AGENT
+from src.frontend.web.server.agents import get_agent, list_agents
+from src.frontend.web.server.app import make_server
+from src.frontend.web.server.chat_service import ChatService
 
 
 class FakeMemory:

@@ -10,8 +10,8 @@ _ROOT = Path(__file__).resolve().parents[5]  # raiz do repo (permite rodar com o
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from deep_agents.agents.shared.tools.vector_db.pinecone_client import PineconeClient  # noqa: E402
-from deep_agents.agents.shared.tools.vector_db.config import PineconeVectorStoreConfig  # noqa: E402
+from src.agents.shared.tools.vector_db.pinecone_client import PineconeClient  # noqa: E402
+from src.agents.shared.tools.vector_db.config import PineconeVectorStoreConfig  # noqa: E402
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
@@ -273,4 +273,4 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"Error using PineconeRetriever: {e}")
 
-    # uv run python -m deep_agents.agents.shared.tools.vector_db.pinecone_retriever
+    # uv run python -m src.agents.shared.tools.vector_db.pinecone_retriever

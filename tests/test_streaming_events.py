@@ -1,7 +1,7 @@
 import json
 
-from deep_agents.harness.streaming import EventKind, Phase, RunStats, StreamEvent, Visibility
-from deep_agents.harness.streaming.adapters import CallbackSink, JsonlSink, ListSink, encode_sse, filtered, visibility_filter
+from src.harness.streaming import EventKind, Phase, RunStats, StreamEvent, Visibility
+from src.harness.streaming.adapters import CallbackSink, JsonlSink, ListSink, encode_sse, filtered, visibility_filter
 
 
 def make(**kw) -> StreamEvent:

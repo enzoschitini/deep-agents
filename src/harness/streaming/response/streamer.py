@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from deep_agents.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
-from deep_agents.harness.streaming.options import StreamOptions
-from deep_agents.harness.streaming.response.accumulator import ResponseAccumulator
-from deep_agents.harness.streaming.response.chunker import WordCoalescer
-from deep_agents.harness.streaming.response.tokens import extract, message_text, tool_arg_fragments
+from src.harness.streaming.events import EventKind, Phase, StreamEvent, Visibility
+from src.harness.streaming.options import StreamOptions
+from src.harness.streaming.response.accumulator import ResponseAccumulator
+from src.harness.streaming.response.chunker import WordCoalescer
+from src.harness.streaming.response.tokens import extract, message_text, tool_arg_fragments
 
 
 class _MsgState:

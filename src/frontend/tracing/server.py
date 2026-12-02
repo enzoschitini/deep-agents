@@ -18,8 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from deep_agents.frontend.tracing.build import build_html
-from deep_agents.harness.tracing.repository import ApiError, TraceRepository
+from src.frontend.tracing.build import build_html
+from src.harness.tracing.repository import ApiError, TraceRepository
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 

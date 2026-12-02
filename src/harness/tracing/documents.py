@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from deep_agents.harness.streaming.actions.classifier import classify
-from deep_agents.harness.tracing.collector import RunCollector
-from deep_agents.harness.tracing.serialize import clip_str, iso, message_text, to_json_safe
-from deep_agents.harness.tracing.store import SCHEMA_VERSION
+from src.harness.streaming.actions.classifier import classify
+from src.harness.tracing.collector import RunCollector
+from src.harness.tracing.serialize import clip_str, iso, message_text, to_json_safe
+from src.harness.tracing.store import SCHEMA_VERSION
 
 _METRIC_KEYS = ("input_tokens", "output_tokens", "total_tokens", "cache_read_tokens", "cache_creation_tokens",
                 "cache_creation_1h_tokens", "reasoning_tokens", "audio_in_tokens", "audio_out_tokens", "usage_source")

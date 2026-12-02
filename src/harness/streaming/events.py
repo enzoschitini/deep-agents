@@ -89,7 +89,7 @@ class StreamEvent:
 
     def to_dict(self, *, include_raw: bool = False) -> dict:
         """Dict JSON-safe; as chaves são os nomes dos campos (enums viram str, ns vira lista)."""
-        from deep_agents.harness.streaming.actions.summarize import to_jsonable   # import tardio: evita ciclo
+        from src.harness.streaming.actions.summarize import to_jsonable   # import tardio: evita ciclo
         out: dict[str, Any] = {}
         for f in dataclasses.fields(self):
             if f.name == "raw" and not include_raw:

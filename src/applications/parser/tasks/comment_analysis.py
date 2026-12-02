@@ -1,7 +1,7 @@
 """Tarefa de análise de comentários: prompt de sistema e schema do JSON.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/applications/parser/tasks/comment_analysis.py
+    uv run python src/applications/parser/tasks/comment_analysis.py
 
 Confere: o schema aceita um ponto válido e gera o JSON Schema.
 Esperado na última linha: "comment_analysis: ok".

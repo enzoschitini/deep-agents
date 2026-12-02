@@ -10,12 +10,12 @@ INC-2043, em `incidents/`.
 
 Normal:
 
-    python -m prototypes.subagents.run_agent
+    python -m study.prototypes.subagents.run_agent
 
 CLI:
 
-    python prototypes/subagents/run_agent.py [flags]
-    python prototypes/subagents/run_agent.py --chat [flags]
+    python study/prototypes/subagents/run_agent.py [flags]
+    python study/prototypes/subagents/run_agent.py --chat [flags]
 
 Flags:
 

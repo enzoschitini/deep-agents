@@ -1,6 +1,6 @@
 """Lista de aplicações da API web: traduz o catálogo no JSON de `GET /api/applications`.
 
-Teste (sem custo): `uv run python deep_agents/frontend/web/server/applications.py`; esperado "applications: ok".
+Teste (sem custo): `uv run python src/frontend/web/server/applications.py`; esperado "applications: ok".
 """
 
 import sys
@@ -12,9 +12,9 @@ _RAIZ = Path(__file__).resolve().parents[4]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from deep_agents.applications.base import ApplicationError, ApplicationRunner  # noqa: E402
-from deep_agents.applications.catalog import APPLICATIONS  # noqa: E402
-from deep_agents.applications.parser.service import ParserService  # noqa: E402
+from src.applications.base import ApplicationError, ApplicationRunner  # noqa: E402
+from src.applications.catalog import APPLICATIONS  # noqa: E402
+from src.applications.parser.service import ParserService  # noqa: E402
 
 # Quem executa cada aplicação. Aplicação nova: uma linha aqui (e a entrada em `applications/catalog.py`).
 RUNNERS: dict[str, ApplicationRunner] = {

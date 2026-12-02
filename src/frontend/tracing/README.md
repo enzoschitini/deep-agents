@@ -1,12 +1,12 @@
 # tracing_app: a interface do rastreamento (o "LangSmith" local)
 
-Lê os JSONs gravados pelo `tracing/` (`deep_agents/data/tracing/`) e os mostra num **único HTML estático** servido
+Lê os JSONs gravados pelo `tracing/` (`src/data/tracing/`) e os mostra num **único HTML estático** servido
 por um servidor Python (só biblioteca padrão). Só leitura: nada aqui escreve nos dados.
 
 ```
-python -m deep_agents.tracing_app [--port 8100] [--data-dir PASTA] [--no-browser] [--host 127.0.0.1]
-python -m deep_agents.tracing_app --build saida.html      # só grava o HTML único (sem dados)
-python -m deep_agents.tracing_app --check                 # valida a sintaxe de todo o JS/CSS (usa quickjs_rs)
+python -m src.tracing_app [--port 8100] [--data-dir PASTA] [--no-browser] [--host 127.0.0.1]
+python -m src.tracing_app --build saida.html      # só grava o HTML único (sem dados)
+python -m src.tracing_app --check                 # valida a sintaxe de todo o JS/CSS (usa quickjs_rs)
 ```
 
 ## Arquivos
@@ -48,7 +48,7 @@ tracing_app/
 
 ## API (JSON, todas GET; erros: `{ "error": "mensagem" }` com status 4xx/5xx)
 
-Filtros comuns: `since`/`until` (ISO-8601, ou relativo: `30m` `1h` `24h` `7d` `30d` `2w`), `status`, `model`, `session`, `origin` (aceitam vários valores separados por vírgula). Erros: 400 (parâmetro/id inválido; ids e nomes de arquivo só `[A-Za-z0-9._-]+`) e 404, sempre `{"error": ...}`. Campos numéricos ausentes vêm `null`. `python -m deep_agents.tracing_app.dev_seed --out PASTA` gera dados sintéticos para desenvolvimento.
+Filtros comuns: `since`/`until` (ISO-8601, ou relativo: `30m` `1h` `24h` `7d` `30d` `2w`), `status`, `model`, `session`, `origin` (aceitam vários valores separados por vírgula). Erros: 400 (parâmetro/id inválido; ids e nomes de arquivo só `[A-Za-z0-9._-]+`) e 404, sempre `{"error": ...}`. Campos numéricos ausentes vêm `null`. `python -m src.tracing_app.dev_seed --out PASTA` gera dados sintéticos para desenvolvimento.
 
 | Endpoint | Retorno |
 |---|---|

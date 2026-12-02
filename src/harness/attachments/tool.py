@@ -6,9 +6,9 @@ import logging
 from pathlib import Path
 from typing import Callable
 
-from deep_agents.harness.attachments.paths import resolve
-from deep_agents.harness.toolkit.base import ToolGroup
-from deep_agents.harness.toolkit.side_channel import SideChannel
+from src.harness.attachments.paths import resolve
+from src.harness.toolkit.base import ToolGroup
+from src.harness.toolkit.side_channel import SideChannel
 
 logger = logging.getLogger(__name__)
 

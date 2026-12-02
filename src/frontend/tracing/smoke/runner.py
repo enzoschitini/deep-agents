@@ -1,6 +1,6 @@
 """Smoke test do front-end do tracing_app SEM navegador.
 
-    python -m deep_agents.frontend.tracing --smoke [--data-dir PASTA] [--route '#/runs/{run}?tab=events' ...]
+    python -m src.frontend.tracing --smoke [--data-dir PASTA] [--route '#/runs/{run}?tab=events' ...]
 
 Monta o JS de `src/js/*.js` (mesma ordem do build, um único script como no HTML final) dentro do QuickJS (`quickjs_rs`)
 com um DOM falso (`dom_shim.js`) e uma ponte de `fetch('/api/...')` para o backend (o servidor real em outra thread, ou,
@@ -146,7 +146,7 @@ class HttpBridge(ApiBridge):
 
     def __init__(self, data_dir: Path):
         super().__init__()
-        from deep_agents.frontend.tracing.server import make_server   # ImportError -> o chamador cai no stub
+        from src.frontend.tracing.server import make_server   # ImportError -> o chamador cai no stub
 
         self._server = make_server(Path(data_dir), "127.0.0.1", 0)
         self._port = self._server.server_address[1]

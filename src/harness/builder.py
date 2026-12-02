@@ -13,16 +13,16 @@ from dotenv import load_dotenv
 from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain_quickjs import CodeInterpreterMiddleware
 
-from deep_agents.harness.memory.build_memory import MemoryBuilder
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.prompts.agent_prompts import AgentPrompts
-from deep_agents.harness.prompts.profile_scope import harness_profile_scope
-from deep_agents.harness.prompts.user_instructions import UserInstructionsMiddleware
-from deep_agents.harness.prompts.workspace import WorkspaceAccess
-from deep_agents.harness.spec import AgentSpec
-from deep_agents.harness.subagents.build_subagents import SubagentBuilder
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.memory.build_memory import MemoryBuilder
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.model_config import ModelConfig
+from src.harness.prompts.agent_prompts import AgentPrompts
+from src.harness.prompts.profile_scope import harness_profile_scope
+from src.harness.prompts.user_instructions import UserInstructionsMiddleware
+from src.harness.prompts.workspace import WorkspaceAccess
+from src.harness.spec import AgentSpec
+from src.harness.subagents.build_subagents import SubagentBuilder
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
 
 load_dotenv()
 

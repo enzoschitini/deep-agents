@@ -6,8 +6,8 @@ Teste (sem custo): `uv run --with pytest python -m pytest tests/test_agents.py -
 
 from collections.abc import Callable
 
-from deep_agents.agents.laura import agent as laura
-from deep_agents.harness.spec import AgentSpec, reject
+from src.agents.laura import agent as laura
+from src.harness.spec import AgentSpec, reject
 
 DEFAULT_AGENT = "laura"
 AGENTS: dict[str, Callable[[], AgentSpec]] = {"laura": laura.build_spec}

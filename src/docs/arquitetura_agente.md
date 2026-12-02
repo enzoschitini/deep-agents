@@ -18,7 +18,7 @@ agent.py  ──►  AgentBuilder
 
 ## Regras
 
-1. **Uma pasta por recurso**, dentro de `deep_agents/` (`model/`, `prompts/`, `tools/`, …).
+1. **Uma pasta por recurso**, dentro de `src/` (`model/`, `prompts/`, `tools/`, …).
 2. **Dentro da pasta, arquivos pequenos**, cada um com uma responsabilidade (config, regras, textos, métricas…).
    Todo o trabalho de preparar o recurso acontece ali, nunca no `agent.py`.
 3. **Uma classe principal por pasta**, a fachada. É a única coisa que o `agent.py` importa daquela pasta.
@@ -63,7 +63,7 @@ class AgentBuilder:
 
 Exemplo: ferramentas (o mesmo vale para memória de longo prazo, subagentes, skills, middleware…).
 
-1. **Crie a pasta**: `deep_agents/tools/`.
+1. **Crie a pasta**: `src/tools/`.
 2. **Crie os arquivos do recurso**, um por responsabilidade (ex.: `search.py` com a definição de `internet_search`,
    `registry.py` com a lista de ferramentas ativas).
 3. **Crie a classe principal** (ex.: `AgentTools` em `tools/agent_tools.py`) com o que o agente precisa:

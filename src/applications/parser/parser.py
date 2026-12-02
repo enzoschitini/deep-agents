@@ -1,7 +1,7 @@
 """Texto, prompt de sistema, schema e configuração entram; um dict JSON sai.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/applications/parser/parser.py
+    uv run python src/applications/parser/parser.py
 
 Confere: sucesso, correção na 2ª tentativa, limite de 3, recusa, rede e entrada inválida.
 Esperado na última linha: "parser: ok". As mensagens de erro antes dela são provocadas pelo teste.
@@ -17,10 +17,10 @@ from langchain.agents.structured_output import StructuredOutputError, ToolStrate
 from langchain_core.exceptions import ModelRefusalError
 from pydantic import BaseModel
 
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.metrics import RunReport
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.applications.parser.errors import (
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.metrics import RunReport
+from src.harness.model.model_config import ModelConfig
+from src.applications.parser.errors import (
     LOGGER_NAME,
     ConfigurationError,
     ExtractionError,
@@ -182,8 +182,8 @@ class TextParser:
 
 
 if __name__ == "__main__":
-    from deep_agents.applications.parser.errors import ParserError
-    from deep_agents.applications.parser.test.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
+    from src.applications.parser.errors import ParserError
+    from src.applications.parser.test.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
 
     class Contact(BaseModel):
         """Contato de uma pessoa."""

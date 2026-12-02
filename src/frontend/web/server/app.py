@@ -39,11 +39,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
-from deep_agents.harness.attachments.docx import docx_to_html
-from deep_agents.applications.base import ApplicationError
-from deep_agents.frontend.web.server.agents import get_agent, list_agents
-from deep_agents.frontend.web.server.applications import application_options, list_applications, run_application
-from deep_agents.frontend.web.server.chat_service import ChatService
+from src.harness.attachments.docx import docx_to_html
+from src.applications.base import ApplicationError
+from src.frontend.web.server.agents import get_agent, list_agents
+from src.frontend.web.server.applications import application_options, list_applications, run_application
+from src.frontend.web.server.chat_service import ChatService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
 MAX_BODY = 64 * 1024

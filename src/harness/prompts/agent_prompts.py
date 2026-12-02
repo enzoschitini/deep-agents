@@ -18,8 +18,8 @@ from pathlib import Path
 from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend
 from deepagents.middleware.filesystem import FilesystemPermission
 
-from deep_agents.harness.prompts.workspace import WorkspaceAccess
-from deep_agents.harness.spec import PromptSpec
+from src.harness.prompts.workspace import WorkspaceAccess
+from src.harness.spec import PromptSpec
 
 # Nomes em português escritos à mão: `strftime` depende do locale da máquina (no Windows costuma vir em inglês).
 _WEEKDAYS = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")

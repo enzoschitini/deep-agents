@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from deep_agents.harness.model.model_config import ModelConfig
+from src.harness.model.model_config import ModelConfig
 
 # Modelos mostrados no seletor. Para outros, digite "provider:model_id" no próprio seletor.
 AVAILABLE_MODELS: list[ModelConfig] = [

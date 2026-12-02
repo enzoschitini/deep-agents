@@ -1,8 +1,8 @@
 """JSON de exemplo ou de especificação entra; uma classe Pydantic sai.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/applications/parser/json_to_model.py
-    uv run python deep_agents/applications/parser/test/json_to_model_cases.py
+    uv run python src/applications/parser/json_to_model.py
+    uv run python src/applications/parser/test/json_to_model_cases.py
 
 Confere: exemplo aninhado, lista de objetos, especificação com restrições e erros de entrada.
 Esperado na última linha: "json_to_model: ok". As mensagens de erro antes dela são provocadas pelo teste.
@@ -22,7 +22,7 @@ from uuid import UUID
 
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError, create_model
 
-from deep_agents.applications.parser.errors import LOGGER_NAME, ConfigurationError, InvalidInputError, guarded
+from src.applications.parser.errors import LOGGER_NAME, ConfigurationError, InvalidInputError, guarded
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -752,9 +752,9 @@ def json_to_model(
 
 
 if __name__ == "__main__":
-    from deep_agents.applications.parser.errors import ParserError
-    from deep_agents.applications.parser.tasks.comment_analysis import AnaliseComentario
-    from deep_agents.applications.parser.test.json_to_model_cases import C1, C2, C3
+    from src.applications.parser.errors import ParserError
+    from src.applications.parser.tasks.comment_analysis import AnaliseComentario
+    from src.applications.parser.test.json_to_model_cases import C1, C2, C3
 
     pedido = json_to_model(C1, "Pedido")
     assert pedido.model_validate(C1).model_dump() == C1

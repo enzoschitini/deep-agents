@@ -6,9 +6,9 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from deep_agents.harness.paths import DATA_DIR
+from src.harness.paths import DATA_DIR
 
-DEFAULT_DIR = DATA_DIR / "tracing"   # deep_agents/data/tracing
+DEFAULT_DIR = DATA_DIR / "tracing"   # src/data/tracing
 
 
 def _env_enabled() -> bool:

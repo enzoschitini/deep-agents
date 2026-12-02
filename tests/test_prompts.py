@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from deep_agents.harness.prompts.agent_prompts import format_today
+from src.harness.prompts.agent_prompts import format_today
 from tests.fakes import laura_prompts
 
 

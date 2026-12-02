@@ -2,8 +2,8 @@
 from collections.abc import Sequence
 from typing import Any
 
-from deep_agents.harness.subagents.base import SubagentDef
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.subagents.base import SubagentDef
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
 
 
 class SubagentBuilder:

@@ -15,11 +15,11 @@ from typing import NoReturn
 
 from deepagents import HarnessProfile
 
-from deep_agents.harness.attachments.tool import FileTools
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.subagents.base import SubagentDef
-from deep_agents.harness.toolkit.base import ToolGroup
-from deep_agents.harness.toolkit.side_channel import SideChannel
+from src.harness.attachments.tool import FileTools
+from src.harness.model.model_config import ModelConfig
+from src.harness.subagents.base import SubagentDef
+from src.harness.toolkit.base import ToolGroup
+from src.harness.toolkit.side_channel import SideChannel
 
 ToolFactory = Callable[[SideChannel], ToolGroup]
 FILES_GROUP = "files"

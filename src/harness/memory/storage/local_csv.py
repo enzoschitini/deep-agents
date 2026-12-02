@@ -10,7 +10,7 @@ from collections.abc import Collection
 from datetime import datetime, timezone
 from pathlib import Path
 
-from deep_agents.harness.memory.storage.storage_memory import MemoryRecord, MemoryRepository
+from src.harness.memory.storage.storage_memory import MemoryRecord, MemoryRepository
 
 logger = logging.getLogger(__name__)
 

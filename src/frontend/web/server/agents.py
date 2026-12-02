@@ -11,9 +11,9 @@ import logging
 import re
 from typing import Any
 
-from deep_agents.agents.catalog import AGENTS, DEFAULT_AGENT, load_agent
-from deep_agents.harness.spec import AgentSpec
-from deep_agents.harness.toolkit.side_channel import SideChannel
+from src.agents.catalog import AGENTS, DEFAULT_AGENT, load_agent
+from src.harness.spec import AgentSpec
+from src.harness.toolkit.side_channel import SideChannel
 
 logger = logging.getLogger(__name__)
 _FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---", re.DOTALL)

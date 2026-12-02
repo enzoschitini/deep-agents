@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from deep_agents.harness.tracing.repository import TraceRepository
+from src.harness.tracing.repository import TraceRepository
 
 PERIODS = {"7d": 7, "30d": 30, "all": None}
 PAGE = 500

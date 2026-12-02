@@ -1,19 +1,19 @@
 """Definição da Laura: tudo o que este agente escolhe.
 
 Teste (sem custo): `uv run --with pytest python -m pytest tests/test_agents.py -k laura`.
-Conversar (chama o modelo, com custo): `uv run python -m deep_agents.frontend.cli --agent laura`.
+Conversar (chama o modelo, com custo): `uv run python -m src.frontend.cli --agent laura`.
 """
 
 from pathlib import Path
 
-from deep_agents.agents.laura import profile, texts
-from deep_agents.agents.shared.subagents.researcher import ResearcherSubagent
-from deep_agents.agents.shared.subagents.writer import WriterSubagent
-from deep_agents.agents.shared.tools.tavily import TavilyTools
-from deep_agents.agents.shared.tools.vector_db.tool import VectorDbTools
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.paths import DATA_DIR, WORKSPACE_DIR
-from deep_agents.harness.spec import AgentSpec, MemorySettings, PromptSpec
+from src.agents.laura import profile, texts
+from src.agents.shared.subagents.researcher import ResearcherSubagent
+from src.agents.shared.subagents.writer import WriterSubagent
+from src.agents.shared.tools.tavily import TavilyTools
+from src.agents.shared.tools.vector_db.tool import VectorDbTools
+from src.harness.model.model_config import ModelConfig
+from src.harness.paths import DATA_DIR, WORKSPACE_DIR
+from src.harness.spec import AgentSpec, MemorySettings, PromptSpec
 
 HERE = Path(__file__).resolve().parent
 

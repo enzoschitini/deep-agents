@@ -1,7 +1,7 @@
 import threading
 
-from deep_agents.harness.streaming.bus import EventBus
-from deep_agents.harness.streaming.events import EventKind, Phase
+from src.harness.streaming.bus import EventBus
+from src.harness.streaming.events import EventKind, Phase
 
 
 def test_concurrent_emit_unique_monotonic_seq():

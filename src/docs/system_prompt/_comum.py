@@ -30,7 +30,7 @@ if not os.environ.get("ANTHROPIC_AUTH_TOKEN"):
 
 from langchain_core.callbacks import BaseCallbackHandler  # noqa: E402
 
-from deep_agents.harness.model.llm_gateway import LLMGateway, ModelConfig, RunReport  # noqa: E402
+from src.harness.model.llm_gateway import LLMGateway, ModelConfig, RunReport  # noqa: E402
 
 MODELO_PADRAO = "openai:gpt-4.1-mini"
 

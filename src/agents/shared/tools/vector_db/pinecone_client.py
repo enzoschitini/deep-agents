@@ -8,7 +8,7 @@ import pinecone
 from langchain_openai import OpenAIEmbeddings
 from langchain_pinecone import PineconeVectorStore
 
-from deep_agents.agents.shared.tools.vector_db.config import PineconeVectorStoreConfig
+from src.agents.shared.tools.vector_db.config import PineconeVectorStoreConfig
 
 load_dotenv()
 logging.getLogger("httpx").setLevel(logging.WARNING)

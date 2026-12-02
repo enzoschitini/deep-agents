@@ -7,15 +7,15 @@ from deepagents.middleware import filesystem
 from deepagents.profiles.harness import harness_profiles as registry
 from langchain_core.messages import AIMessage
 
-from deep_agents.harness import paths
-from deep_agents.harness.builder import AgentBuilder
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.prompts.profile_scope import harness_profile_scope
-from deep_agents.harness.prompts.workspace import WorkspaceAccess
-from deep_agents.harness.runtime import AgentRuntime
-from deep_agents.harness.spec import AgentSpec, AgentSpecError, MemorySettings, PromptSpec
-from deep_agents.harness.subagents.base import SubagentDef
+from src.harness import paths
+from src.harness.builder import AgentBuilder
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.model_config import ModelConfig
+from src.harness.prompts.profile_scope import harness_profile_scope
+from src.harness.prompts.workspace import WorkspaceAccess
+from src.harness.runtime import AgentRuntime
+from src.harness.spec import AgentSpec, AgentSpecError, MemorySettings, PromptSpec
+from src.harness.subagents.base import SubagentDef
 from tests.fakes import FakeTavily, ScriptedChat
 
 MODEL = ModelConfig.from_spec("openai:gpt-6.1-sol")
@@ -218,14 +218,14 @@ def test_changing_the_model_keeps_memory_and_toolkit_and_does_not_swap_by_itself
 
 # ------------------------------------------------------------------ catálogo
 def test_unknown_agent_names_the_available_ones():
-    from deep_agents.agents.catalog import load_agent
+    from src.agents.catalog import load_agent
 
     with pytest.raises(AgentSpecError, match="laura"):
         load_agent("vendass")
 
 
 def test_laura_declares_todays_agent():
-    from deep_agents.agents.catalog import load_agent
+    from src.agents.catalog import load_agent
 
     spec = load_agent("laura")
 

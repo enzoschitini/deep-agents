@@ -120,8 +120,8 @@ def build_agent(
 
 """
 1. Normal execution:
-python -m prototypes.subagents.run_agent
+python -m study.prototypes.subagents.run_agent
 
 2. CLI usage:
-python prototypes/subagents/run_agent.py --chat --roster gp-override --descriptions vague --stream events
+python study/prototypes/subagents/run_agent.py --chat --roster gp-override --descriptions vague --stream events
 """

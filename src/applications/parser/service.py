@@ -1,7 +1,7 @@
 """Ponte entre a tela do Parser (API web) e o parser: monta o modelo do schema, executa e devolve o JSON.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/applications/parser/service.py
+    uv run python src/applications/parser/service.py
 
 Confere: execução com sucesso e métricas, schema inválido, texto vazio, modelo que não acerta e opções.
 Esperado na última linha: "service: ok". As mensagens de erro antes dela são provocadas pelo teste.
@@ -17,8 +17,8 @@ _RAIZ = Path(__file__).resolve().parents[3]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from deep_agents.applications.base import ApplicationError  # noqa: E402
-from deep_agents.applications.parser.errors import (  # noqa: E402
+from src.applications.base import ApplicationError  # noqa: E402
+from src.applications.parser.errors import (  # noqa: E402
     LOGGER_NAME,
     ConfigurationError,
     ExtractionError,
@@ -27,9 +27,9 @@ from deep_agents.applications.parser.errors import (  # noqa: E402
     ModelRefusedError,
     ParserError,
 )
-from deep_agents.applications.parser.json_to_model import JsonModelBuilder  # noqa: E402
-from deep_agents.applications.parser.parser import ParserConfig, TextParser  # noqa: E402
-from deep_agents.harness.model.catalog import AVAILABLE_MODELS  # noqa: E402
+from src.applications.parser.json_to_model import JsonModelBuilder  # noqa: E402
+from src.applications.parser.parser import ParserConfig, TextParser  # noqa: E402
+from src.harness.model.catalog import AVAILABLE_MODELS  # noqa: E402
 
 logger = logging.getLogger(f"{LOGGER_NAME}.ParserService")
 
@@ -134,7 +134,7 @@ class ParserService:
 
 
 if __name__ == "__main__":
-    from deep_agents.applications.parser.test.fakes import ScriptedModel, tool_reply
+    from src.applications.parser.test.fakes import ScriptedModel, tool_reply
 
     SPEC = {"$fields": {"nome": {"type": "str", "description": "Nome"}, "eta": {"type": "int?"}}}
 

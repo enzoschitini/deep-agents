@@ -1,6 +1,6 @@
 """Interface web local.
 
-Rodar (as perguntas chamam o modelo, com custo): `uv run python -m deep_agents.frontend.web.server [--port 8000] [--agent laura]`
+Rodar (as perguntas chamam o modelo, com custo): `uv run python -m src.frontend.web.server [--port 8000] [--agent laura]`
 ou o botão Play; abrir o endereço impresso. Teste sem custo: acrescentar `--help`.
 """
 
@@ -14,15 +14,15 @@ _RAIZ = Path(__file__).resolve().parents[4]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
-from deep_agents.frontend.web.server.app import make_server  # noqa: E402
-from deep_agents.frontend.web.server.chat_service import ChatService  # noqa: E402
-from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
+from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from src.frontend.web.server.app import make_server  # noqa: E402
+from src.frontend.web.server.chat_service import ChatService  # noqa: E402
+from src.harness.runtime import AgentRuntime  # noqa: E402
 
 
 def configure_logging() -> None:
     """Mostra no terminal os logs do servidor web (execuções das aplicações, erros com a causa)."""
-    logger = logging.getLogger("deep_agents.frontend.web")
+    logger = logging.getLogger("src.frontend.web")
     if logger.handlers:
         return
     handler = logging.StreamHandler(sys.stderr)
@@ -34,7 +34,7 @@ def configure_logging() -> None:
 
 def main(argv: list[str] | None = None) -> None:
     """Sobe o agente pedido e serve a interface até Ctrl+C."""
-    parser = argparse.ArgumentParser(prog="python -m deep_agents.frontend.web.server",
+    parser = argparse.ArgumentParser(prog="python -m src.frontend.web.server",
                                      description="Web interface for an agent (same memory as the CLI).")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--host", default="127.0.0.1", help="default: this computer only")
@@ -60,6 +60,6 @@ def main(argv: list[str] | None = None) -> None:
         server.server_close()
 
 
-# python -m deep_agents.frontend.web.server
+# python -m src.frontend.web.server
 if __name__ == "__main__":
     main()

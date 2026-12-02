@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from deep_agents.harness.streaming.events import StreamEvent
+from src.harness.streaming.events import StreamEvent
 
 
 def encode_sse(event: StreamEvent, *, include_raw: bool = False) -> bytes:

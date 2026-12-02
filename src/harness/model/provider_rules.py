@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from deep_agents.harness.model.model_config import ModelConfig
+from src.harness.model.model_config import ModelConfig
 
 
 @dataclass

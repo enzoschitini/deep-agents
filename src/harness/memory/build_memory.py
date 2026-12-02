@@ -9,10 +9,10 @@ from typing import Any
 
 from deepagents.middleware import SummarizationMiddleware
 
-from deep_agents.harness.memory.storage.fake_vectorial import FakeVectorialDatabase
-from deep_agents.harness.memory.storage.local_csv import LocalCSV
-from deep_agents.harness.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
-from deep_agents.harness.spec import MemorySettings
+from src.harness.memory.storage.fake_vectorial import FakeVectorialDatabase
+from src.harness.memory.storage.local_csv import LocalCSV
+from src.harness.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
+from src.harness.spec import MemorySettings
 
 logger = logging.getLogger(__name__)
 

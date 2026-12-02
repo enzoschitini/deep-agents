@@ -18,10 +18,10 @@ from typing import Any, AsyncIterator, Callable, Iterator
 
 from langchain_core.messages import AIMessageChunk
 
-from deep_agents.harness.streaming.bus import EventBus
-from deep_agents.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
-from deep_agents.harness.streaming.options import StreamOptions
-from deep_agents.harness.streaming.registry import RunRegistry
+from src.harness.streaming.bus import EventBus
+from src.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
+from src.harness.streaming.options import StreamOptions
+from src.harness.streaming.registry import RunRegistry
 
 STREAM_MODES = ["messages", "updates", "custom", "values"]
 _STOP = object()
@@ -90,8 +90,8 @@ class AgentStreamer:
 
     # -- API pública --
     def start(self, messages: list[dict], *, label: str | None = None, config: dict | None = None) -> RunHandle:
-        from deep_agents.harness.streaming.actions import ActionTracker      # import tardio: evita ciclos e custo no import do pacote
-        from deep_agents.harness.streaming.response import ResponseStreamer
+        from src.harness.streaming.actions import ActionTracker      # import tardio: evita ciclos e custo no import do pacote
+        from src.harness.streaming.response import ResponseStreamer
 
         run_id = uuid.uuid4().hex
         bus = EventBus(run_id)
@@ -343,7 +343,7 @@ class _Run:
 
     def _final_answer(self, state: dict | None) -> str:
         """O texto da última mensagem do estado é a verdade; os deltas são provisórios."""
-        from deep_agents.harness.results import extract_response_text
+        from src.harness.results import extract_response_text
         if state and state.get("messages"):
             try:
                 text = extract_response_text(state)

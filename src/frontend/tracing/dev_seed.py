@@ -1,10 +1,10 @@
 """Gera dados SINTÉTICOS de rastreamento no mesmo formato do `tracing/` (para desenvolver e testar a interface).
 
-    python -m deep_agents.frontend.tracing.dev_seed --out PASTA [--runs 25] [--seed 7] [--no-running]
+    python -m src.frontend.tracing.dev_seed --out PASTA [--runs 25] [--seed 7] [--no-running]
 
 Roda de verdade o agente REAL (create_deep_agent + middlewares) offline, com modelos falsos (`tests/fakes*.py`) e o
 `Tracer` ligado; depois reescreve os horários e as durações dos JSONs (espalha os runs em ~10 dias e infla as latências)
-mantendo a coerência entre os arquivos. Nada é gravado em `deep_agents/data/tracing/`.
+mantendo a coerência entre os arquivos. Nada é gravado em `src/data/tracing/`.
 
 Conteúdo (25 runs em 4 sessões): run simples, com várias tools, com 1 e 2 subagents `pesquisador`, com o `redator`,
 com erro (do modelo e de tool), cancelado, com chamada de resumo de contexto; 3 configs (modelos, prompts, regras e
@@ -38,20 +38,20 @@ if str(_RAIZ) not in sys.path:
 from langchain_core.messages import AIMessage, AIMessageChunk  # noqa: E402
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult  # noqa: E402
 
-from deep_agents.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
-from deep_agents.harness.builder import AgentBuilder  # noqa: E402
-from deep_agents.harness.memory.build_memory import MemoryBuilder  # noqa: E402
-from deep_agents.harness.model.llm_gateway import LLMGateway  # noqa: E402
-from deep_agents.harness.model.model_config import ModelConfig  # noqa: E402
-from deep_agents.harness.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402
-from deep_agents.harness.prompts.workspace import WorkspaceAccess  # noqa: E402
-from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
-from deep_agents.harness.streaming import AgentStreamer, EventKind, Phase  # noqa: E402
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder  # noqa: E402
-from deep_agents.harness.toolkit.side_channel import SideChannel  # noqa: E402
-from deep_agents.harness.tracing import TraceOptions, Tracer, build_config_snapshot  # noqa: E402
-from deep_agents.harness.tracing.options import DEFAULT_DIR  # noqa: E402
-from deep_agents.harness.tracing.snapshot import config_hash  # noqa: E402
+from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
+from src.harness.builder import AgentBuilder  # noqa: E402
+from src.harness.memory.build_memory import MemoryBuilder  # noqa: E402
+from src.harness.model.llm_gateway import LLMGateway  # noqa: E402
+from src.harness.model.model_config import ModelConfig  # noqa: E402
+from src.harness.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402
+from src.harness.prompts.workspace import WorkspaceAccess  # noqa: E402
+from src.harness.runtime import AgentRuntime  # noqa: E402
+from src.harness.streaming import AgentStreamer, EventKind, Phase  # noqa: E402
+from src.harness.toolkit.build_toolkit import ToolkitBuilder  # noqa: E402
+from src.harness.toolkit.side_channel import SideChannel  # noqa: E402
+from src.harness.tracing import TraceOptions, Tracer, build_config_snapshot  # noqa: E402
+from src.harness.tracing.options import DEFAULT_DIR  # noqa: E402
+from src.harness.tracing.snapshot import config_hash  # noqa: E402
 from tests.fakes import SUMMARY_MARKER, read_skill, search, tool_call, tool_round  # noqa: E402
 from tests.fakes_stream import StreamingScriptedChat  # noqa: E402
 
@@ -522,7 +522,7 @@ def generate(out: Path, *, runs: int = 25, seed: int = 7, running: bool = True, 
     """Gera os dados em `out` (recria `runs/`, `configs/`, `index.json`, `sessions.json`). Devolve um resumo."""
     out = Path(out).resolve()
     if out == DEFAULT_DIR.resolve() or DEFAULT_DIR.resolve() in out.parents:
-        raise SystemExit("recuso gravar nos dados reais de deep_agents/data/tracing")
+        raise SystemExit("recuso gravar nos dados reais de src/data/tracing")
     if out.exists() and any(out.iterdir()) and not ((out / "NOTES.txt").exists() or (out / "index.json").exists()):
         raise SystemExit(f"{out} não está vazia e não parece uma pasta de dados do tracing")
     out.mkdir(parents=True, exist_ok=True)
@@ -653,7 +653,7 @@ def _write_notes(out: Path, summary: dict[str, Any]) -> None:
         cost = f"{r['cost']:.4f}" if r.get("cost") is not None else "-"
         rows.append(f"  {r['started_at'][:19]}  S{s.session} cfg {s.config}  {s.kind:<11} {r['status']:<9} {r['duration_s'] or 0:>6.1f}s  usd {cost:<7} {r['run_id']}  {s.prompt[:48]}")
     text = (
-        "Dados SINTETICOS do tracing (gerados por deep_agents.frontend.tracing.dev_seed; nada a ver com os dados reais).\n"
+        "Dados SINTETICOS do tracing (gerados por src.frontend.tracing.dev_seed; nada a ver com os dados reais).\n"
         f"Pasta: {summary['out']}\n"
         f"Runs: {summary['n_runs']} (incluindo 1 'running' sem arquivos alem do run.json: {summary['running_run_id']})\n"
         f"Sessoes: {', '.join(summary['sessions'].values())}   (S1 e S3 = origem cli, S2 e S4 = web)\n"
@@ -663,14 +663,14 @@ def _write_notes(out: Path, summary: dict[str, Any]) -> None:
         "Tipos de run: simple, search, multi (skill+todos+varias buscas), research1 (1 subagent pesquisador), research2 (2 em paralelo),\n"
         "  writer (subagent redator), error_model (RateLimitError/APITimeoutError), error_tool (busca estoura), cancel (cancelado),\n"
         "  summary (chamada de resumo de contexto: runs 11 e 21). Latencias de ~3 a ~170 s (alguns runs lentos).\n"
-        "Uso: python -m deep_agents.frontend.tracing --data-dir <esta pasta>\n\n"
+        "Uso: python -m src.frontend.tracing --data-dir <esta pasta>\n\n"
         "inicio (UTC)         sessao cfg tipo        status    duracao  custo   run_id                            prompt\n" + "\n".join(rows) + "\n"
     )
     (out / "NOTES.txt").write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m deep_agents.frontend.tracing.dev_seed", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m src.frontend.tracing.dev_seed", description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, required=True, help="pasta de saída (formato de data/tracing/)")
     ap.add_argument("--runs", type=int, default=25, help="nº de runs (1 a 25; com menos, escolhe os mais variados)")
     ap.add_argument("--seed", type=int, default=7)

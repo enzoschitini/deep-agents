@@ -1,7 +1,7 @@
 """Contrato dos grupos de tools: um arquivo = um tema = uma subclasse de `ToolGroup`."""
 from typing import Callable
 
-from deep_agents.harness.toolkit.side_channel import SideChannel
+from src.harness.toolkit.side_channel import SideChannel
 
 
 class ToolGroup:

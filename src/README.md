@@ -7,7 +7,7 @@ All commands below are run from the repository root, with the virtual environmen
 ### CLI
 
 ```bash
-python -m deep_agents.frontend.cli
+python -m src.frontend.cli
 ```
 
 Set `DEEP_AGENTS_DEBUG=1` to show full tracebacks on errors.
@@ -15,7 +15,7 @@ Set `DEEP_AGENTS_DEBUG=1` to show full tracebacks on errors.
 ### Web page
 
 ```bash
-python -m deep_agents.frontend.web.server --port 5000
+python -m src.frontend.web.server --port 5000
 ```
 
 A chat interface laid out like claude.ai: pinned and recent conversations, search (`Ctrl+K`), new chat (`Ctrl+Shift+O`), light and dark themes, live subagent steps, stop, retry and edit of the last message. The interface texts are in Italian. Default port: `8000`.
@@ -23,15 +23,15 @@ A chat interface laid out like claude.ai: pinned and recent conversations, searc
 ### Tracing Dashboard
 
 ```bash
-python -m deep_agents.frontend.tracing --port 5001
+python -m src.frontend.tracing --port 5001
 ```
 
-Read-only view of the runs recorded in `deep_agents/data/tracing/`. Default port: `8100`. Other options: `--no-browser`, `--data-dir FOLDER`, `--build OUTPUT.html`, `--check`, `--smoke`.
+Read-only view of the runs recorded in `src/data/tracing/`. Default port: `8100`. Other options: `--no-browser`, `--data-dir FOLDER`, `--build OUTPUT.html`, `--check`, `--smoke`.
 
 ### Streaming events
 
 ```bash
-python -m deep_agents.frontend.events "your question" --level secondary --jsonl events.jsonl
+python -m src.frontend.events "your question" --level secondary --jsonl events.jsonl
 ```
 
 Prints the agent's streaming events one per line. `--level` is `primary`, `secondary` or `debug`.
@@ -39,7 +39,7 @@ Prints the agent's streaming events one per line. `--level` is `primary`, `secon
 ### Parser application
 
 ```bash
-python -m deep_agents.applications.parser "text to analyze" --model provider:model
+python -m src.applications.parser "text to analyze" --model provider:model
 ```
 
 Analyzes a text and returns JSON. Without a text, it uses a built-in example.

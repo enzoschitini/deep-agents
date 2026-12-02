@@ -1,11 +1,11 @@
 """Criação de posts: a skill chega ao agente real (offline), é legível e o resto do prompt não a contradiz."""
 from langchain_core.messages import AIMessage
 
-from deep_agents.harness.builder import AgentBuilder
-from deep_agents.harness.model.llm_gateway import LLMGateway
-from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.agents.shared.subagents.writer import WriterSubagent
-from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from src.harness.builder import AgentBuilder
+from src.harness.model.llm_gateway import LLMGateway
+from src.harness.model.model_config import ModelConfig
+from src.agents.shared.subagents.writer import WriterSubagent
+from src.harness.toolkit.build_toolkit import ToolkitBuilder
 from tests.fakes import FakeTavily, ScriptedChat, laura_prompts, laura_spec, tool_call, tool_round
 
 SKILL = "post-redes-sociais"

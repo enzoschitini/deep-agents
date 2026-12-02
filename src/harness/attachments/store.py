@@ -12,7 +12,7 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from deep_agents.harness.attachments.paths import KINDS, MAX_BYTES, resolve
+from src.harness.attachments.paths import KINDS, MAX_BYTES, resolve
 
 INDEX = "index.json"
 _ID = re.compile(r"^[0-9a-f]{32}$")

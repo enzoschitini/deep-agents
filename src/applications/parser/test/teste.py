@@ -1,9 +1,9 @@
 """Teste do fluxo completo do parser, do terminal ao JSON.
 
 Como testar, na raiz do repositório:
-    uv run python deep_agents/applications/parser/test/teste.py --offline        sem API: sucesso e falhas
-    uv run python deep_agents/applications/parser/test/teste.py                  modelo real, texto de exemplo
-    uv run python deep_agents/applications/parser/test/teste.py "seu texto"      modelo real, o seu texto
+    uv run python src/applications/parser/test/teste.py --offline        sem API: sucesso e falhas
+    uv run python src/applications/parser/test/teste.py                  modelo real, texto de exemplo
+    uv run python src/applications/parser/test/teste.py "seu texto"      modelo real, o seu texto
 
 Os comandos com modelo real usam a chave do .env e têm custo.
 --log-level DEBUG|INFO|WARNING|ERROR muda o que aparece nos logs.
@@ -22,11 +22,11 @@ ROOT = Path(__file__).resolve().parents[4]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from deep_agents.applications.parser.__main__ import LOG_LEVEL_VARIABLE, run
-from deep_agents.applications.parser.__main__ import main as run_application
-from deep_agents.applications.parser.errors import ParserError, guarded
-from deep_agents.applications.parser.test.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
-from deep_agents.applications.parser.tasks.comment_analysis import AnaliseComentario
+from src.applications.parser.__main__ import LOG_LEVEL_VARIABLE, run
+from src.applications.parser.__main__ import main as run_application
+from src.applications.parser.errors import ParserError, guarded
+from src.applications.parser.test.fakes import ScriptedModel, refusal_reply, tool_reply, truncated_reply
+from src.applications.parser.tasks.comment_analysis import AnaliseComentario
 
 OFFLINE_FLAG = "--offline"
 LOG_FLAG = "--log-level"

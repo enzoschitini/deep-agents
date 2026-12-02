@@ -1,6 +1,6 @@
 # tracing: rastreamento de execuções (o "LangSmith" local)
 
-Cada resposta do agente (um *run*) vira uma pasta de JSONs em `deep_agents/data/tracing/` (ignorada pelo git).
+Cada resposta do agente (um *run*) vira uma pasta de JSONs em `src/data/tracing/` (ignorada pelo git).
 Só dados por enquanto: uma futura interface lê estes arquivos. Todo o módulo é encapsulado na classe `Tracer`
 (`tracing/tracer.py`); o resto do projeto só a chama.
 
@@ -32,8 +32,8 @@ leitura e gravação de cache e saída. Modelo sem preço fica `null`. Para pree
 preços atuais, não troca valor já salvo e faz backup da pasta antes):
 
 ```bash
-python -m deep_agents.tracing.backfill_costs --dry-run   # só mostra
-python -m deep_agents.tracing.backfill_costs
+python -m src.tracing.backfill_costs --dry-run   # só mostra
+python -m src.tracing.backfill_costs
 ```
 
 As chamadas feitas por dentro dos subagents dinâmicos (tool `eval`) não passam pelos callbacks: ficam fora dos tokens

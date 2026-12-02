@@ -3,7 +3,7 @@
 from deepagents import GeneralPurposeSubagentProfile, HarnessProfile
 from langchain.agents.middleware import AgentMiddleware
 
-from deep_agents.agents.laura.texts import (
+from src.agents.laura.texts import (
     HARNESS_BASE_PROMPT,
     HARNESS_SUFFIX_PROMPT,
     HARNESS_TOOL_DESCRIPTIONS,

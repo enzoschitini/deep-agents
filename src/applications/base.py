@@ -4,7 +4,7 @@ Uma aplicação expõe um objeto com `options()` (o que a tela precisa para mont
 `run(payload)` (executa e devolve um dict JSON); falhas que o usuário deve ver viram `ApplicationError`.
 O servidor só conhece este contrato: o registro `RUNNERS` fica em `frontend/web/server/applications.py`.
 
-Teste (sem custo): `uv run python deep_agents/applications/base.py`; esperado "base: ok".
+Teste (sem custo): `uv run python src/applications/base.py`; esperado "base: ok".
 """
 
 from typing import Protocol
