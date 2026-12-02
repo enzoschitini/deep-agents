@@ -8,6 +8,9 @@
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
   GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
   GET  /api/export         baixa todas as conversas em JSON
+  GET  /api/applications/<id>/options   o que a tela da aplicação precisa (modelos, padrões)
+  POST /api/applications/<id>/run        executa a aplicação: corpo e resposta em `applications/<id>/service.py`;
+                                         falha prevista -> {"error": msg} com 400/404/422/502
   GET  /api/applications   catálogo de aplicações: [{"id","name","summary","description"}], na ordem do catálogo
   GET  /api/files/<id>     um anexo (`?download=1` baixa); HTML sai isolado em sandbox, sem rede
   GET  /api/files/<id>/preview  anexo Word convertido em HTML
@@ -26,17 +29,20 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from deep_agents.harness.attachments.docx import docx_to_html
-from deep_agents.frontend.web.server.applications import list_applications
+from deep_agents.applications.base import ApplicationError
+from deep_agents.frontend.web.server.applications import application_options, list_applications, run_application
 from deep_agents.frontend.web.server.chat_service import ChatService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
 MAX_BODY = 64 * 1024
+MAX_APP_BODY = 1024 * 1024
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
     "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -104,9 +110,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _body(self) -> dict:
+    def _body(self, limit: int = MAX_BODY) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
+        if length > limit:
             return {}
         try:
             data = json.loads(self.rfile.read(length) or b"{}")
@@ -130,6 +136,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._export()
         if url.path == "/api/applications":
             return self._applications()
+        parts = url.path.strip("/").split("/")
+        if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "options":
+            return self._application_call(lambda: application_options(parts[2]))
         if url.path.startswith("/api/files/"):
             return self._file(url.path.removeprefix("/api/files/"), "download" in parse_qs(url.query))
         super().do_GET()
@@ -191,6 +200,21 @@ class Handler(SimpleHTTPRequestHandler):
             logger.exception("falha ao listar as aplicações")
             self._json({"error": "applicazioni non disponibili"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
+    def _application_call(self, call) -> None:
+        """Roda uma chamada de aplicação e responde o JSON; falha prevista vira {"error"} com o status dela."""
+        started = time.perf_counter()
+        try:
+            result = call()
+        except ApplicationError as e:
+            cause = f" | causa: {type(e.__cause__).__name__}: {e.__cause__}" if e.__cause__ else ""
+            logger.warning("%s -> %s %s%s", self.path, e.status, e.message, cause)
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s -> falha inesperada na aplicação", self.path)
+            return self._json({"error": "errore imprevisto dell'applicazione"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        logger.info("%s -> 200 em %.1fs", self.path, time.perf_counter() - started)
+        self._json(result)
+
     def _export(self) -> None:
         """Envia as conversas como arquivo para baixar."""
         try:
@@ -202,7 +226,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self) -> None:
         if not self._same_origin():
             return self._json({"error": "origine non consentita"}, HTTPStatus.FORBIDDEN)
-        route, body = self.path.split("?")[0], self._body()
+        route = self.path.split("?")[0]
+        parts = route.strip("/").split("/")
+        if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "run":
+            payload = self._body(MAX_APP_BODY)
+            return self._application_call(lambda: run_application(parts[2], payload))
+        body = self._body()
         if route == "/api/chat":
             return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")),
                               replace_last=bool(body.get("replace_last")),

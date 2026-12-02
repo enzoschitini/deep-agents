@@ -1,7 +1,7 @@
 import { el } from "../../js/ui/dom.js";
 import { toggle } from "../../js/ui/controls.js";
 import { logger } from "../../js/core/log.js";
-import { DEFAULT_PROMPT, MODELS, SAMPLE_TEXT } from "./state.js";
+import { DEFAULT_PROMPT, SAMPLE_TEXT } from "./state.js";
 import { TYPES } from "./schema.js";
 
 const log = logger("parser:panel");
@@ -107,7 +107,7 @@ export class Panel {
   modelTab() {
     const { config } = this.draft;
     const select = el("select", { class: "set-select pp-wide", "aria-label": "Modello" },
-      ...MODELS.map(([value, label]) => el("option", { value, text: label })));
+      ...this.draft.models.map((value) => el("option", { value, text: value.replace(":", " · ") })));
     select.value = config.model;
     select.addEventListener("change", () => this.commit({ model: select.value }));
 
@@ -119,10 +119,15 @@ export class Panel {
       this.commit({ maxTokens: value });
     });
 
-    const temp = el("input", { type: "range", class: "pp-range", min: 0, max: 1, step: 0.05, "aria-label": "Temperatura" });
-    temp.value = config.temperature;
-    const tempValue = el("span", { class: "pp-range-value", text: Number(config.temperature).toFixed(2) });
+    const auto = config.temperature === null;
+    const temp = el("input", { type: "range", class: "pp-range", min: 0, max: 1, step: 0.05, "aria-label": "Temperatura", disabled: auto });
+    temp.value = auto ? 0.5 : config.temperature;
+    const tempValue = el("span", { class: "pp-range-value", text: auto ? "auto" : Number(config.temperature).toFixed(2) });
     temp.addEventListener("input", () => { tempValue.textContent = Number(temp.value).toFixed(2); this.commit({ temperature: Number(temp.value) }); });
+    const tempAuto = toggle("Temperatura predefinita del modello", auto, (value) => {
+      this.commit({ temperature: value ? null : Number(temp.value) });
+      this.draw();
+    });
 
     const prompt = el("textarea", { class: "set-textarea pp-prompt", rows: 9, "aria-label": "System prompt" });
     prompt.value = config.systemPrompt;
@@ -150,7 +155,10 @@ export class Panel {
     return el("div", { class: "pp-section" },
       field("Modello", null, select),
       field("Token massimi in uscita", "Limite della risposta del modello.", max),
-      field("Temperatura", "0 = risposte stabili, 1 = più varie.", el("div", { class: "pp-range-row" }, temp, tempValue)),
+      field("Temperatura", "Alcuni modelli recenti non accettano una temperatura propria: lascia «predefinita».",
+        el("div", {},
+          el("div", { class: "pp-switch" }, el("span", { text: "Predefinita del modello" }), tempAuto),
+          el("div", { class: "pp-range-row" }, temp, tempValue))),
       el("div", { class: "pp-field" },
         el("div", { class: "pp-label-row" },
           el("div", { class: "pp-label", text: "System prompt" }),
@@ -158,11 +166,7 @@ export class Panel {
             el("button", { type: "button", class: "pp-link", text: "Carica file", onclick: () => file.click() }),
             el("button", { type: "button", class: "pp-link", text: "Ripristina", onclick: () => { prompt.value = DEFAULT_PROMPT; this.commit({ systemPrompt: DEFAULT_PROMPT }); } }))),
         prompt, file),
-      field("Nuovi tentativi", "Se il risultato non rispetta lo schema, riprova.", retries),
-      el("div", { class: "pp-switch" },
-        el("div", {}, el("div", { class: "pp-label", text: "Validazione rigorosa" }),
-          el("p", { class: "pp-hint", text: "Rifiuta il risultato se non rispetta lo schema." })),
-        toggle("Validazione rigorosa", config.strict, (value) => this.commit({ strict: value }))));
+      field("Nuovi tentativi", "Se il risultato non rispetta lo schema, il modello riprova con l'errore.", retries));
   }
 
   /* ---------- campo ---------- */

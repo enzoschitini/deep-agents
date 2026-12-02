@@ -35,6 +35,18 @@ export class ApiClient {
   state() { return this.request("/api/state"); }
   usage(period) { return this.request(`/api/usage?period=${encodeURIComponent(period)}`); }
   applications() { return this.request("/api/applications"); }
+  applicationOptions(id) { return this.applicationCall(`/api/applications/${encodeURIComponent(id)}/options`); }
+  runApplication(id, body) { return this.applicationCall(`/api/applications/${encodeURIComponent(id)}/run`, body); }
+
+  /** Como `request`, mas um 404 da rota quase sempre é um servidor iniciado antes da rota existir. */
+  async applicationCall(path, body) {
+    try {
+      return await this.request(path, body);
+    } catch (error) {
+      if (error.message === "non trovato") throw new Error("Il server è partito con una versione precedente: riavvialo e ricarica la pagina.");
+      throw error;
+    }
+  }
   stop() { return this.request("/api/chat/stop", {}); }
   setModel(model) { return this.request("/api/model", { model }); }
   newSession() { return this.request("/api/session/new", {}); }

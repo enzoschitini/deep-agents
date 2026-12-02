@@ -131,3 +131,4 @@
   .pb-palette { width: auto; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 32px); }
   .pb-palette-title, .pb-tool-label { display: none; }
 }
+.po-error { margin: 0; color: var(--text-2); line-height: 1.5; }

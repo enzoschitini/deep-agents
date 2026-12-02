@@ -5,6 +5,7 @@ ou o botão Play; abrir o endereço impresso. Teste sem custo: acrescentar `--he
 """
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
@@ -19,6 +20,18 @@ from deep_agents.frontend.web.server.chat_service import ChatService  # noqa: E4
 from deep_agents.harness.runtime import AgentRuntime  # noqa: E402
 
 
+def configure_logging() -> None:
+    """Mostra no terminal os logs do servidor web (execuções das aplicações, erros com a causa)."""
+    logger = logging.getLogger("deep_agents.frontend.web")
+    if logger.handlers:
+        return
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
 def main(argv: list[str] | None = None) -> None:
     """Sobe o agente pedido e serve a interface até Ctrl+C."""
     parser = argparse.ArgumentParser(prog="python -m deep_agents.frontend.web.server",
@@ -27,6 +40,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1", help="default: solo questo computer")
     parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
     args = parser.parse_args(argv)
+    configure_logging()
 
     try:
         spec = load_agent(args.agent)

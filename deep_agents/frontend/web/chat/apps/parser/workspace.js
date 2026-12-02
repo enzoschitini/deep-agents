@@ -4,17 +4,17 @@ import { appIcon } from "../../js/views/app_icon.js";
 import { Board } from "./board.js";
 import { OutputDock } from "./output.js";
 import { Panel } from "./panel.js";
-import { simulateParse } from "./simulate.js";
+import { runParser } from "./client.js";
 import { DraftStore } from "./state.js";
 import { buildPalette, buildZoomBar } from "./toolbar.js";
 
 const log = logger("parser:workspace");
 const SAVE_DELAY = 300;
 
-/** Tela de execução do Parser: quadro do esquema ao centro, configurações à direita. Só front: o parser é simulado. */
+/** Tela de execução do Parser: quadro do esquema ao centro, configurações à direita. O parser roda no backend, pelo `service` que a vista entrega. */
 export default class ParserWorkspace {
-  constructor({ id = "parser", name = "Parser", onBack, menuButton, notify }) {
-    Object.assign(this, { id, name, onBack, menuButton, notify });
+  constructor({ id = "parser", name = "Parser", service, onBack, menuButton, notify }) {
+    Object.assign(this, { id, name, service, onBack, menuButton, notify });
     this.draft = new DraftStore();
     this.running = false;
     this.saveTimer = null;
@@ -44,7 +44,7 @@ export default class ParserWorkspace {
         el("span", { class: "pw-badge" }, appIcon(this.id, this.name)),
         el("div", { class: "pw-title" },
           el("span", { class: "pw-name", text: this.name }),
-          el("span", { class: "pw-sub", text: "Bozza locale · simulazione, senza backend" })),
+          el("span", { class: "pw-sub", text: "Usa il modello scelto · le chiamate hanno un costo" })),
         el("span", { class: "pw-spacer" }),
         el("button", { type: "button", class: "btn pw-ghost", text: "Ripristina", title: "Torna all'esempio iniziale", onclick: () => this.resetAll() }),
         this.schemaBtn, this.panelBtn, this.run),
@@ -55,6 +55,18 @@ export default class ParserWorkspace {
 
   mount(parent) {
     parent.replaceChildren(this.node);
+    this.loadOptions();
+  }
+
+  async loadOptions() {
+    try {
+      const options = await this.service.options();
+      this.draft.setModels(options.models, options.default_model);
+      this.panel.draw();
+    } catch (error) {
+      log.error("opções do parser não carregadas", error);
+      this.notify("Elenco dei modelli non caricato: uso quello predefinito.");
+    }
   }
 
   destroy() {
@@ -89,8 +101,9 @@ export default class ParserWorkspace {
       this.notify("Scrivi o carica un testo da analizzare.");
       return;
     }
-    if (!schema.root || !schema.children(schema.root.id).length) {
-      this.notify("Aggiungi almeno un campo allo schema.");
+    const problem = schema.root && schema.children(schema.root.id).length ? schema.problem() : "Aggiungi almeno un campo allo schema.";
+    if (problem) {
+      this.notify(problem);
       return;
     }
     this.running = true;
@@ -98,11 +111,10 @@ export default class ParserWorkspace {
     this.run.lastChild.textContent = "In esecuzione…";
     this.dock.start();
     try {
-      this.dock.finish(await simulateParse({ model: schema, text: config.text, config }));
+      this.dock.finish(await runParser(this.service, this.draft));
     } catch (error) {
-      log.error("simulação falhou", error);
-      this.dock.close();
-      this.notify("Esecuzione non riuscita.");
+      log.error("execução falhou", error);
+      this.dock.fail(error.message || "Esecuzione non riuscita.");
     } finally {
       this.running = false;
       this.run.disabled = false;

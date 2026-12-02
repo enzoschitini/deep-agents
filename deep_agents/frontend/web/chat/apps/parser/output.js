@@ -28,6 +28,7 @@ export class OutputDock {
     Object.assign(this, { schema, onNotice });
     this.tab = "risultato";
     this.result = null;
+    this.error = null;
     this.running = false;
     this.node = el("section", { class: "po-dock", "aria-label": "Risultato", hidden: true });
   }
@@ -53,12 +54,20 @@ export class OutputDock {
 
   start() {
     this.running = true;
+    this.error = null;
     this.open("risultato");
   }
 
   finish(result) {
     this.running = false;
     this.result = result;
+    this.error = null;
+    this.open("risultato");
+  }
+
+  fail(message) {
+    this.running = false;
+    this.error = message;
     this.open("risultato");
   }
 
@@ -91,15 +100,15 @@ export class OutputDock {
 
   resultBody() {
     if (this.running) return el("div", { class: "po-body po-wait" }, el("span", { class: "mark working", "aria-hidden": "true" }), el("span", { text: "Analisi del testo in corso…" }));
+    if (this.error) return el("div", { class: "po-body" }, el("div", { class: "po-line" }, el("span", { class: "po-status is-bad", text: "Esecuzione non riuscita" })), el("p", { class: "po-error", text: this.error }));
     const result = this.result;
     if (!result) return el("div", { class: "po-body po-wait", text: "Premi «Esegui» per vedere il risultato." });
-    const status = el("span", { class: `po-status ${result.valid ? "is-ok" : "is-bad"}`, text: result.valid ? "Valido secondo lo schema" : "Non valido" });
-    const metrics = el("span", { class: "po-metrics", text: `${result.usage.input} token in · ${result.usage.output} out · ${result.latency.toFixed(1)} s · ${result.model.split(":").at(-1)}` });
-    const errors = result.errors.length ? el("ul", { class: "po-errors" }, ...result.errors.map((text) => el("li", { text }))) : null;
-    const body = result.ok
-      ? el("pre", { class: "po-code" }, ...highlight(this.json()))
-      : el("p", { class: "po-wait", text: "Risultato rifiutato: non rispetta lo schema (validazione rigorosa attiva)." });
-    return el("div", { class: "po-body" }, el("div", { class: "po-line" }, status, metrics), errors, body);
+    const parts = [`${result.usage.input} token in`, `${result.usage.output} out`, `${result.latency.toFixed(1)} s`, result.model.split(":").at(-1)];
+    if (result.attempts > 1) parts.push(`${result.attempts} tentativi`);
+    if (result.cost) parts.push(`$${result.cost.toFixed(4)}`);
+    return el("div", { class: "po-body" },
+      el("div", { class: "po-line" }, el("span", { class: "po-status is-ok", text: "Valido secondo lo schema" }), el("span", { class: "po-metrics", text: parts.join(" · ") })),
+      el("pre", { class: "po-code" }, ...highlight(this.json())));
   }
 
   async copy() {

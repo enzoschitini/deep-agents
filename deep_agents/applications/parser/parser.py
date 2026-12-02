@@ -92,6 +92,7 @@ class TextParser:
         self._config = config or ParserConfig()
         self._gateway = LLMGateway(self._config.model_config(), model=model)
         self._agents: dict[tuple[str, type[BaseModel]], object] = {}
+        self.last_report: RunReport | None = None
 
     @guarded()
     def parse(self, text: str, system_prompt: str, schema: type[BaseModel]) -> dict:
@@ -166,7 +167,8 @@ class TextParser:
 
     @guarded()
     def _log_usage(self, report: RunReport | None) -> None:
-        """Registra chamadas, tokens e tempo de report."""
+        """Guarda report em last_report e registra chamadas, tokens e tempo."""
+        self.last_report = report
         if report is None:
             return
         logger.info(

@@ -1,13 +1,15 @@
 """A lista de aplicações da API web: a função e a rota HTTP, sem modelo e sem custo."""
 import json
 import threading
+import urllib.error
 import urllib.request
 
 import pytest
 
+from deep_agents.applications.base import ApplicationError
 from deep_agents.applications.catalog import APPLICATIONS
 from deep_agents.frontend.web.server.app import make_server
-from deep_agents.frontend.web.server.applications import list_applications
+from deep_agents.frontend.web.server.applications import RUNNERS, list_applications
 
 
 @pytest.fixture
@@ -46,3 +48,53 @@ def test_a_failure_in_the_catalog_becomes_a_500_with_a_message(base_url, monkeyp
 
     assert error.value.code == 500
     assert json.loads(error.value.read())["error"] == "applicazioni non disponibili"
+
+
+class FakeRunner:
+    """Executor falso: devolve o que recebeu ou falha como pedido."""
+
+    def options(self):
+        return {"models": ["a:b"]}
+
+    def run(self, payload):
+        if payload.get("fail"):
+            raise ApplicationError("o modelo não acertou", 422)
+        return {"echo": payload}
+
+
+def post(url, body):
+    request = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    return urllib.request.urlopen(request)
+
+
+def test_the_run_route_hands_the_payload_to_the_runner(base_url, monkeypatch):
+    monkeypatch.setitem(RUNNERS, "fake", FakeRunner())
+
+    with post(f"{base_url}/api/applications/fake/run", {"text": "x" * 100_000}) as response:
+        body = json.loads(response.read())
+
+    assert len(body["echo"]["text"]) == 100_000
+
+
+def test_the_options_route_answers_the_runner_options(base_url, monkeypatch):
+    monkeypatch.setitem(RUNNERS, "fake", FakeRunner())
+
+    with urllib.request.urlopen(f"{base_url}/api/applications/fake/options") as response:
+        assert json.loads(response.read()) == {"models": ["a:b"]}
+
+
+def test_an_expected_failure_keeps_its_status_and_message(base_url, monkeypatch):
+    monkeypatch.setitem(RUNNERS, "fake", FakeRunner())
+
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post(f"{base_url}/api/applications/fake/run", {"fail": True})
+
+    assert error.value.code == 422
+    assert json.loads(error.value.read())["error"] == "o modelo não acertou"
+
+
+def test_an_unknown_application_is_a_404(base_url):
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post(f"{base_url}/api/applications/inexistente/run", {})
+
+    assert error.value.code == 404

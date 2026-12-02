@@ -12,8 +12,8 @@ const AUTHOR = "Deep Agents";
 
 /** Pagina delle applicazioni: elenco, scheda di una applicazione e avvisi. `onOpen(id)` cambia l'indirizzo: lo fa l'App. */
 export class ApplicationsView {
-  constructor({ onOpen, onRun, onMenu, onNotice }) {
-    Object.assign(this, { onOpen, onRun, onMenu, onNotice });
+  constructor({ onOpen, onRun, onMenu, onNotice, serviceFor }) {
+    Object.assign(this, { onOpen, onRun, onMenu, onNotice, serviceFor });
     this.main = byId("main");
     this.node = byId("apps");
     this.catalog = null;
@@ -74,7 +74,7 @@ export class ApplicationsView {
       return;
     }
     this.workspace = new Workspace({
-      id: item.id, name: item.name, menuButton: () => this.menuButton(),
+      id: item.id, name: item.name, service: this.serviceFor(item.id), menuButton: () => this.menuButton(),
       onBack: () => this.onOpen(item.id), notify: (text) => this.onNotice(text),
     });
     this.workspace.mount(this.node);

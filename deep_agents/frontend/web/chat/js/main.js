@@ -79,6 +79,10 @@ class App {
       onOpen: (id) => this.openApplications(id),
       onRun: (id) => this.openApplications(`${id}/esegui`),
       onNotice: (message) => this.toast.show(message),
+      serviceFor: (id) => ({
+        options: () => this.api.applicationOptions(id),
+        run: (body) => this.api.runApplication(id, body),
+      }),
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.settings = new SettingsView({

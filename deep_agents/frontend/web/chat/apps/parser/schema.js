@@ -193,4 +193,41 @@ export class SchemaModel {
     if (node.description) out.description = node.description;
     return out;
   }
+
+  /** Primeiro problema que impede a execução (objeto vazio, lista sem tipo de item), ou null. */
+  problem() {
+    for (const node of this.nodes.values()) {
+      const kids = this.children(node.id).length;
+      if (node.type === "object" && !kids) return `L'oggetto «${node.name}» non ha campi: aggiungine uno o eliminalo.`;
+      if (node.type === "array" && !kids) return `La lista «${node.name}» non ha il tipo degli elementi: aggiungi un campo dentro.`;
+      if (node.type === "enum" && !(node.options ?? []).length) return `La scelta «${node.name}» non ha valori ammessi.`;
+    }
+    return null;
+  }
+
+  /** Esquema no formato `$fields` do `json_to_model` do backend. */
+  toSpec() {
+    const root = this.root;
+    if (!root) return {};
+    const spec = { $name: "Risultato", $fields: this.specFields(root.id) };
+    if (root.description) spec.$description = root.description;
+    return spec;
+  }
+
+  specFields(id) {
+    return Object.fromEntries(this.children(id).map((kid) => [kid.name, this.specOf(kid, true)]));
+  }
+
+  specOf(node, asField) {
+    const mark = asField && !node.required ? "?" : "";
+    const spec = {};
+    if (node.type === "object") Object.assign(spec, { type: `object${mark}`, fields: this.specFields(node.id) }, node.description && asField ? { doc: node.description } : {});
+    else if (node.type === "enum") Object.assign(spec, { type: `literal${mark}`, choices: node.options ?? [] });
+    else if (node.type === "array") {
+      const item = this.children(node.id)[0];
+      Object.assign(spec, { type: `list${mark}` }, item ? { items: this.specOf(item, false) } : {});
+    } else spec.type = `${{ string: "str", integer: "int", number: "float", boolean: "bool" }[node.type]}${mark}`;
+    if (asField && node.description) spec.description = node.description;
+    return spec;
+  }
 }
