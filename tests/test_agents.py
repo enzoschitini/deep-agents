@@ -232,7 +232,7 @@ def test_laura_declares_todays_agent():
     assert spec.id == "laura"
     assert spec.model.spec == "openai:gpt-6.1-sol"
     assert (spec.model.timeout, spec.model.max_retries) == (120, 2)
-    assert spec.workspace == paths.PACKAGE_DIR
+    assert spec.workspace == paths.WORKSPACE_DIR
     assert spec.data_dir == paths.DATA_DIR
     assert list(spec.group_factories()) == ["tavily", "vector_db", "files"]
     assert [s.name for s in spec.subagents] == ["pesquisador", "redator"]

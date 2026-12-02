@@ -12,7 +12,7 @@ from deep_agents.agents.shared.subagents.writer import WriterSubagent
 from deep_agents.agents.shared.tools.tavily import TavilyTools
 from deep_agents.agents.shared.tools.vector_db.tool import VectorDbTools
 from deep_agents.harness.model.model_config import ModelConfig
-from deep_agents.harness.paths import DATA_DIR, PACKAGE_DIR
+from deep_agents.harness.paths import DATA_DIR, WORKSPACE_DIR
 from deep_agents.harness.spec import AgentSpec, MemorySettings, PromptSpec
 
 HERE = Path(__file__).resolve().parent
@@ -44,6 +44,7 @@ SUGGESTIONS = (
 
 def build_spec() -> AgentSpec:
     """A definição da Laura."""
+    WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
     return AgentSpec(
         id="laura",
         name="Laura",
@@ -58,7 +59,7 @@ def build_spec() -> AgentSpec:
             timeout=120,
             max_retries=2,
         ),
-        workspace=PACKAGE_DIR,
+        workspace=WORKSPACE_DIR,   # data/workspace/: o agente só enxerga e grava aqui
         data_dir=DATA_DIR,
         prompts=PromptSpec(
             root=HERE / "prompts",

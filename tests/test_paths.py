@@ -20,3 +20,7 @@ def test_tracing_default_folder_stays_under_data():
     from deep_agents.harness.tracing.options import DEFAULT_DIR
 
     assert DEFAULT_DIR == paths.DATA_DIR / "tracing"
+
+
+def test_agent_workspace_lives_inside_data():
+    assert paths.WORKSPACE_DIR == paths.DATA_DIR / "workspace"

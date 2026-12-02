@@ -6,7 +6,7 @@ Você tem a tool `similarity_search`, que busca por significado nos documentos i
 
 - "A base", "base de conhecimento", "base de dados", "vector store", "banco vetorial", "os documentos" ou "o catálogo" significam essa base. Use `similarity_search`.
 - Também para perguntas sobre produtos, preços e descrições que possam estar nesses documentos. Consulte a base antes de pesquisar na web.
-- Os arquivos de `/workspace/` são o código e as anotações do projeto, **não** são a base. Só os leia quando o usuário falar em arquivos, código ou no projeto.
+- Os arquivos de `/workspace/` são os arquivos de trabalho (os que você e o usuário criam), **não** são a base. Só os leia quando o usuário falar em arquivos.
 
 ## Como buscar
 
