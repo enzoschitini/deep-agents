@@ -196,3 +196,18 @@ def test_state_carries_the_agent_suggestions():
 
     assert ChatService(backend).state()["suggestions"] == [["Spiega", "Spiega tutto"]]
 
+
+
+def test_a_turn_without_agent_reports_why_instead_of_crashing(install):
+    seen, setup = install
+    setup(HAPPY)
+    backend = make_backend()
+    backend.agent, backend.startup_error = None, "OpenAIError: Missing credentials"
+    service = ChatService(backend)
+
+    events = run(service)
+
+    errors = [e for e in events if (e["kind"], e["phase"]) == ("run", "error")]
+    assert len(errors) == 1 and "Missing credentials" in errors[0]["error"]
+    assert "agent" not in seen
+    assert service.messages == []

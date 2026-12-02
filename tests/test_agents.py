@@ -205,6 +205,25 @@ def test_runtime_keeps_everything_under_the_agent_data_dir(tmp_path, monkeypatch
     assert runtime.agent is not None and runtime.gateway.config.spec == MODEL.spec
 
 
+def test_runtime_starts_without_credentials_and_remembers_why_there_is_no_agent(tmp_path, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_ADMIN_KEY", raising=False)
+
+    runtime = AgentRuntime.start(make_spec(tmp_path))
+
+    assert runtime.agent is None
+    assert runtime.gateway.config.spec == MODEL.spec
+    assert "OPENAI_API_KEY" in runtime.startup_error
+
+
+def test_runtime_with_credentials_has_no_startup_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "teste-sem-rede")
+
+    runtime = AgentRuntime.start(make_spec(tmp_path))
+
+    assert runtime.agent is not None and runtime.startup_error is None
+
+
 def test_changing_the_model_keeps_memory_and_toolkit_and_does_not_swap_by_itself(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "teste-sem-rede")
     runtime = AgentRuntime.start(make_spec(tmp_path))

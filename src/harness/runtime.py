@@ -37,6 +37,7 @@ class AgentRuntime:
     stream_options: StreamOptions
     agent: Any = None
     gateway: LLMGateway | None = None
+    startup_error: str | None = None
 
     @staticmethod
     def stream_options_for(spec: AgentSpec) -> StreamOptions:
@@ -45,7 +46,8 @@ class AgentRuntime:
 
     @classmethod
     def start(cls, spec: AgentSpec) -> AgentRuntime:
-        """Cria memória (sessão nova), toolkit, rastreamento, anexos e o agente de `spec`."""
+        """Cria memória (sessão nova), toolkit, rastreamento, anexos e o agente de `spec`.
+        Sem credenciais do modelo o runtime sobe sem agente (`agent=None`) e guarda o motivo em `startup_error`."""
         try:
             memory = MemoryBuilder(spec.memory, spec.data_dir)
             channel = SideChannel(session_provider=lambda: memory.session_id)
@@ -58,11 +60,21 @@ class AgentRuntime:
             )
             attachments = AttachmentStore(spec.data_dir / "attachments", spec.workspace)
             runtime = cls(spec, memory, toolkit, tracer, attachments, stream_options)
-            runtime.agent, runtime.gateway = runtime.create_agent(spec.model)
+            runtime.start_agent()
             return runtime
         except Exception as error:
             logger.error("falha ao subir o agente %s: %s: %s", spec.id, type(error).__name__, error)
             raise
+
+    def start_agent(self) -> None:
+        """Monta o agente do modelo da spec; se falhar (ex.: chave ausente), mantém só o gateway e anota o motivo."""
+        try:
+            self.agent, self.gateway = self.create_agent(self.spec.model)
+            self.startup_error = None
+        except Exception as error:
+            logger.warning("agente %s sem modelo disponível: %s: %s", self.spec.id, type(error).__name__, error)
+            self.agent, self.gateway = None, LLMGateway(self.spec.model)
+            self.startup_error = f"{type(error).__name__}: {error}"
 
     def create_agent(self, config: ModelConfig) -> tuple[Any, LLMGateway]:
         """Monta (agent, gateway) com `config`, reaproveitando memória e toolkit. Não troca os atuais."""
