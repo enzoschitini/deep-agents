@@ -132,6 +132,7 @@ class ChatService:
             except Exception as e:
                 return f"cannot use {new_config.spec}: {type(e).__name__}: {str(e).strip()[:200]}"
             self.backend.agent, self.backend.gateway = agent, gateway
+            self.backend.startup_error = None
             return None
         finally:
             self._busy.release()
@@ -316,6 +317,8 @@ class ChatService:
         started = time.time() - CLOCK_SLACK_SECONDS
         touched: dict[str, bool] = {}
         try:
+            if backend.agent is None:
+                raise RuntimeError(f"the model is not available ({backend.startup_error}). Check the API key of the provider.")
             streamer = AgentStreamer(backend.agent, backend.gateway, options=backend.stream_options, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
             options = {"config": {"configurable": {CONFIG_KEY: instructions}}} if instructions else {}
