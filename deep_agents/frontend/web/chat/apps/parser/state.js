@@ -17,7 +17,7 @@ const LEGACY_EXAMPLE_NAMES = "persona,nome,eta";
 export const SAMPLE_TEXT = "Yesterday I spoke with Marco Rossi, who is 34 and lives in Turin. He left me his email: marco.rossi@example.com.";
 
 export const defaults = () => ({
-  text: "", fileName: "", model: FALLBACK_MODELS[0], maxTokens: 1024, temperature: null, retries: 1, systemPrompt: DEFAULT_PROMPT,
+  text: "", fileName: "", model: FALLBACK_MODELS[0], maxTokens: 1024, temperature: null, retries: 1, systemPrompt: DEFAULT_PROMPT, template: "simple",
 });
 
 /** Rascunho do parser (schema e configuração) guardado só neste navegador. */
@@ -56,6 +56,17 @@ export class DraftStore {
     } catch (error) {
       log.error("rascunho não salvo", error);
     }
+  }
+
+  /** Loads a template's schema, text and prompt (`schema: null` is the built-in minimal example). */
+  applyTemplate(template) {
+    Object.assign(this.config, { template: template.id, text: template.text, fileName: "", systemPrompt: template.systemPrompt });
+    if (template.schema) {
+      this.schema.load(template.schema, { silent: true });
+      this.schema.tidy({ silent: true });
+      this.schema.emit();
+    } else this.schema.reset();
+    this.save();
   }
 
   reset() {

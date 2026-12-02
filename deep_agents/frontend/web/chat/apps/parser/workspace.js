@@ -1,4 +1,5 @@
 import { el, icon } from "../../js/ui/dom.js";
+import { Menu } from "../../js/ui/menu.js";
 import { logger } from "../../js/core/log.js";
 import { appIcon } from "../../js/views/app_icon.js";
 import { Board } from "./board.js";
@@ -7,6 +8,7 @@ import { Panel } from "./panel.js";
 import { runParser } from "./client.js";
 import { DraftStore } from "./state.js";
 import { buildPalette, buildZoomBar } from "./toolbar.js";
+import { TEMPLATES, templateById } from "./templates.js";
 
 const log = logger("parser:workspace");
 const SAVE_DELAY = 300;
@@ -36,6 +38,9 @@ export default class ParserWorkspace {
     });
     this.run = el("button", { type: "button", class: "btn btn-primary pw-run", onclick: () => this.execute() }, icon("play", "icon-sm"), el("span", { text: "Run" }));
     this.schemaBtn = el("button", { type: "button", class: "btn pw-ghost", title: "Show the JSON Schema", onclick: () => this.dock.toggleSchema() }, icon("braces", "icon-sm"), el("span", { text: "Schema" }));
+    this.templatesBtn = el("button", { type: "button", class: "btn pw-ghost", title: "Load a ready-made example", "aria-haspopup": "menu", onclick: () => this.openTemplates() },
+      el("span", { text: "Templates" }), icon("chevron", "icon-sm"));
+    this.templatesMenu = new Menu(document.body.appendChild(el("div", { class: "menu", role: "menu", hidden: true })));
     this.panelBtn = el("button", { type: "button", class: "icon-btn pw-panel-btn", title: "Configuration", "aria-label": "Configuration", onclick: () => this.node.classList.toggle("is-panel-open") }, icon("panel"));
     this.node = el("div", { class: "pw" },
       el("header", { class: "pw-top" },
@@ -47,7 +52,7 @@ export default class ParserWorkspace {
           el("span", { class: "pw-sub", text: "Uses the selected model · calls have a cost" })),
         el("span", { class: "pw-spacer" }),
         el("button", { type: "button", class: "btn pw-ghost", text: "Reset", title: "Back to the initial example", onclick: () => this.resetAll() }),
-        this.schemaBtn, this.panelBtn, this.run),
+        this.templatesBtn, this.schemaBtn, this.panelBtn, this.run),
       el("div", { class: "pw-main" },
         el("div", { class: "pw-stage" }, this.board.node, buildPalette(this.board), buildZoomBar(this.board, schema), this.dock.node),
         this.panel.node));
@@ -73,6 +78,8 @@ export default class ParserWorkspace {
     clearTimeout(this.saveTimer);
     this.draft.save();
     this.unsubscribe();
+    this.templatesMenu.close();
+    this.templatesMenu.node.remove();
     this.board.destroy();
   }
 
@@ -81,14 +88,37 @@ export default class ParserWorkspace {
     this.saveTimer = setTimeout(() => this.draft.save(), SAVE_DELAY);
   }
 
-  resetAll() {
-    this.draft.reset();
+  openTemplates() {
+    const current = this.draft.config.template;
+    this.templatesMenu.open(this.templatesBtn, [
+      { title: "Templates" },
+      ...TEMPLATES.map((template) => ({
+        label: template.name, hint: template.hint, checked: template.id === current,
+        onSelect: () => this.applyTemplate(template.id),
+      })),
+    ]);
+  }
+
+  /** Replaces schema, input text and system prompt with a template; the model and limits are kept. */
+  applyTemplate(id) {
+    const template = templateById(id);
+    this.draft.applyTemplate(template);
+    this.refreshAll();
+    this.notify(`Template loaded: ${template.name}.`);
+  }
+
+  refreshAll() {
     this.board.select(null);
     this.board.render();
     this.board.fit();
     this.dock.result = null;
     this.dock.close();
     this.panel.show("testo");
+  }
+
+  resetAll() {
+    this.draft.reset();
+    this.refreshAll();
     this.notify("Initial example restored.");
   }
 

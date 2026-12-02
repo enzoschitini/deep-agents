@@ -1,7 +1,7 @@
 import { el } from "../../js/ui/dom.js";
 import { toggle } from "../../js/ui/controls.js";
 import { logger } from "../../js/core/log.js";
-import { DEFAULT_PROMPT, SAMPLE_TEXT } from "./state.js";
+import { templateById } from "./templates.js";
 import { TYPES } from "./schema.js";
 
 const log = logger("parser:panel");
@@ -97,7 +97,7 @@ export class Panel {
       this.chip,
       el("div", { class: "pp-actions" },
         el("button", { type: "button", class: "btn", text: "Upload document", onclick: () => input.click() }),
-        el("button", { type: "button", class: "btn", text: "Example", onclick: () => { this.commit({ text: SAMPLE_TEXT, fileName: "" }); this.draw(); } }),
+        el("button", { type: "button", class: "btn", text: "Example", onclick: () => { this.commit({ text: templateById(config.template).text, fileName: "" }); this.draw(); } }),
         el("button", { type: "button", class: "btn", text: "Clear", disabled: !config.text, onclick: () => { this.commit({ text: "", fileName: "" }); this.draw(); } })),
       input);
   }
@@ -164,7 +164,7 @@ export class Panel {
           el("div", { class: "pp-label", text: "System prompt" }),
           el("span", { class: "pp-inline" },
             el("button", { type: "button", class: "pp-link", text: "Upload file", onclick: () => file.click() }),
-            el("button", { type: "button", class: "pp-link", text: "Reset", onclick: () => { prompt.value = DEFAULT_PROMPT; this.commit({ systemPrompt: DEFAULT_PROMPT }); } }))),
+            el("button", { type: "button", class: "pp-link", text: "Reset", onclick: () => { const { systemPrompt } = templateById(config.template); prompt.value = systemPrompt; this.commit({ systemPrompt }); } }))),
         prompt, file),
       field("Retries", "If the result does not match the schema, the model tries again with the error.", retries));
   }
