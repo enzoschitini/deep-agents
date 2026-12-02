@@ -23,7 +23,7 @@ const log = logger("app");
 const BUSY_MESSAGE = "C'è una risposta in corso: attendi che finisca.";
 const BRAND = "Deep Agents";
 const SETTINGS_ROUTE = /^#impostazioni(?:\/([a-z]+))?$/;
-const APPLICATIONS_ROUTE = /^#applicazioni(?:\/([\w-]+))?$/;
+const APPLICATIONS_ROUTE = /^#applicazioni(?:\/([\w-]+)(?:\/(esegui))?)?$/;
 const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
@@ -77,6 +77,8 @@ class App {
     });
     this.applications = new ApplicationsView({
       onOpen: (id) => this.openApplications(id),
+      onRun: (id) => this.openApplications(`${id}/esegui`),
+      onNotice: (message) => this.toast.show(message),
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.settings = new SettingsView({
@@ -214,7 +216,7 @@ class App {
     }
     if (match) this.settings.open(match[1]);
     else this.settings.close();
-    if (apps && !match) this.applications.open(apps[1] ?? "");
+    if (apps && !match) this.applications.open(apps[1] ?? "", apps[2] === "esegui");
     else this.applications.close();
     this.sidebar.setApplicationsActive(this.applications.isOpen);
     this.renderTitle();

@@ -68,3 +68,6 @@
   .app-body { grid-template-columns: 1fr; gap: 28px; }
   .app-fact { grid-template-columns: 1fr; gap: 4px; }
 }
+
+.apps[data-mode="workspace"] { display: flex; overflow: hidden; }
+.apps-loading { margin: auto; color: var(--muted); }

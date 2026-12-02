@@ -1,6 +1,7 @@
 import { logger } from "../core/log.js";
 import { byId, el, icon } from "../ui/dom.js";
 import { appIcon } from "./app_icon.js";
+import { loadWorkspace } from "../../apps/registry.js";
 
 const log = logger("applications");
 
@@ -11,12 +12,15 @@ const AUTHOR = "Deep Agents";
 
 /** Pagina delle applicazioni: elenco, scheda di una applicazione e avvisi. `onOpen(id)` cambia l'indirizzo: lo fa l'App. */
 export class ApplicationsView {
-  constructor({ onOpen, onMenu }) {
-    Object.assign(this, { onOpen, onMenu });
+  constructor({ onOpen, onRun, onMenu, onNotice }) {
+    Object.assign(this, { onOpen, onRun, onMenu, onNotice });
     this.main = byId("main");
     this.node = byId("apps");
     this.catalog = null;
     this.current = null;
+    this.running = false;
+    this.workspace = null;
+    this.ticket = 0;
   }
 
   get isOpen() {
@@ -28,10 +32,13 @@ export class ApplicationsView {
     if (this.isOpen) this.draw();
   }
 
-  open(id = "") {
+  open(id = "", run = false) {
+    const same = this.current === id && this.running === run;
     this.current = id;
+    this.running = run;
     this.main.dataset.panel = "applications";
     this.node.hidden = false;
+    if (same && this.workspace) return;
     this.draw();
     this.node.scrollTop = 0;
   }
@@ -39,14 +46,48 @@ export class ApplicationsView {
   close() {
     if (!this.isOpen) return;
     this.current = null;
+    this.running = false;
+    this.leaveWorkspace();
     delete this.main.dataset.panel;
     this.node.hidden = true;
     this.node.replaceChildren();
   }
 
+  leaveWorkspace() {
+    this.ticket += 1;
+    this.workspace?.destroy();
+    this.workspace = null;
+    delete this.node.dataset.mode;
+  }
+
+  async drawWorkspace(item) {
+    const ticket = ++this.ticket;
+    this.workspace?.destroy();
+    this.workspace = null;
+    this.node.dataset.mode = "workspace";
+    this.node.replaceChildren(el("div", { class: "apps-loading", text: "Apertura…" }));
+    const Workspace = await loadWorkspace(item.id);
+    if (ticket !== this.ticket) return;
+    if (!Workspace) {
+      delete this.node.dataset.mode;
+      this.node.replaceChildren(el("div", { class: "apps-page" }, this.notice("Schermata non disponibile", "Questa applicazione non ha ancora una schermata di esecuzione.", true)));
+      return;
+    }
+    this.workspace = new Workspace({
+      id: item.id, name: item.name, menuButton: () => this.menuButton(),
+      onBack: () => this.onOpen(item.id), notify: (text) => this.onNotice(text),
+    });
+    this.workspace.mount(this.node);
+  }
+
   draw() {
     try {
       const found = this.catalog?.find((item) => item.id === this.current);
+      if (this.running && found) {
+        this.drawWorkspace(found);
+        return;
+      }
+      this.leaveWorkspace();
       let page;
       if (this.catalog === null) page = this.notice("Applicazioni non disponibili", "Impossibile caricare l'elenco: riprova ricaricando la pagina.");
       else if (!this.current) page = this.list();
@@ -122,7 +163,7 @@ export class ApplicationsView {
         el("div", { class: "app-hero-text" },
           el("h1", { text: item.name }),
           el("p", { class: "app-summary", text: `Di ${AUTHOR} · ${item.summary}` })),
-        el("button", { type: "button", class: "btn btn-primary app-run", text: "Esegui" })),
+        el("button", { type: "button", class: "btn btn-primary app-run", text: "Esegui", onclick: () => this.onRun(item.id) })),
       el("div", { class: "app-body" },
         el("div", { class: "app-main" },
           el("p", { class: "app-description", text: item.description }),
