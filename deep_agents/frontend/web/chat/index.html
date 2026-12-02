@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="styles/settings.css">
   <link rel="stylesheet" href="styles/files.css">
   <link rel="stylesheet" href="styles/applications.css">
+  <link rel="stylesheet" href="styles/agents.css">
   <script src="js/theme_boot.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -57,25 +58,26 @@
       <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
       <symbol id="i-tidy" viewBox="0 0 24 24"><rect x="3.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="15.5" y="4" width="5" height="5" rx="1.3"/><rect x="15.5" y="15" width="5" height="5" rx="1.3"/><path d="M8.5 12h3c1.5 0 2-1 2-2.500V8.500c0-1 .5-2 2-2M11.500 12c1.500 0 2 1 2 2.500v1c0 1 .5 2 2 2"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/></symbol>
       <symbol id="i-braces" viewBox="0 0 24 24"><path d="M9 4C6.500 4 6 5.500 6 7v2c0 1.500-1 3-3 3 2 0 3 1.500 3 3v2c0 1.500.5 3 3 3M15 4c2.500 0 3 1.500 3 3v2c0 1.500 1 3 3 3-2 0-3 1.500-3 3v2c0 1.500-.5 3-3 3"/></symbol>
     </defs>
   </svg>
 
   <div class="app" id="app">
-    <aside class="sidebar" id="sidebar" aria-label="Barra laterale">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
       <div class="side-top">
-        <span class="side-brand">Deep Agents</span>
-        <button type="button" class="icon-btn" id="toggleSide" aria-label="Chiudi barra laterale" title="Chiudi barra laterale"><svg class="icon"><use href="#i-panel"/></svg></button>
+        <span class="side-brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="2" y="2" width="28" height="28" rx="9" fill="#d97757"/><ellipse cx="11" cy="16" rx="2.6" ry="3.4" fill="#14100e"/><ellipse cx="21" cy="16" rx="2.6" ry="3.4" fill="#14100e"/></svg>Deep Agents</span>
+        <button type="button" class="icon-btn" id="toggleSide" aria-label="Close sidebar" title="Close sidebar"><svg class="icon"><use href="#i-panel"/></svg></button>
       </div>
       <nav class="side-nav">
-        <button type="button" class="side-item" id="newChat" title="Nuova chat (Ctrl+Maiusc+O)"><span class="new-badge"><svg class="icon"><use href="#i-plus"/></svg></span><span class="side-label">Nuovo</span></button>
-        <button type="button" class="side-item" id="searchBtn" title="Cerca (Ctrl+K)"><span class="side-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="side-label">Cerca</span><kbd class="side-label">Ctrl K</kbd></button>
-        <button type="button" class="side-item" id="appsBtn" title="Applicazioni"><span class="side-icon"><svg class="icon"><use href="#i-apps"/></svg></span><span class="side-label">Applicazioni</span></button>
+        <button type="button" class="side-item" id="newChat" title="New chat (Ctrl+Shift+O)"><span class="new-badge"><svg class="icon"><use href="#i-plus"/></svg></span><span class="side-label">New</span></button>
+        <button type="button" class="side-item" id="searchBtn" title="Search (Ctrl+K)"><span class="side-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="side-label">Search</span><kbd class="side-label">Ctrl K</kbd></button>
+        <button type="button" class="side-item" id="appsBtn" title="Applications"><span class="side-icon"><svg class="icon"><use href="#i-apps"/></svg></span><span class="side-label">Applications</span></button>
       </nav>
       <div class="side-scroll" id="history"></div>
-      <button type="button" class="account" id="accountBtn" aria-haspopup="menu" title="Impostazioni">
+      <button type="button" class="account" id="accountBtn" aria-haspopup="menu" title="Settings">
         <span class="account-badge" id="accountBadge">D</span>
-        <span class="account-text side-label"><span class="account-name" id="accountName">Impostazioni</span><span class="account-sub">Solo su questo computer</span></span>
+        <span class="account-text side-label"><span class="account-name" id="accountName">Settings</span><span class="account-sub">Only on this computer</span></span>
         <svg class="icon icon-sm side-label"><use href="#i-chevron"/></svg>
       </button>
     </aside>
@@ -83,32 +85,34 @@
 
     <main class="main" id="main" data-view="home">
       <header class="topbar">
-        <button type="button" class="icon-btn only-narrow" id="openSide" aria-label="Mostra barra laterale"><svg class="icon"><use href="#i-panel"/></svg></button>
+        <button type="button" class="icon-btn only-narrow" id="openSide" aria-label="Show sidebar"><svg class="icon"><use href="#i-panel"/></svg></button>
+        <button type="button" class="agent-btn" id="agentBtn" aria-haspopup="dialog" hidden></button>
+        <button type="button" class="icon-btn agent-info-btn" id="agentInfoBtn" aria-label="Agent details" title="Agent details" hidden><svg class="icon"><use href="#i-info"/></svg></button>
         <button type="button" class="title-btn" id="titleBtn" aria-haspopup="menu" hidden><span id="titleText"></span><svg class="icon icon-sm"><use href="#i-chevron"/></svg></button>
       </header>
-      <button type="button" class="icon-btn settings-side-btn" id="settingsSide" aria-label="Mostra barra laterale"><svg class="icon"><use href="#i-panel"/></svg></button>
+      <button type="button" class="icon-btn settings-side-btn" id="settingsSide" aria-label="Show sidebar"><svg class="icon"><use href="#i-panel"/></svg></button>
       <div class="settings" id="settings" hidden></div>
       <div class="apps" id="apps" hidden></div>
       <div class="scroll" id="scroll"><div class="column" id="thread" aria-live="polite"></div></div>
       <div class="dock">
-        <button type="button" class="to-bottom" id="toBottom" aria-label="Scorri fino in fondo" hidden><svg class="icon"><use href="#i-down"/></svg></button>
+        <button type="button" class="to-bottom" id="toBottom" aria-label="Scroll to bottom" hidden><svg class="icon"><use href="#i-down"/></svg></button>
         <div class="greeting" id="greeting"><span class="mark mark-lg" aria-hidden="true"></span><h1 id="greetingText"></h1></div>
-        <p class="offline" id="offline" hidden>Avvia il server con <code>python -m deep_agents.frontend.web.server</code> e apri l'indirizzo che stampa.</p>
+        <p class="offline" id="offline" hidden>Start the server with <code>python -m deep_agents.frontend.web.server</code> and open the address it prints.</p>
         <form class="composer" id="form">
-          <textarea id="input" rows="1" placeholder="Come posso aiutarti oggi?" aria-label="Messaggio"></textarea>
+          <textarea id="input" rows="1" placeholder="How can I help you today?" aria-label="Message"></textarea>
           <div class="composer-row">
-            <button type="button" class="tool-btn" id="plusBtn" aria-haspopup="menu" aria-label="Suggerimenti e opzioni" title="Suggerimenti e opzioni"><svg class="icon"><use href="#i-plus"/></svg></button>
-            <button type="submit" class="send" id="send" aria-label="Invia messaggio" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+            <button type="button" class="tool-btn" id="plusBtn" aria-haspopup="menu" aria-label="Suggestions and options" title="Suggestions and options"><svg class="icon"><use href="#i-plus"/></svg></button>
+            <button type="submit" class="send" id="send" aria-label="Send message" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
           </div>
         </form>
         <div class="under">
-          <button type="button" class="model-btn" id="modelBtn" aria-haspopup="menu" title="Cambia modello"><span id="modelName">…</span><svg class="icon icon-sm"><use href="#i-chevron"/></svg></button>
+          <button type="button" class="model-btn" id="modelBtn" aria-haspopup="menu" title="Change model"><span id="modelName">…</span><svg class="icon icon-sm"><use href="#i-chevron"/></svg></button>
         </div>
         <div class="chips" id="chips"></div>
-        <p class="disclaimer">Deep Agents può commettere errori. Verifica le fonti.</p>
+        <p class="disclaimer">Deep Agents can make mistakes. Check the sources.</p>
       </div>
     </main>
-    <aside class="file-panel" id="filePanel" aria-label="File allegato" hidden></aside>
+    <aside class="file-panel" id="filePanel" aria-label="Attached file" hidden></aside>
   </div>
 
   <input type="file" id="photoInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -119,15 +123,16 @@
       <p id="dialogText"></p>
       <input id="dialogInput" type="text" autocomplete="off" maxlength="80" aria-labelledby="dialogTitle">
       <div class="dialog-actions">
-        <button type="button" class="btn" id="dialogCancel">Annulla</button>
+        <button type="button" class="btn" id="dialogCancel">Cancel</button>
         <button type="submit" class="btn btn-primary" id="dialogOk">OK</button>
       </div>
     </form>
   </dialog>
-  <dialog class="dialog search-dialog" id="searchDialog" aria-label="Cerca nelle conversazioni">
-    <div class="search-head"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="text" placeholder="Cerca nelle chat" autocomplete="off" aria-label="Cerca nelle chat"></div>
+  <dialog class="dialog search-dialog" id="searchDialog" aria-label="Search conversations">
+    <div class="search-head"><svg class="icon"><use href="#i-search"/></svg><input id="searchInput" type="text" placeholder="Search chats" autocomplete="off" aria-label="Search chats"></div>
     <div class="search-results" id="searchResults" role="listbox"></div>
   </dialog>
+  <dialog class="dialog agent-dialog" id="agentDialog" aria-labelledby="agentDialogTitle"></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>

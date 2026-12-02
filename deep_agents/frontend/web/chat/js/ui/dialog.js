@@ -19,7 +19,7 @@ export class Dialog {
     return this.show({ title, text, okLabel, danger, value: null }).then((result) => result !== null);
   }
 
-  prompt({ title, text = "", okLabel = "Salva", value = "" }) {
+  prompt({ title, text = "", okLabel = "Save", value = "" }) {
     return this.show({ title, text, okLabel, danger: false, value });
   }
 

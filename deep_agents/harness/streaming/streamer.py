@@ -112,7 +112,7 @@ class AgentStreamer:
             bus.add_sink(self.tracer.sink(run_id))
         handle = RunHandle(run_id, bus, run.result, run.cancel_event, run.on_cancel, run.done)
         bus.emit(bus.make(
-            EventKind.RUN, Phase.START, id=run_id, label="Avvio la richiesta…", visibility=Visibility.PRIMARY,
+            EventKind.RUN, Phase.START, id=run_id, label="Starting the request…", visibility=Visibility.PRIMARY,
             data={"n_messages": len(messages), "label": label},
         ))
         handle._thread = threading.Thread(target=run.work, name=f"agent-run-{run_id[:8]}", daemon=True)
@@ -181,7 +181,7 @@ class _Run:
         self.result.answer = self._safe(self.response.final_text, "")
         self.result.stats = self._safe(self.actions.stats, None)
         self.bus.emit(self.bus.make(
-            EventKind.RUN, Phase.CANCELLED, id=self.run_id, label="Risposta interrotta.",
+            EventKind.RUN, Phase.CANCELLED, id=self.run_id, label="Response stopped.",
             visibility=Visibility.PRIMARY, data={"answer": self.result.answer},
         ))
         self.bus.close()
@@ -224,7 +224,7 @@ class _Run:
             if self._claim_terminal():
                 self.result.error = e
                 self.bus.emit(self.bus.make(
-                    EventKind.RUN, Phase.ERROR, id=self.run_id, label="Errore durante la risposta.",
+                    EventKind.RUN, Phase.ERROR, id=self.run_id, label="Error while responding.",
                     error=str(e) or type(e).__name__, visibility=Visibility.PRIMARY, data={"type": type(e).__name__},
                 ))
         finally:
@@ -306,7 +306,7 @@ class _Run:
             if res.stats is not None:
                 res.stats.errors += 1
             bus.emit(bus.make(
-                EventKind.RUN, Phase.ERROR, id=self.run_id, label="Errore durante la risposta.",
+                EventKind.RUN, Phase.ERROR, id=self.run_id, label="Error while responding.",
                 error=str(error) or type(error).__name__, visibility=Visibility.PRIMARY,
                 data={"type": type(error).__name__, "traceback": "".join(
                     traceback.format_exception(type(error), error, error.__traceback__))},
@@ -324,7 +324,7 @@ class _Run:
         }
         if res.report is not None:
             data["metrics"] = self._safe(res.report.summary, None)
-        bus.emit(bus.make(EventKind.RUN, Phase.END, id=self.run_id, label="Risposta completata.",
+        bus.emit(bus.make(EventKind.RUN, Phase.END, id=self.run_id, label="Response completed.",
                           visibility=Visibility.PRIMARY, data=data))
 
     def _trace_end(self) -> None:

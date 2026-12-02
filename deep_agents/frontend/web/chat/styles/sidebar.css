@@ -1,6 +1,9 @@
 .sidebar { width: var(--side-width); flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line); transition: width .18s ease; overflow: hidden; }
 .side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0 12px 0 18px; flex: none; }
-.side-brand { font: 500 20px/20px var(--serif); white-space: nowrap; }
+.side-brand { display: inline-flex; align-items: center; gap: .4em; font: 500 20px/20px var(--serif); white-space: nowrap; }
+.brand-mark { width: 1.2em; height: 1.2em; flex: none; transition: transform .2s ease; }
+.side-brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .brand-mark { transition: none; } .side-brand:hover .brand-mark { transform: none; } }
 .side-nav { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; flex: none; }
 .side-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px; border-radius: 8px; font-weight: 440; white-space: nowrap; }
 .side-item:hover { background: var(--hover); }

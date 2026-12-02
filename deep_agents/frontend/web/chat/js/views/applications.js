@@ -5,8 +5,8 @@ import { loadWorkspace } from "../../apps/registry.js";
 
 const log = logger("applications");
 
-const TITLE = "Applicazioni";
-const KIND = "Applicazione";
+const TITLE = "Applications";
+const KIND = "Application";
 const AUTHOR = "Deep Agents";
 
 
@@ -65,12 +65,12 @@ export class ApplicationsView {
     this.workspace?.destroy();
     this.workspace = null;
     this.node.dataset.mode = "workspace";
-    this.node.replaceChildren(el("div", { class: "apps-loading", text: "Apertura…" }));
+    this.node.replaceChildren(el("div", { class: "apps-loading", text: "Opening…" }));
     const Workspace = await loadWorkspace(item.id);
     if (ticket !== this.ticket) return;
     if (!Workspace) {
       delete this.node.dataset.mode;
-      this.node.replaceChildren(el("div", { class: "apps-page" }, this.notice("Schermata non disponibile", "Questa applicazione non ha ancora una schermata di esecuzione.", true)));
+      this.node.replaceChildren(el("div", { class: "apps-page" }, this.notice("Screen unavailable", "This application does not have a run screen yet.", true)));
       return;
     }
     this.workspace = new Workspace({
@@ -89,10 +89,10 @@ export class ApplicationsView {
       }
       this.leaveWorkspace();
       let page;
-      if (this.catalog === null) page = this.notice("Applicazioni non disponibili", "Impossibile caricare l'elenco: riprova ricaricando la pagina.");
+      if (this.catalog === null) page = this.notice("Applications unavailable", "Couldn't load the list: try reloading the page.");
       else if (!this.current) page = this.list();
       else if (found) page = this.detail(found);
-      else page = this.notice("Applicazione non trovata", "Questa applicazione non esiste.", true);
+      else page = this.notice("Application not found", "This application does not exist.", true);
       this.node.replaceChildren(el("div", { class: "apps-page" }, page));
     } catch (error) {
       log.error("pagina delle applicazioni non disegnata", this.current, error);
@@ -101,7 +101,7 @@ export class ApplicationsView {
 
   menuButton() {
     return el("button", {
-      type: "button", class: "icon-btn only-narrow", "aria-label": "Mostra barra laterale", title: "Mostra barra laterale",
+      type: "button", class: "icon-btn only-narrow", "aria-label": "Show sidebar", title: "Show sidebar",
       onclick: () => this.onMenu(),
     }, icon("panel"));
   }
@@ -119,7 +119,7 @@ export class ApplicationsView {
       results.replaceChildren(...this.sections(shown, needle));
     };
     const search = el("input", {
-      type: "search", class: "apps-search-input", placeholder: "Cerca", "aria-label": "Cerca applicazioni",
+      type: "search", class: "apps-search-input", placeholder: "Search", "aria-label": "Search applications",
       oninput: (event) => fill(event.target.value),
     });
     fill("");
@@ -127,14 +127,14 @@ export class ApplicationsView {
       el("header", { class: "apps-header" }, this.menuButton(), el("h1", { text: TITLE })),
       el("div", { class: "apps-toolbar" },
         el("label", { class: "apps-search" }, icon("search", "icon-sm"), search),
-        el("span", { class: "apps-chip", text: "Tutto" })),
+        el("span", { class: "apps-chip", text: "All" })),
       results);
   }
 
   sections(items, needle) {
-    if (!items.length) return [el("p", { class: "apps-empty", text: needle ? "Nessun risultato" : "Nessuna applicazione" })];
+    if (!items.length) return [el("p", { class: "apps-empty", text: needle ? "No results" : "No applications" })];
     return [el("section", { class: "apps-section" },
-      el("h2", { class: "apps-section-title", text: needle ? "Risultati" : "Le tue applicazioni" }),
+      el("h2", { class: "apps-section-title", text: needle ? "Results" : "Your applications" }),
       el("div", { class: "apps-list" }, ...items.map((item) => this.row(item))))];
   }
 
@@ -162,21 +162,21 @@ export class ApplicationsView {
         el("span", { class: "app-badge app-badge-lg" }, appIcon(item.id, item.name)),
         el("div", { class: "app-hero-text" },
           el("h1", { text: item.name }),
-          el("p", { class: "app-summary", text: `Di ${AUTHOR} · ${item.summary}` })),
-        el("button", { type: "button", class: "btn btn-primary app-run", text: "Esegui", onclick: () => this.onRun(item.id) })),
+          el("p", { class: "app-summary", text: `By ${AUTHOR} · ${item.summary}` })),
+        el("button", { type: "button", class: "btn btn-primary app-run", text: "Run", onclick: () => this.onRun(item.id) })),
       el("div", { class: "app-body" },
         el("div", { class: "app-main" },
           el("p", { class: "app-description", text: item.description }),
-          el("h2", { class: "app-block-title", text: "Dettagli" }),
+          el("h2", { class: "app-block-title", text: "Details" }),
           el("dl", { class: "app-card-box" },
-            this.fact("Identificativo", el("code", { text: item.id })),
-            this.fact("Tipo", KIND),
-            this.fact("Esecuzione", "Una chiamata al modello per un compito preciso, senza un ciclo di agenti"))),
+            this.fact("Identifier", el("code", { text: item.id })),
+            this.fact("Type", KIND),
+            this.fact("Execution", "A single model call for a specific task, with no agent loop"))),
         el("aside", { class: "app-side" },
-          this.meta("Sviluppatore", el("span", { text: AUTHOR })),
-          this.meta("Esecuzione", el("span", { text: "In locale, su questo computer" })),
-          this.meta("Categorie", el("span", { class: "app-tags" },
-            el("span", { class: "app-tag", text: KIND }), el("span", { class: "app-tag", text: "Modello" }))))));
+          this.meta("Developer", el("span", { text: AUTHOR })),
+          this.meta("Execution", el("span", { text: "Local, on this computer" })),
+          this.meta("Categories", el("span", { class: "app-tags" },
+            el("span", { class: "app-tag", text: KIND }), el("span", { class: "app-tag", text: "Model" }))))));
   }
 
   notice(title, text, withBack = false) {

@@ -7,9 +7,9 @@ const log = logger("conversation");
 const NEAR_BOTTOM = 80;
 
 export function greeting(name, date = new Date()) {
-  const day = date.toLocaleDateString("it-IT", { weekday: "long" });
-  const prefix = date.getDay() === 0 ? "Buona" : "Buon";
-  return name ? `${prefix} ${day}, ${name}` : `${prefix} ${day}`;
+  const hour = date.getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  return name ? `Good ${part}, ${name}` : `Good ${part}`;
 }
 
 /** Home o cronologia. `onResend(testo)` rifà l'ultimo scambio; lo scorrimento segue solo chi è già in fondo. */
@@ -54,7 +54,7 @@ export class ConversationView {
   userNode(text, saved = true) {
     const node = el("div", { class: "message user", "data-saved": saved },
       el("div", { class: "bubble", text }),
-      el("div", { class: "actions" }, copyButton("Copia", () => text)));
+      el("div", { class: "actions" }, copyButton("Copy", () => text)));
     node.dataset.text = text;
     return node;
   }
@@ -104,14 +104,14 @@ export class ConversationView {
     if (!pair) return;
     const text = question.dataset.text;
     this.turns.get(answer)?.setRetry(() => this.onResend(text));
-    question.querySelector(".actions").prepend(iconButton("pencil", "Modifica", "action edit", () => this.edit(question)));
+    question.querySelector(".actions").prepend(iconButton("pencil", "Edit", "action edit", () => this.edit(question)));
   }
 
   edit(node) {
     if (node.querySelector(".editor")) return;
     const bubble = node.querySelector(".bubble");
     const actions = node.querySelector(".actions");
-    const area = el("textarea", { "aria-label": "Modifica il messaggio" });
+    const area = el("textarea", { "aria-label": "Edit message" });
     area.value = node.dataset.text;
     const close = () => {
       editor.remove();
@@ -124,9 +124,9 @@ export class ConversationView {
     };
     const editor = el("div", { class: "editor" }, area,
       el("div", { class: "editor-actions" },
-        el("span", { class: "editor-note", text: "La risposta attuale verrà sostituita." }),
-        el("button", { type: "button", class: "btn", text: "Annulla", onclick: close }),
-        el("button", { type: "button", class: "btn btn-primary", text: "Salva", onclick: save })));
+        el("span", { class: "editor-note", text: "The current response will be replaced." }),
+        el("button", { type: "button", class: "btn", text: "Cancel", onclick: close }),
+        el("button", { type: "button", class: "btn btn-primary", text: "Save", onclick: save })));
     area.addEventListener("keydown", (event) => {
       if (event.key === "Escape") close();
       else if (this.isSendKey(event)) {

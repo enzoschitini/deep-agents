@@ -78,7 +78,7 @@ class StreamEvent:
     ns: tuple[str, ...] = ()                  # namespace do LangGraph
     depth: int = 0                            # len(ns)
     name: str | None = None                   # tool / subagent / modelo
-    label: str = ""                           # texto pronto em italiano ("Consulto lo strumento nome «…»…")
+    label: str = ""                           # texto pronto em inglês ("Consulting tool name “…”…")
     args: dict | None = None
     summary: str | None = None                # resultado resumido
     raw: Any = None                           # bruto, só com options.capture_raw

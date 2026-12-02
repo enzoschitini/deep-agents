@@ -16,7 +16,7 @@ export class TurnController {
     const message = text.trim();
     if (!message) return false;
     if (this.store.busy) {
-      this.toast.show("C'è una risposta in corso: attendi che finisca.");
+      this.toast.show("A response is in progress: wait for it to finish.");
       return false;
     }
     this.run(message, replaceLast).catch((error) => log.error("turno non completato", error));
@@ -31,12 +31,15 @@ export class TurnController {
     this.abort = new AbortController();
     let failure = "";
     try {
-      const body = { message: text, debug: DEBUG, replace_last: replaceLast, instructions: this.instructions() };
+      const body = {
+        message: text, debug: DEBUG, replace_last: replaceLast, instructions: this.instructions(),
+        agent_id: this.store.state.agent || undefined,
+      };
       for await (const event of this.api.chat(body, this.abort.signal)) turn.view.handle(event);
       if (turn.view.outcome === "failed") failure = turn.view.errorMessage;
-      else if (!turn.view.outcome) failure = "il collegamento si è chiuso prima della fine";
+      else if (!turn.view.outcome) failure = "the connection closed before the end";
     } catch (error) {
-      failure = error.name === "AbortError" ? "interruzione non confermata dal server" : error.message;
+      failure = error.name === "AbortError" ? "the server did not confirm the stop" : error.message;
       log.error("flusso interrotto", error);
     }
     this.abort = null;
@@ -55,7 +58,7 @@ export class TurnController {
         return;
       } else if (replaceLast) {
         this.onSettled({ redraw: true });
-        this.toast.show(failure ? `Errore: ${failure}. La risposta precedente è rimasta.` : "Interrotta: la risposta precedente è rimasta.");
+        this.toast.show(failure ? `Error: ${failure}. The previous response was kept.` : "Stopped: the previous response was kept.");
         return;
       } else if (outcome === "discarded") {
         this.onSettled({ redraw: true });
@@ -95,7 +98,7 @@ export class TurnController {
       setTimeout(() => { if (this.abort === current) current.abort(); }, STOP_TIMEOUT_MS);
     } catch (error) {
       log.error("interruzione fallita", error);
-      this.toast.show("Non sono riuscito a fermare l'agente.");
+      this.toast.show("Couldn't stop the agent.");
       current.abort();
     }
   }

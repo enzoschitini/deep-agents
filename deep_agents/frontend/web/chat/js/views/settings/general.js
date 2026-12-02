@@ -7,8 +7,8 @@ const log = logger("settings-general");
 export const MAX_INSTRUCTIONS = 4000;
 
 const SHORTCUTS = [
-  ["Nuova chat", "Ctrl + Maiusc + O"], ["Cerca nelle chat", "Ctrl + K"], ["Impostazioni", "Ctrl + ,"],
-  ["Vai a capo", "Maiusc + Invio"], ["Chiudi menu e finestre", "Esc"],
+  ["New chat", "Ctrl + Shift + O"], ["Search chats", "Ctrl + K"], ["Settings", "Ctrl + ,"],
+  ["New line", "Shift + Enter"], ["Close menus and dialogs", "Esc"],
 ];
 
 /** Profilo, istruzioni per l'agente, comportamento della chat e scorciatoie. */
@@ -20,7 +20,7 @@ export class GeneralSection {
   render(container) {
     try {
       this.avatar = el("span", { class: "set-avatar" });
-      this.removeButton = el("button", { type: "button", class: "btn", text: "Rimuovi", onclick: () => this.actions.removePhoto() });
+      this.removeButton = el("button", { type: "button", class: "btn", text: "Remove", onclick: () => this.actions.removePhoto() });
       this.pickButton = el("button", { type: "button", class: "btn", onclick: () => this.actions.pickPhoto() });
       this.model = el("select", { id: "setModel", class: "set-select", onchange: () => this.actions.changeModel(this.model.value) });
       container.append(this.profileGroup(), this.instructionsGroup(), this.chatGroup(), this.shortcutsGroup());
@@ -42,18 +42,18 @@ export class GeneralSection {
   }
 
   profileGroup() {
-    return group("Profilo",
-      row("Foto", "Ritagliata al centro, resta in questo browser.",
+    return group("Profile",
+      row("Photo", "Cropped to the center, stays in this browser.",
         el("div", { class: "set-photo" }, this.avatar, this.pickButton, this.removeButton)),
-      row("Nome", "Mostrato in basso nella barra laterale.", this.textInput("setName", "name", "Il tuo nome"), { labelFor: "setName" }),
-      row("Come vuoi che ti chiami", "Usato nel saluto. Vuoto: si usa il nome.",
-        this.textInput("setNickname", "nickname", "Per esempio un soprannome"), { labelFor: "setNickname" }));
+      row("Name", "Shown at the bottom of the sidebar.", this.textInput("setName", "name", "Your name"), { labelFor: "setName" }),
+      row("What should I call you?", "Used in the greeting. Leave empty to use your name.",
+        this.textInput("setNickname", "nickname", "For example, a nickname"), { labelFor: "setNickname" }));
   }
 
   instructionsGroup() {
     const area = el("textarea", {
       id: "setInstructions", class: "set-textarea", rows: 6, maxlength: MAX_INSTRUCTIONS,
-      placeholder: "Per esempio: rispondi in modo diretto, con esempi in Python.",
+      placeholder: "For example: answer directly, with Python examples.",
     });
     area.value = this.prefs.get("instructions", "");
     const counter = el("p", { class: "set-counter" });
@@ -63,9 +63,9 @@ export class GeneralSection {
       refresh();
     });
     refresh();
-    return group("Istruzioni per l'agente",
-      row("Cosa deve sapere o fare sempre",
-        "Vengono inviate al modello con ogni messaggio di questa pagina. La CLI non le usa.",
+    return group("Instructions for the agent",
+      row("What it should always know or do",
+        "Sent to the model with every message from this page. The CLI does not use them.",
         [area, counter].reduce((box, node) => (box.append(node), box), el("div", { class: "set-block" })),
         { stacked: true, labelFor: "setInstructions" }));
   }
@@ -74,22 +74,22 @@ export class GeneralSection {
     const preference = (key, initial, label, hint) => row(label, hint,
       toggle(label, this.prefs.get(key, initial), (on) => this.actions.setPreference(key, on)));
     return group("Chat",
-      row("Modello", "Come dal selettore sotto la chat: vale finché il server resta acceso.", this.model, { labelFor: "setModel" }),
-      preference("enterSends", true, "Invio con il tasto Invio", "Disattivato: invia con Ctrl + Invio."),
-      preference("details", false, "Mostra dettagli", "File, chiamate al modello e ragionamento tra i passaggi."),
-      preference("suggestions", true, "Suggerimenti nella home", "I pulsanti rapidi sotto il campo di scrittura."));
+      row("Model", "Same as the picker under the chat: applies while the server is running.", this.model, { labelFor: "setModel" }),
+      preference("enterSends", true, "Send with the Enter key", "When off, send with Ctrl + Enter."),
+      preference("details", false, "Show details", "Files, model calls and reasoning between steps."),
+      preference("suggestions", true, "Suggestions on the home screen", "The quick buttons under the message box."));
   }
 
   shortcutsGroup() {
-    return group("Scorciatoie da tastiera",
+    return group("Keyboard shortcuts",
       ...SHORTCUTS.map(([label, keys]) => row(label, null, el("kbd", { class: "set-kbd", text: keys }))));
   }
 
   profileChanged() {
     const photo = this.photo.get();
     const name = this.prefs.get("name", "");
-    this.avatar.replaceChildren(photo ? el("img", { src: photo, alt: "La tua foto" }) : (name || "D").slice(0, 1).toUpperCase());
-    this.pickButton.textContent = photo ? "Cambia foto" : "Carica foto";
+    this.avatar.replaceChildren(photo ? el("img", { src: photo, alt: "Your photo" }) : (name || "D").slice(0, 1).toUpperCase());
+    this.pickButton.textContent = photo ? "Change photo" : "Upload photo";
     this.removeButton.hidden = !photo;
   }
 

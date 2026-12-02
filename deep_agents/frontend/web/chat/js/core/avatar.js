@@ -17,13 +17,13 @@ export class ProfilePhoto {
   }
 
   async set(file) {
-    if (!TYPES.includes(file.type)) throw new Error("Scegli un'immagine PNG, JPEG, WebP o GIF.");
-    if (file.size > MAX_BYTES) throw new Error("L'immagine supera i 10 MB.");
+    if (!TYPES.includes(file.type)) throw new Error("Choose a PNG, JPEG, WebP or GIF image.");
+    if (file.size > MAX_BYTES) throw new Error("The image is larger than 10 MB.");
     try {
       this.prefs.set("photo", await this.shrink(file));
     } catch (error) {
       log.error("immagine non leggibile", error);
-      throw new Error("Non riesco a leggere questa immagine.");
+      throw new Error("Can't read this image.");
     }
   }
 

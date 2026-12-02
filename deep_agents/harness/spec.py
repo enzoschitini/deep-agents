@@ -89,6 +89,8 @@ class AgentSpec:
     subagent_call_limit: int = 6
     dynamic_concurrency: int = 6
     suggestions: tuple[tuple[str, str], ...] = ()
+    name: str = ""          # nome para mostrar na interface (vazio = derivado do id)
+    description: str = ""   # uma frase sobre o que o agente faz, mostrada no seletor de agentes
 
     def __post_init__(self) -> None:
         """Valida identificador, workspace, subagents e o nome de grupo reservado."""

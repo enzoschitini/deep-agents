@@ -5,6 +5,10 @@
                            evento (kind/phase/id/parent_id/label/data...; ver `chat_service.py`): resposta em `response/delta`,
                            atividades (tool/subagent/skill...) em start/end/error, fim em `run/end` (answer, sources, metrics)
                            ou `run/error`; avisos em `notice`. Não há mais os eventos `step` e `answer`.
+  GET  /api/agents         catalog of agents: {"default", "agents": [{"id","name","description","model"}]}
+  GET  /api/agents/<id>    one agent in detail: summary + system_prompt, tools, skills, subagents, limits (read-only)
+  POST /api/agent          {"id": "..."} switches the agent: opens a new, empty chat with it (each agent keeps its own
+                           chats); 409 while a reply is running. POST /api/chat may carry "agent_id": a mismatch is a 409
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
   GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
   GET  /api/export         baixa todas as conversas em JSON
@@ -18,7 +22,7 @@
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
-  POST /api/session/rename {"id", "title"} dà un nome alla sessione (titolo vuoto = automatico)
+  POST /api/session/rename {"id", "title"} names the session (titolo vuoto = automatico)
   POST /api/session/delete {"id": "..."} e /api/session/delete_all eliminano le sessioni (anche per la CLI)
   POST /api/session/new    começa uma sessão vazia
   POST /api/session/resume {"id": "..."} retoma uma sessão salva
@@ -37,6 +41,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from deep_agents.harness.attachments.docx import docx_to_html
 from deep_agents.applications.base import ApplicationError
+from deep_agents.frontend.web.server.agents import get_agent, list_agents
 from deep_agents.frontend.web.server.applications import application_options, list_applications, run_application
 from deep_agents.frontend.web.server.chat_service import ChatService
 
@@ -136,7 +141,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._export()
         if url.path == "/api/applications":
             return self._applications()
+        if url.path == "/api/agents":
+            return self._agents(list_agents)
         parts = url.path.strip("/").split("/")
+        if len(parts) == 3 and parts[:2] == ["api", "agents"]:
+            return self._agents(lambda: get_agent(parts[2]))
         if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "options":
             return self._application_call(lambda: application_options(parts[2]))
         if url.path.startswith("/api/files/"):
@@ -150,7 +159,7 @@ class Handler(SimpleHTTPRequestHandler):
             store = self.service.attachments
             found = store.get(file_id) if store is not None else None
             if found is None or action not in ("", "preview"):
-                return self._json({"error": "file non trovato"}, HTTPStatus.NOT_FOUND)
+                return self._json({"error": "file not found"}, HTTPStatus.NOT_FOUND)
             meta, path = found
             if action == "preview":
                 return self._preview(meta, path)
@@ -171,12 +180,12 @@ class Handler(SimpleHTTPRequestHandler):
             logger.info("o navegador fechou a conexão do anexo")
         except Exception:
             logger.exception("falha ao enviar o anexo")
-            self._json({"error": "file non disponibile"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            self._json({"error": "file unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _preview(self, meta: dict, path: Path) -> None:
         """HTML de um anexo Word; outros formatos não têm pré-visualização convertida."""
         if meta["kind"] != "word":
-            return self._json({"error": "anteprima non disponibile"}, HTTPStatus.NOT_FOUND)
+            return self._json({"error": "preview unavailable"}, HTTPStatus.NOT_FOUND)
         try:
             self._json({"html": docx_to_html(path)})
         except ValueError as e:
@@ -190,7 +199,18 @@ class Handler(SimpleHTTPRequestHandler):
             self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
         except Exception:
             logger.exception("falha ao responder o uso")
-            self._json({"error": "riepilogo non disponibile"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            self._json({"error": "summary unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def _agents(self, build) -> None:
+        """Responde o catálogo de agentes (ou o detalhe de um); id desconhecido é 404."""
+        try:
+            payload = build()
+        except Exception:
+            logger.exception("falha ao montar o catálogo de agentes")
+            return self._json({"error": "agents unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        if payload is None:
+            return self._json({"error": "agent not found"}, HTTPStatus.NOT_FOUND)
+        self._json(payload)
 
     def _applications(self) -> None:
         """Responde o catálogo de aplicações."""
@@ -198,7 +218,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(list_applications())
         except Exception:
             logger.exception("falha ao listar as aplicações")
-            self._json({"error": "applicazioni non disponibili"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            self._json({"error": "applications unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _application_call(self, call) -> None:
         """Roda uma chamada de aplicação e responde o JSON; falha prevista vira {"error"} com o status dela."""
@@ -211,7 +231,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": e.message}, e.status)
         except Exception:
             logger.exception("%s -> falha inesperada na aplicação", self.path)
-            return self._json({"error": "errore imprevisto dell'applicazione"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         logger.info("%s -> 200 em %.1fs", self.path, time.perf_counter() - started)
         self._json(result)
 
@@ -221,18 +241,24 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(self.service.export(), filename="deep-agents-chat.json")
         except Exception:
             logger.exception("falha ao exportar")
-            self._json({"error": "esportazione non riuscita"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            self._json({"error": "export failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def do_POST(self) -> None:
         if not self._same_origin():
-            return self._json({"error": "origine non consentita"}, HTTPStatus.FORBIDDEN)
+            return self._json({"error": "origin not allowed"}, HTTPStatus.FORBIDDEN)
         route = self.path.split("?")[0]
         parts = route.strip("/").split("/")
         if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "run":
             payload = self._body(MAX_APP_BODY)
             return self._application_call(lambda: run_application(parts[2], payload))
         body = self._body()
+        if route == "/api/agent":
+            error = self.service.set_agent(str(body.get("id", "")))
+            return self._json(self.service.state() if error is None else {"error": error}, 200 if error is None else HTTPStatus.CONFLICT)
         if route == "/api/chat":
+            agent_id = str(body.get("agent_id") or "")
+            if agent_id and agent_id != self.service.state_agent():
+                return self._json({"error": "the agent changed in another tab: reload the page"}, HTTPStatus.CONFLICT)
             return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")),
                               replace_last=bool(body.get("replace_last")),
                               instructions=str(body.get("instructions") or ""))
@@ -240,35 +266,35 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"stopped": self.service.stop()})
         if route == "/api/session/star":
             ok = self.service.star_session(str(body.get("id", "")), bool(body.get("starred")))
-            return self._json(self.service.state() if ok else {"error": "sessione non trovata"}, 200 if ok else HTTPStatus.NOT_FOUND)
+            return self._json(self.service.state() if ok else {"error": "session not found"}, 200 if ok else HTTPStatus.NOT_FOUND)
         if route == "/api/model":
             error = self.service.set_model(str(body.get("model", "")))
             return self._json(self.service.state() if error is None else {"error": error}, 200 if error is None else HTTPStatus.CONFLICT)
         if route == "/api/session/rename":
             ok = self.service.rename_session(str(body.get("id", "")), str(body.get("title", "")))
-            return self._json(self.service.state() if ok else {"error": "sessione non trovata"}, 200 if ok else HTTPStatus.NOT_FOUND)
+            return self._json(self.service.state() if ok else {"error": "session not found"}, 200 if ok else HTTPStatus.NOT_FOUND)
         if route == "/api/session/delete":
             ok = self.service.delete_session(str(body.get("id", "")))
-            return self._json(self.service.state() if ok else {"error": "sessione non trovata o risposta in corso"}, 200 if ok else HTTPStatus.CONFLICT)
+            return self._json(self.service.state() if ok else {"error": "session not found or a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
         if route == "/api/session/delete_all":
             ok = self.service.delete_all_sessions()
-            return self._json(self.service.state() if ok else {"error": "risposta in corso"}, 200 if ok else HTTPStatus.CONFLICT)
+            return self._json(self.service.state() if ok else {"error": "a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
         if route == "/api/session/new":
             ok = self.service.new_session()
-            return self._json(self.service.state() if ok else {"error": "risposta in corso"}, 200 if ok else HTTPStatus.CONFLICT)
+            return self._json(self.service.state() if ok else {"error": "a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
         if route == "/api/session/resume":
             ok = self.service.resume(str(body.get("id", "")))
-            return self._json(self.service.state() if ok else {"error": "sessione non trovata o risposta in corso"}, 200 if ok else HTTPStatus.CONFLICT)
-        self._json({"error": "non trovato"}, HTTPStatus.NOT_FOUND)
+            return self._json(self.service.state() if ok else {"error": "session not found or a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
+        self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "") -> None:
         if not message:
-            return self._json({"error": "messaggio vuoto"}, HTTPStatus.BAD_REQUEST)
+            return self._json({"error": "empty message"}, HTTPStatus.BAD_REQUEST)
         if replace_last and not self.service.can_replace():
-            return self._json({"error": "nessuna risposta da rigenerare"}, HTTPStatus.CONFLICT)
+            return self._json({"error": "no response to regenerate"}, HTTPStatus.CONFLICT)
         events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
         if events is None:
-            return self._json({"error": "c'è già una risposta in corso"}, HTTPStatus.CONFLICT)
+            return self._json({"error": "a response is already in progress"}, HTTPStatus.CONFLICT)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")

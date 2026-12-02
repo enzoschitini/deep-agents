@@ -58,12 +58,12 @@ export class Composer {
   openPlus() {
     this.menu.open(this.plusButton, [
       ...(this.suggestions.length ? [
-        { title: "Suggerimenti" },
+        { title: "Suggestions" },
         ...this.suggestions.map(([, text]) => ({ label: text, onSelect: () => this.fill(text) })),
         { separator: true },
       ] : []),
       {
-        label: "Mostra dettagli", hint: "File, chiamate al modello e ragionamento",
+        label: "Show details", hint: "Files, model calls and reasoning",
         checked: this.prefs.get("details", false), onSelect: () => this.setDetails(!this.prefs.get("details", false)),
       },
     ]);
@@ -72,7 +72,7 @@ export class Composer {
   openModels() {
     const specs = this.models.length ? this.models : [this.model];
     this.menu.open(this.modelButton, [
-      { title: "Modello" },
+      { title: "Model" },
       ...specs.map((spec) => ({
         label: shortModel(spec), hint: spec.includes(":") ? spec.split(":")[0] : "",
         checked: spec === this.model, onSelect: () => this.onModel(spec),
@@ -94,7 +94,7 @@ export class Composer {
     this.model = model;
     this.models = models || [];
     this.modelName.textContent = shortModel(model);
-    this.modelButton.title = model ? `Cambia modello (${model})` : "Cambia modello";
+    this.modelButton.title = model ? `Change model (${model})` : "Change model";
   }
 
   setModelPending(pending) {
@@ -102,13 +102,13 @@ export class Composer {
   }
 
   setView(view) {
-    this.input.placeholder = view === "home" ? "Come posso aiutarti oggi?" : "Rispondi…";
+    this.input.placeholder = view === "home" ? "How can I help you today?" : "Reply…";
   }
 
   setBusy(busy) {
     this.busy = busy;
     this.sendButton.classList.toggle("busy", busy);
-    this.sendButton.setAttribute("aria-label", busy ? "Interrompi la risposta" : "Invia messaggio");
+    this.sendButton.setAttribute("aria-label", busy ? "Stop the response" : "Send message");
     this.updateSend();
   }
 

@@ -8,10 +8,10 @@ import { UsageSection } from "./usage.js";
 const log = logger("settings");
 
 export const SECTIONS = [
-  { id: "generale", name: "Generale", icon: "user", type: GeneralSection },
-  { id: "aspetto", name: "Aspetto", icon: "palette", type: AppearanceSection },
-  { id: "utilizzo", name: "Utilizzo", icon: "chart", type: UsageSection },
-  { id: "dati", name: "Dati", icon: "database", type: DataSection },
+  { id: "general", name: "General", icon: "user", type: GeneralSection },
+  { id: "appearance", name: "Appearance", icon: "palette", type: AppearanceSection },
+  { id: "usage", name: "Usage", icon: "chart", type: UsageSection },
+  { id: "data", name: "Data", icon: "database", type: DataSection },
 ];
 
 /** Pagina delle impostazioni: menu delle sezioni e contenuto. `context` passa dipendenze e azioni alle sezioni. */
@@ -35,14 +35,14 @@ export class SettingsView {
       this.current = entry.id;
       this.section = new entry.type(this.context);
       const body = el("div", { class: "set-body" });
-      const nav = el("nav", { class: "set-nav", "aria-label": "Sezioni delle impostazioni" },
+      const nav = el("nav", { class: "set-nav", "aria-label": "Settings sections" },
         ...SECTIONS.map((item) => el("button", {
           type: "button", class: "set-tab", "data-section": item.id, "aria-current": item.id === entry.id ? "page" : undefined,
           onclick: () => this.onSelect(item.id),
         }, icon(item.icon), el("span", { text: item.name }))));
       this.node.replaceChildren(el("div", { class: "set-page" },
-        el("header", { class: "set-header" }, el("h1", { text: "Impostazioni" }),
-          iconButton("x", "Chiudi le impostazioni", "icon-btn set-close", () => this.onClose())),
+        el("header", { class: "set-header" }, el("h1", { text: "Settings" }),
+          iconButton("x", "Close settings", "icon-btn set-close", () => this.onClose())),
         el("div", { class: "set-layout" }, nav,
           el("div", { class: "set-content" }, el("h2", { class: "set-title", text: entry.name }), body))));
       this.main.dataset.panel = "settings";

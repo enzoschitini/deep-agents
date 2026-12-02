@@ -27,4 +27,4 @@ def test_system_prompt_no_longer_presents_the_web_as_the_only_source():
 
 
 def test_terminal_shows_what_was_searched_in_the_base():
-    assert tool_hint("similarity_search", {"query": "perfumes"}) == "«perfumes»"
+    assert tool_hint("similarity_search", {"query": "perfumes"}) == "“perfumes”"

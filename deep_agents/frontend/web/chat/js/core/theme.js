@@ -2,9 +2,9 @@ import { logger } from "./log.js";
 
 const log = logger("theme");
 
-export const THEMES = [["light", "Chiaro"], ["auto", "Automatico"], ["dark", "Scuro"]];
-export const FONTS = [["serif", "Serif"], ["sans", "Sans"], ["system", "Sistema"]];
-export const SIZES = [["small", "Piccolo"], ["normal", "Normale"], ["large", "Grande"]];
+export const THEMES = [["light", "Light"], ["auto", "Auto"], ["dark", "Dark"]];
+export const FONTS = [["serif", "Serif"], ["sans", "Sans"], ["system", "System"]];
+export const SIZES = [["small", "Small"], ["normal", "Normal"], ["large", "Large"]];
 
 const OPTIONS = {
   theme: { initial: "auto", plain: "auto" },

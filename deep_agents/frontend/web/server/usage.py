@@ -39,7 +39,7 @@ class UsageReport:
     def build(self, period: str, now: datetime | None = None) -> dict[str, Any]:
         """Totais, série por dia/semana/mês (hora local), modelos, ferramentas e origem. `period`: 7d, 30d ou all."""
         if period not in PERIODS:
-            raise ValueError(f"periodo non valido: {period}")
+            raise ValueError(f"invalid period: {period}")
         try:
             now = (now or datetime.now()).astimezone()
             params = self._params(period, now)

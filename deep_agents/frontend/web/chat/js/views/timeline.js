@@ -19,7 +19,7 @@ export class ActivityTimeline {
     this.hasPrimary = false;
     this.startedAt = performance.now();
     this.reasoningBlock = null;
-    this.title = el("span", { class: "timeline-title", text: "Sto pensando…" });
+    this.title = el("span", { class: "timeline-title", text: "Thinking…" });
     this.head = el("button", { type: "button", class: "timeline-head", "aria-expanded": "true", onclick: () => this.toggle() },
       this.title, icon("chevron", "icon-sm"));
     this.body = el("div", { class: "timeline-body" });
@@ -60,7 +60,7 @@ export class ActivityTimeline {
       }
       this.reveal(event.visibility || "primary");
       if (event.phase === "start" && (event.visibility || "primary") === "primary" && event.label) this.title.textContent = event.label;
-      if (event.phase === "error") this.finish(item, event, event.error || "errore");
+      if (event.phase === "error") this.finish(item, event, event.error || "error");
       else if (event.phase === "end" || event.phase === "info") this.finish(item, event, null);
     } catch (error) {
       log.error("passaggio non disegnato", event, error);
@@ -70,7 +70,7 @@ export class ActivityTimeline {
   create(event) {
     const isAgent = AGENT_KINDS.has(event.kind);
     const iconName = isAgent ? "bot" : KIND_ICON[event.kind] || (/search/.test(event.name || "") ? "globe" : "wrench");
-    const label = el("span", { class: "step-label", text: event.label || (isAgent ? "al lavoro" : "in uso") });
+    const label = el("span", { class: "step-label", text: event.label || (isAgent ? "working" : "in use") });
     const time = el("span", { class: "step-time" });
     const state = el("span", { class: "step-state" }, el("span", { class: "spinner" }));
     const row = el("div", { class: "step" },
@@ -101,7 +101,7 @@ export class ActivityTimeline {
   thought(text) {
     try {
       if (!text.trim()) return;
-      this.fold("Nota intermedia", "sparkle", "primary").append(this.markdown.render(text));
+      this.fold("Interim note", "sparkle", "primary").append(this.markdown.render(text));
       this.counts.notes += 1;
     } catch (error) {
       log.error("nota intermedia non disegnata", error);
@@ -111,7 +111,7 @@ export class ActivityTimeline {
   reasoning(id, delta) {
     try {
       if (this.reasoningBlock?.id !== id) {
-        const body = this.fold("Ragionamento", "clock", "secondary");
+        const body = this.fold("Reasoning", "clock", "secondary");
         body.classList.add("plain");
         this.reasoningBlock = { id, body };
       }
@@ -122,11 +122,11 @@ export class ActivityTimeline {
   }
 
   summary() {
-    const seconds = ((performance.now() - this.startedAt) / 1000).toFixed(1).replace(".", ",");
+    const seconds = ((performance.now() - this.startedAt) / 1000).toFixed(1);
     const parts = [];
-    if (this.counts.agents) parts.push(plural(this.counts.agents, "subagent", "subagent"));
-    if (this.counts.tools) parts.push(plural(this.counts.tools, "strumento", "strumenti"));
-    if (!parts.length) parts.push("Passaggi");
+    if (this.counts.agents) parts.push(plural(this.counts.agents, "subagent", "subagents"));
+    if (this.counts.tools) parts.push(plural(this.counts.tools, "tool", "tools"));
+    if (!parts.length) parts.push("Steps");
     return [...parts, `${seconds} s`].join(" · ");
   }
 

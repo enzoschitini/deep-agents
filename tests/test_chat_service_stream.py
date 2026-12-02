@@ -152,7 +152,7 @@ def test_empty_answer_is_an_error(install):
     setup(HAPPY, answer="  ")
     service = ChatService(make_backend())
     events = run(service)
-    assert events[-1]["phase"] == "error" and "nessuna risposta" in events[-1]["error"]
+    assert events[-1]["phase"] == "error" and "no response" in events[-1]["error"]
     assert service.messages == []
 
 
@@ -163,7 +163,7 @@ def test_record_failure_is_a_notice_before_run_end(install):
     events = run(service)
     assert events[-1]["kind"] == "run" and events[-1]["phase"] == "end"
     notices = [e for e in events if e["kind"] == "notice"]
-    assert len(notices) == 1 and "salvataggio non riuscito" in notices[0]["data"]["message"]
+    assert len(notices) == 1 and "saving failed" in notices[0]["data"]["message"]
     assert events.index(notices[0]) < len(events) - 1
     assert len(service.messages) == 2   # a resposta continua valendo
 

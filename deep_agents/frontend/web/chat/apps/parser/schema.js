@@ -9,21 +9,21 @@ const GAP_Y = 28;
 
 /** Tipos de nodo do esquema: `glyph` aparece no selo, `container` aceita filhos. */
 export const TYPES = {
-  object: { label: "Oggetto", glyph: "{ }", color: "#d97757", container: true, hint: "Raggruppa altri campi" },
-  string: { label: "Testo", glyph: "Aa", color: "#6a9bcc", hint: "Una parola o una frase" },
-  integer: { label: "Intero", glyph: "#", color: "#7c8f6a", hint: "Un numero senza decimali" },
-  number: { label: "Decimale", glyph: "1.5", color: "#c9a14a", hint: "Un numero con decimali" },
-  boolean: { label: "Sì / No", glyph: "✓", color: "#a3689b", hint: "Vero o falso" },
-  enum: { label: "Scelta", glyph: "◉", color: "#b0705f", hint: "Un valore tra quelli indicati" },
-  array: { label: "Lista", glyph: "[ ]", color: "#5f9ea0", container: true, single: true, hint: "Più elementi dello stesso tipo" },
+  object: { label: "Object", glyph: "{ }", color: "#d97757", container: true, hint: "Groups other fields" },
+  string: { label: "Text", glyph: "Aa", color: "#6a9bcc", hint: "A word or a sentence" },
+  integer: { label: "Integer", glyph: "#", color: "#7c8f6a", hint: "A number with no decimals" },
+  number: { label: "Decimal", glyph: "1.5", color: "#c9a14a", hint: "A number with decimals" },
+  boolean: { label: "Yes / No", glyph: "✓", color: "#a3689b", hint: "True or false" },
+  enum: { label: "Choice", glyph: "◉", color: "#b0705f", hint: "One of the listed values" },
+  array: { label: "List", glyph: "[ ]", color: "#5f9ea0", container: true, single: true, hint: "Several items of the same type" },
 };
 
 export const isContainer = (type) => Boolean(TYPES[type]?.container);
 
 const EXAMPLE = [
-  { id: "n1", type: "object", name: "persona", description: "I dati della persona citata nel testo", required: true, parentId: null, x: 0, y: 0 },
-  { id: "n2", type: "string", name: "nome", description: "Nome e cognome", required: true, parentId: "n1", x: 0, y: 0 },
-  { id: "n3", type: "integer", name: "eta", description: "Età in anni", required: true, parentId: "n1", x: 0, y: 0 },
+  { id: "n1", type: "object", name: "person", description: "The details of the person mentioned in the text", required: true, parentId: null, x: 0, y: 0 },
+  { id: "n2", type: "string", name: "name", description: "Full name", required: true, parentId: "n1", x: 0, y: 0 },
+  { id: "n3", type: "integer", name: "age", description: "Age in years", required: true, parentId: "n1", x: 0, y: 0 },
 ];
 
 /** Esquema desenhado no quadro: uma árvore de campos. Só dados e regras, sem DOM. */
@@ -105,7 +105,7 @@ export class SchemaModel {
     const id = `n${++this.counter}`;
     const node = {
       id, type, parentId, description: "", required: parent.type !== "array",
-      name: parent.type === "array" ? "elemento" : this.uniqueName(parentId, type === "object" ? "gruppo" : "campo"),
+      name: parent.type === "array" ? "item" : this.uniqueName(parentId, type === "object" ? "group" : "field"),
       x: position?.x ?? parent.x + NODE_W + GAP_X,
       y: position?.y ?? (last ? last.y + NODE_H + GAP_Y : parent.y),
     };
@@ -198,9 +198,9 @@ export class SchemaModel {
   problem() {
     for (const node of this.nodes.values()) {
       const kids = this.children(node.id).length;
-      if (node.type === "object" && !kids) return `L'oggetto «${node.name}» non ha campi: aggiungine uno o eliminalo.`;
-      if (node.type === "array" && !kids) return `La lista «${node.name}» non ha il tipo degli elementi: aggiungi un campo dentro.`;
-      if (node.type === "enum" && !(node.options ?? []).length) return `La scelta «${node.name}» non ha valori ammessi.`;
+      if (node.type === "object" && !kids) return `The object “${node.name}” has no fields: add one or delete it.`;
+      if (node.type === "array" && !kids) return `The list “${node.name}” has no item type: add a field inside it.`;
+      if (node.type === "enum" && !(node.options ?? []).length) return `The choice “${node.name}” has no allowed values.`;
     }
     return null;
   }
@@ -209,7 +209,7 @@ export class SchemaModel {
   toSpec() {
     const root = this.root;
     if (!root) return {};
-    const spec = { $name: "Risultato", $fields: this.specFields(root.id) };
+    const spec = { $name: "Result", $fields: this.specFields(root.id) };
     if (root.description) spec.$description = root.description;
     return spec;
   }

@@ -56,7 +56,7 @@ function missing(model, id, value, path = "") {
   for (const kid of model.children(id)) {
     const here = path ? `${path}.${kid.name}` : kid.name;
     const got = value?.[kid.name];
-    if (kid.required && (got === null || got === undefined)) errors.push(`Campo obbligatorio mancante: ${here}`);
+    if (kid.required && (got === null || got === undefined)) errors.push(`Required field missing: ${here}`);
     else if (kid.type === "object" && got) errors.push(...missing(model, kid.id, got, here));
   }
   return errors;
@@ -68,7 +68,7 @@ export async function simulateParse({ model, text, config }) {
   await pause(700 + Math.random() * 700);
   const root = model.root;
   const data = root ? build(model, root.id, text) : {};
-  const errors = root ? missing(model, root.id, data) : ["Lo schema è vuoto"];
+  const errors = root ? missing(model, root.id, data) : ["The schema is empty"];
   const output = JSON.stringify(data);
   return {
     ok: errors.length === 0 || !config.strict,

@@ -6,7 +6,7 @@ import { TYPES } from "./schema.js";
 
 const log = logger("parser:panel");
 const MAX_FILE = 1024 * 1024;
-const TABS = [["testo", "Testo"], ["modello", "Modello"], ["campo", "Campo"]];
+const TABS = [["testo", "Text"], ["modello", "Model"], ["campo", "Field"]];
 
 const field = (label, hint, control) => el("div", { class: "pp-field" },
   el("div", { class: "pp-label", text: label }), control, hint && el("p", { class: "pp-hint", text: hint }));
@@ -21,7 +21,7 @@ export class Panel {
     this.selected = null;
     this.tabs = el("div", { class: "pp-tabs", role: "tablist" });
     this.body = el("div", { class: "pp-body" });
-    this.node = el("aside", { class: "pp-panel", "aria-label": "Configurazione" }, this.tabs, this.body);
+    this.node = el("aside", { class: "pp-panel", "aria-label": "Configuration" }, this.tabs, this.body);
     this.draw();
   }
 
@@ -64,11 +64,11 @@ export class Panel {
   textTab() {
     const { config } = this.draft;
     const area = el("textarea", {
-      class: "set-textarea pp-text", rows: 12, placeholder: "Incolla qui il testo da analizzare…", "aria-label": "Testo da analizzare",
+      class: "set-textarea pp-text", rows: 12, placeholder: "Paste the text to analyze here…", "aria-label": "Text to analyze",
     });
     area.value = config.text;
     const count = el("span", { class: "pp-count" });
-    const refresh = () => { count.textContent = `${area.value.length.toLocaleString("it")} caratteri · ~${tokens(area.value).toLocaleString("it")} token`; };
+    const refresh = () => { count.textContent = `${area.value.length.toLocaleString("en-US")} characters · ~${tokens(area.value).toLocaleString("en-US")} tokens`; };
     area.addEventListener("input", () => { refresh(); this.commit({ text: area.value, fileName: "" }); this.chip?.remove(); });
     refresh();
     const input = el("input", { type: "file", hidden: true, accept: ".txt,.md,.csv,.json,.log,.html,.xml,text/*" });
@@ -76,7 +76,7 @@ export class Panel {
       const file = input.files?.[0];
       input.value = "";
       if (!file) return;
-      if (file.size > MAX_FILE) return this.onNotice("Il file supera 1 MB.");
+      if (file.size > MAX_FILE) return this.onNotice("The file is larger than 1 MB.");
       try {
         const text = await file.text();
         area.value = text;
@@ -85,20 +85,20 @@ export class Panel {
         this.draw();
       } catch (error) {
         log.error("arquivo não lido", file.name, error);
-        this.onNotice("Impossibile leggere il file.");
+        this.onNotice("Couldn't read the file.");
       }
     });
     this.chip = config.fileName && el("div", { class: "pp-file" },
       el("span", { class: "pp-file-name", text: config.fileName }),
-      el("button", { type: "button", class: "pp-link", text: "Rimuovi", onclick: () => { area.value = ""; this.commit({ text: "", fileName: "" }); this.draw(); } }));
+      el("button", { type: "button", class: "pp-link", text: "Remove", onclick: () => { area.value = ""; this.commit({ text: "", fileName: "" }); this.draw(); } }));
     return el("div", { class: "pp-section" },
-      field("Testo di input", "Incollalo qui oppure caricalo da un documento.", area),
+      field("Input text", "Paste it here or load it from a document.", area),
       el("div", { class: "pp-row" }, count),
       this.chip,
       el("div", { class: "pp-actions" },
-        el("button", { type: "button", class: "btn", text: "Carica documento", onclick: () => input.click() }),
-        el("button", { type: "button", class: "btn", text: "Esempio", onclick: () => { this.commit({ text: SAMPLE_TEXT, fileName: "" }); this.draw(); } }),
-        el("button", { type: "button", class: "btn", text: "Svuota", disabled: !config.text, onclick: () => { this.commit({ text: "", fileName: "" }); this.draw(); } })),
+        el("button", { type: "button", class: "btn", text: "Upload document", onclick: () => input.click() }),
+        el("button", { type: "button", class: "btn", text: "Example", onclick: () => { this.commit({ text: SAMPLE_TEXT, fileName: "" }); this.draw(); } }),
+        el("button", { type: "button", class: "btn", text: "Clear", disabled: !config.text, onclick: () => { this.commit({ text: "", fileName: "" }); this.draw(); } })),
       input);
   }
 
@@ -106,12 +106,12 @@ export class Panel {
 
   modelTab() {
     const { config } = this.draft;
-    const select = el("select", { class: "set-select pp-wide", "aria-label": "Modello" },
+    const select = el("select", { class: "set-select pp-wide", "aria-label": "Model" },
       ...this.draft.models.map((value) => el("option", { value, text: value.replace(":", " · ") })));
     select.value = config.model;
     select.addEventListener("change", () => this.commit({ model: select.value }));
 
-    const max = el("input", { type: "number", class: "set-input pp-wide", min: 1, max: 64000, step: 64, "aria-label": "Token massimi" });
+    const max = el("input", { type: "number", class: "set-input pp-wide", min: 1, max: 64000, step: 64, "aria-label": "Max tokens" });
     max.value = config.maxTokens;
     max.addEventListener("change", () => {
       const value = Math.min(64000, Math.max(1, Math.round(Number(max.value) || 1024)));
@@ -120,11 +120,11 @@ export class Panel {
     });
 
     const auto = config.temperature === null;
-    const temp = el("input", { type: "range", class: "pp-range", min: 0, max: 1, step: 0.05, "aria-label": "Temperatura", disabled: auto });
+    const temp = el("input", { type: "range", class: "pp-range", min: 0, max: 1, step: 0.05, "aria-label": "Temperature", disabled: auto });
     temp.value = auto ? 0.5 : config.temperature;
     const tempValue = el("span", { class: "pp-range-value", text: auto ? "auto" : Number(config.temperature).toFixed(2) });
     temp.addEventListener("input", () => { tempValue.textContent = Number(temp.value).toFixed(2); this.commit({ temperature: Number(temp.value) }); });
-    const tempAuto = toggle("Temperatura predefinita del modello", auto, (value) => {
+    const tempAuto = toggle("Model default temperature", auto, (value) => {
       this.commit({ temperature: value ? null : Number(temp.value) });
       this.draw();
     });
@@ -137,36 +137,36 @@ export class Panel {
       const picked = file.files?.[0];
       file.value = "";
       if (!picked) return;
-      if (picked.size > MAX_FILE) return this.onNotice("Il file supera 1 MB.");
+      if (picked.size > MAX_FILE) return this.onNotice("The file is larger than 1 MB.");
       try {
         prompt.value = await picked.text();
         this.commit({ systemPrompt: prompt.value });
       } catch (error) {
         log.error("prompt não lido", picked.name, error);
-        this.onNotice("Impossibile leggere il file.");
+        this.onNotice("Couldn't read the file.");
       }
     });
 
-    const retries = el("select", { class: "set-select pp-wide", "aria-label": "Tentativi" },
-      ...[0, 1, 2, 3].map((value) => el("option", { value, text: value === 0 ? "Nessuno" : `Fino a ${value}` })));
+    const retries = el("select", { class: "set-select pp-wide", "aria-label": "Attempts" },
+      ...[0, 1, 2, 3].map((value) => el("option", { value, text: value === 0 ? "None" : `Up to ${value}` })));
     retries.value = config.retries;
     retries.addEventListener("change", () => this.commit({ retries: Number(retries.value) }));
 
     return el("div", { class: "pp-section" },
-      field("Modello", null, select),
-      field("Token massimi in uscita", "Limite della risposta del modello.", max),
-      field("Temperatura", "Alcuni modelli recenti non accettano una temperatura propria: lascia «predefinita».",
+      field("Model", null, select),
+      field("Max output tokens", "Limit on the model's response.", max),
+      field("Temperature", "Some recent models do not accept their own temperature: leave it on “default”.",
         el("div", {},
-          el("div", { class: "pp-switch" }, el("span", { text: "Predefinita del modello" }), tempAuto),
+          el("div", { class: "pp-switch" }, el("span", { text: "Model default" }), tempAuto),
           el("div", { class: "pp-range-row" }, temp, tempValue))),
       el("div", { class: "pp-field" },
         el("div", { class: "pp-label-row" },
           el("div", { class: "pp-label", text: "System prompt" }),
           el("span", { class: "pp-inline" },
-            el("button", { type: "button", class: "pp-link", text: "Carica file", onclick: () => file.click() }),
-            el("button", { type: "button", class: "pp-link", text: "Ripristina", onclick: () => { prompt.value = DEFAULT_PROMPT; this.commit({ systemPrompt: DEFAULT_PROMPT }); } }))),
+            el("button", { type: "button", class: "pp-link", text: "Upload file", onclick: () => file.click() }),
+            el("button", { type: "button", class: "pp-link", text: "Reset", onclick: () => { prompt.value = DEFAULT_PROMPT; this.commit({ systemPrompt: DEFAULT_PROMPT }); } }))),
         prompt, file),
-      field("Nuovi tentativi", "Se il risultato non rispetta lo schema, il modello riprova con l'errore.", retries));
+      field("Retries", "If the result does not match the schema, the model tries again with the error.", retries));
   }
 
   /* ---------- campo ---------- */
@@ -176,11 +176,11 @@ export class Panel {
     const node = schema.get(this.selected);
     if (!node) {
       return el("div", { class: "pp-empty" },
-        el("p", { class: "pp-empty-title", text: "Nessun campo selezionato" }),
-        el("p", { class: "pp-hint", text: "Clicca un riquadro del quadro per modificarlo. Doppio clic sul nome per rinominarlo." }));
+        el("p", { class: "pp-empty-title", text: "No field selected" }),
+        el("p", { class: "pp-hint", text: "Click a box on the board to edit it. Double-click the name to rename it." }));
     }
     const isRoot = node.parentId === null;
-    const name = el("input", { type: "text", class: "set-input pp-wide", "aria-label": "Nome del campo", spellcheck: "false" });
+    const name = el("input", { type: "text", class: "set-input pp-wide", "aria-label": "Field name", spellcheck: "false" });
     name.value = node.name;
     name.addEventListener("focus", () => { this.editing = true; });
     name.addEventListener("blur", () => { this.editing = false; });
@@ -189,43 +189,43 @@ export class Panel {
       if (value) schema.update(node.id, { name: value });
     });
 
-    const type = el("select", { class: "set-select pp-wide", "aria-label": "Tipo", disabled: isRoot },
+    const type = el("select", { class: "set-select pp-wide", "aria-label": "Type", disabled: isRoot },
       ...Object.entries(TYPES).map(([key, info]) => el("option", { value: key, text: info.label })));
     type.value = node.type;
     type.addEventListener("change", () => {
       if (!schema.update(node.id, { type: type.value })) {
         type.value = node.type;
-        this.onNotice("Elimina prima i campi contenuti: il nuovo tipo non può averne.");
+        this.onNotice("Delete the contained fields first: the new type can't have any.");
       } else this.draw();
     });
 
-    const desc = el("textarea", { class: "set-textarea", rows: 3, "aria-label": "Descrizione", placeholder: "Es. Nome e cognome della persona" });
+    const desc = el("textarea", { class: "set-textarea", rows: 3, "aria-label": "Description", placeholder: "E.g. The person's full name" });
     desc.value = node.description;
     desc.addEventListener("focus", () => { this.editing = true; });
     desc.addEventListener("blur", () => { this.editing = false; });
     desc.addEventListener("input", () => schema.update(node.id, { description: desc.value }));
 
     const parts = [
-      field("Nome", "Diventa la chiave nel JSON.", name),
-      field("Tipo", isRoot ? "L'elemento principale è sempre un oggetto." : null, type),
-      field("Descrizione", "Aiuta il modello a capire cosa estrarre.", desc),
+      field("Name", "Becomes the key in the JSON.", name),
+      field("Type", isRoot ? "The root element is always an object." : null, type),
+      field("Description", "Helps the model understand what to extract.", desc),
     ];
     if (node.type === "enum") {
-      const options = el("textarea", { class: "set-textarea", rows: 4, "aria-label": "Valori ammessi" });
+      const options = el("textarea", { class: "set-textarea", rows: 4, "aria-label": "Allowed values" });
       options.value = (node.options ?? []).join("\n");
       options.addEventListener("focus", () => { this.editing = true; });
       options.addEventListener("blur", () => { this.editing = false; });
       options.addEventListener("input", () => schema.update(node.id, { options: options.value.split("\n").map((v) => v.trim()).filter(Boolean) }));
-      parts.push(field("Valori ammessi", "Uno per riga.", options));
+      parts.push(field("Allowed values", "One per line.", options));
     }
     if (!isRoot && schema.get(node.parentId)?.type !== "array") {
       parts.push(el("div", { class: "pp-switch" },
-        el("div", {}, el("div", { class: "pp-label", text: "Obbligatorio" }),
-          el("p", { class: "pp-hint", text: "Il risultato è non valido se manca." })),
-        toggle("Obbligatorio", node.required, (value) => schema.update(node.id, { required: value }))));
+        el("div", {}, el("div", { class: "pp-label", text: "Required" }),
+          el("p", { class: "pp-hint", text: "The result is invalid if it is missing." })),
+        toggle("Required", node.required, (value) => schema.update(node.id, { required: value }))));
     }
     if (!isRoot) {
-      parts.push(el("button", { type: "button", class: "btn btn-outline-danger pp-delete", text: "Elimina campo", onclick: () => schema.remove(node.id) }));
+      parts.push(el("button", { type: "button", class: "btn btn-outline-danger pp-delete", text: "Delete field", onclick: () => schema.remove(node.id) }));
     }
     return el("div", { class: "pp-section" }, ...parts);
   }

@@ -27,7 +27,7 @@ a.sd-crumb:hover { background: var(--hover); color: var(--text); text-decoration
 .sd-m .ico { color: var(--muted); }
 .sd-ids { display: flex; flex-wrap: wrap; gap: 6px; }
 .sd-id { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--panel-2); cursor: pointer; font-size: 11.5px; color: var(--text-2); }
-.sd-id:hover { border-color: var(--accent); background: var(--hover); }
+.sd-id:hover { border-color: var(--line-strong); background: var(--hover); }
 .sd-id .k { color: var(--muted); }
 .sd-id .v { font-family: var(--font-mono); }
 
@@ -39,7 +39,7 @@ a.sd-crumb:hover { background: var(--hover); color: var(--text); text-decoration
 .sd-actions .copy { opacity: 1; }
 .sd-sec { min-width: 0; }
 .sd-sec-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-.sd-sec-head h4 { font-size: 12.5px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.sd-sec-head h4 { font-size: 12.5px; color: var(--text-2); }
 .sd-sec-head .hint { color: var(--muted); font-size: 12px; }
 .sd-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .sd-tree { padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: auto; max-height: 420px; }
@@ -88,7 +88,7 @@ a.sd-crumb:hover { background: var(--hover); color: var(--text); text-decoration
 .sd-usage td.muted { white-space: normal; }
 .sd-bar-cell { width: 34%; min-width: 120px; }
 .sd-bar { height: 8px; border-radius: 4px; background: var(--panel-3); overflow: hidden; }
-.sd-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.sd-bar > span { display: block; height: 100%; background: var(--chart); border-radius: 4px; }
 .sd-stack-wrap { display: flex; flex-direction: column; gap: 8px; }
 .sd-stack-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--panel-3); }
 .sd-seg { display: block; height: 100%; }
@@ -96,3 +96,8 @@ a.sd-crumb:hover { background: var(--hover); color: var(--text); text-decoration
 .sd-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
 .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- tiles compactos: o painel é estreito (como o `pp-panel` do Parser, 340-640px) ---- */
+.sd-root .grid-5, .sd-root .grid-4, .sd-root .grid-3 { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.sd-root .kpi { padding: 10px 12px; }
+.sd-root .kpi .value { font-size: 18px; }

@@ -64,7 +64,7 @@ class StreamParser:
         if phase_raw == "error":
             self.stats.error()
             return self._make(EventKind.SUBAGENT_DYNAMIC, Phase.ERROR, ns, id=dyn_id, visibility=Visibility.PRIMARY,
-                              duration_s=duration_s, error=str(data.get("error") or "errore"),
+                              duration_s=duration_s, error=str(data.get("error") or "error"),
                               data={k: v for k, v in info.items() if v is not None},
                               label=label(EventKind.SUBAGENT_DYNAMIC, Phase.ERROR, name, data=info), **common)
         # fase desconhecida: informa sem quebrar

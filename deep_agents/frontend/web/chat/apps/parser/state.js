@@ -6,10 +6,15 @@ const KEY = "deep_agents.apps.parser";
 
 export const FALLBACK_MODELS = ["anthropic:claude-sonnet-5-5", "anthropic:claude-haiku-5-5", "openai:gpt-5"];
 
-export const DEFAULT_PROMPT = "Sei un parser. Leggi il testo dell'utente ed estrai solo le informazioni richieste dallo schema. "
-  + "Se un'informazione non c'è nel testo, usa null: non inventare nulla.";
+export const DEFAULT_PROMPT = "You are a parser. Read the user's text and extract only the information the schema asks for. "
+  + "If a piece of information is not in the text, use null: do not invent anything.";
 
-export const SAMPLE_TEXT = "Ieri ho parlato con Marco Rossi, ha 34 anni e vive a Torino. Mi ha lasciato la sua email: marco.rossi@example.com.";
+/** Italian defaults saved by earlier versions: a draft that still has them is moved to the English defaults. */
+const LEGACY_PROMPT = "Sei un parser. Leggi il testo dell'utente ed estrai solo le informazioni richieste dallo schema. "
+  + "Se un'informazione non c'è nel testo, usa null: non inventare nulla.";
+const LEGACY_EXAMPLE_NAMES = "persona,nome,eta";
+
+export const SAMPLE_TEXT = "Yesterday I spoke with Marco Rossi, who is 34 and lives in Turin. He left me his email: marco.rossi@example.com.";
 
 export const defaults = () => ({
   text: "", fileName: "", model: FALLBACK_MODELS[0], maxTokens: 1024, temperature: null, retries: 1, systemPrompt: DEFAULT_PROMPT,
@@ -37,7 +42,9 @@ export class DraftStore {
       if (!saved) return;
       this.config = { ...defaults(), ...saved.config };
       if (saved.version !== 2) this.config.temperature = null;
-      if (saved.schema?.length) this.schema = new SchemaModel(saved.schema);
+      if (this.config.systemPrompt === LEGACY_PROMPT) this.config.systemPrompt = DEFAULT_PROMPT;
+      const legacyExample = saved.schema?.map((node) => node.name).join(",") === LEGACY_EXAMPLE_NAMES;
+      if (saved.schema?.length && !legacyExample) this.schema = new SchemaModel(saved.schema);
     } catch (error) {
       log.error("rascunho não restaurado", error);
     }

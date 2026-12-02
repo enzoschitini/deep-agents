@@ -36,14 +36,14 @@ logger = logging.getLogger(f"{LOGGER_NAME}.ParserService")
 DEFAULT_MODEL = "anthropic:claude-sonnet-5-5"
 MAX_RETRIES = 3
 MAX_TOKENS_LIMIT = 64_000
-MODEL_NAME = "Risultato"
+MODEL_NAME = "Result"
 
 _FAILURES: tuple[tuple[type[ParserError], int, str], ...] = (
-    (InvalidInputError, 400, "Testo non valido"),
-    (ConfigurationError, 400, "Configurazione non valida"),
-    (ModelRefusedError, 422, "Il modello ha rifiutato la richiesta"),
-    (ExtractionError, 422, "Il modello non ha prodotto un JSON valido secondo lo schema"),
-    (ModelInvocationError, 502, "Chiamata al modello non riuscita"),
+    (InvalidInputError, 400, "Invalid text"),
+    (ConfigurationError, 400, "Invalid configuration"),
+    (ModelRefusedError, 422, "The model refused the request"),
+    (ExtractionError, 422, "The model did not produce JSON that is valid for the schema"),
+    (ModelInvocationError, 502, "The model call failed"),
 )
 
 
@@ -66,7 +66,7 @@ class ParserService:
     def run(self, payload: dict) -> dict:
         """Lê o payload da tela, executa o parser e devolve data, uso, tempo e modelo."""
         text = self._text(payload.get("text"))
-        prompt = self._text(payload.get("system_prompt"), "Il system prompt è vuoto.")
+        prompt = self._text(payload.get("system_prompt"), "The system prompt is empty.")
         model_class = self._build_model(payload.get("spec"))
         config = self._config(payload)
         started = time.perf_counter()
@@ -86,7 +86,7 @@ class ParserService:
         }
 
     @staticmethod
-    def _text(value: object, message: str = "Il testo è vuoto.") -> str:
+    def _text(value: object, message: str = "The text is empty.") -> str:
         """Devolve value como texto não vazio ou levanta ApplicationError(message)."""
         if not isinstance(value, str) or not value.strip():
             raise ApplicationError(message, 400)
@@ -96,11 +96,11 @@ class ParserService:
     def _build_model(spec: object):
         """Converte o schema desenhado na tela (formato `$fields` do json_to_model) numa classe Pydantic."""
         if not isinstance(spec, dict) or not spec.get("$fields"):
-            raise ApplicationError("Lo schema è vuoto: aggiungi almeno un campo.", 400)
+            raise ApplicationError("The schema is empty: add at least one field.", 400)
         try:
             return JsonModelBuilder().build(spec, MODEL_NAME, mode="spec")
         except ParserError as error:
-            raise ApplicationError(f"Schema non valido: {error}", 400) from error
+            raise ApplicationError(f"Invalid schema: {error}", 400) from error
 
     @staticmethod
     def _config(payload: dict) -> ParserConfig:
@@ -117,9 +117,9 @@ class ParserService:
                 max_attempts=retries + 1,
             )
         except (TypeError, ValueError) as error:
-            raise ApplicationError("Impostazioni non valide.", 400) from error
+            raise ApplicationError("Invalid settings.", 400) from error
         except ParserError as error:
-            raise ApplicationError(f"Impostazioni non valide: {error}", 400) from error
+            raise ApplicationError(f"Invalid settings: {error}", 400) from error
 
     @staticmethod
     def _translate(error: ParserError) -> ApplicationError:
@@ -130,7 +130,7 @@ class ParserService:
                 if isinstance(error, ModelInvocationError) and error.__cause__ is not None:
                     detail = f": {str(error.__cause__)[:300]}"
                 return ApplicationError(f"{message}{detail}".rstrip(".") + ".", status)
-        return ApplicationError("Errore imprevisto del parser.", 500)
+        return ApplicationError("Unexpected parser error.", 500)
 
 
 if __name__ == "__main__":

@@ -35,9 +35,9 @@ def configure_logging() -> None:
 def main(argv: list[str] | None = None) -> None:
     """Sobe o agente pedido e serve a interface até Ctrl+C."""
     parser = argparse.ArgumentParser(prog="python -m deep_agents.frontend.web.server",
-                                     description="Interfaccia web per un agente (stessa memoria della CLI).")
+                                     description="Web interface for an agent (same memory as the CLI).")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--host", default="127.0.0.1", help="default: solo questo computer")
+    parser.add_argument("--host", default="127.0.0.1", help="default: this computer only")
     parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
     args = parser.parse_args(argv)
     configure_logging()
@@ -45,13 +45,13 @@ def main(argv: list[str] | None = None) -> None:
     try:
         spec = load_agent(args.agent)
     except Exception as e:
-        sys.exit(f"Errore nella definizione dell'agente {args.agent}: {type(e).__name__}: {e}")
+        sys.exit(f"Error in the definition of agent {args.agent}: {type(e).__name__}: {e}")
     try:
         runtime = AgentRuntime.start(spec)
     except Exception as e:
-        sys.exit(f"Errore nella creazione dell'agente con {spec.model.spec}: {type(e).__name__}: {e}")
+        sys.exit(f"Error creating the agent with {spec.model.spec}: {type(e).__name__}: {e}")
     server = make_server(ChatService(runtime), args.host, args.port)
-    print(f"Agente pronto ({runtime.gateway.config.spec}). Apri http://{args.host}:{args.port}  (Ctrl+C per uscire)")
+    print(f"Agent ready ({runtime.gateway.config.spec}). Open http://{args.host}:{args.port}  (Ctrl+C to quit)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

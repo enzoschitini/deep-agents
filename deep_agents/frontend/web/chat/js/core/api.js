@@ -15,7 +15,7 @@ export class ApiClient {
       };
       const response = await this.fetch(path, options);
       const data = await this.readJson(response);
-      if (!response.ok) throw new Error(data.error || `errore ${response.status}`);
+      if (!response.ok) throw new Error(data.error || `error ${response.status}`);
       return data;
     } catch (error) {
       log.error(`richiesta ${path} fallita`, error);
@@ -43,11 +43,14 @@ export class ApiClient {
     try {
       return await this.request(path, body);
     } catch (error) {
-      if (error.message === "non trovato") throw new Error("Il server è partito con una versione precedente: riavvialo e ricarica la pagina.");
+      if (error.message === "not found") throw new Error("The server started with an older version: restart it and reload the page.");
       throw error;
     }
   }
   stop() { return this.request("/api/chat/stop", {}); }
+  agents() { return this.request("/api/agents"); }
+  agent(id) { return this.request(`/api/agents/${encodeURIComponent(id)}`); }
+  setAgent(id) { return this.request("/api/agent", { id }); }
   setModel(model) { return this.request("/api/model", { model }); }
   newSession() { return this.request("/api/session/new", {}); }
   resume(id) { return this.request("/api/session/resume", { id }); }
@@ -58,7 +61,7 @@ export class ApiClient {
 
   async fileResponse(id, options) {
     const response = await this.fetch(`/api/files/${encodeURIComponent(id)}`, options);
-    if (!response.ok) throw new Error(`file non trovato (${response.status})`);
+    if (!response.ok) throw new Error(`file not found (${response.status})`);
     return response;
   }
 
@@ -70,7 +73,7 @@ export class ApiClient {
     const response = await this.fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
     });
-    if (!response.ok) throw new Error((await this.readJson(response)).error || `errore ${response.status}`);
+    if (!response.ok) throw new Error((await this.readJson(response)).error || `error ${response.status}`);
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";

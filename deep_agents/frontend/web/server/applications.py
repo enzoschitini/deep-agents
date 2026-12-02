@@ -31,7 +31,7 @@ def _runner(app_id: str) -> ApplicationRunner:
     """O executor da aplicação, ou ApplicationError 404 se ela não existe ou não executa."""
     runner = RUNNERS.get(app_id)
     if runner is None:
-        raise ApplicationError("applicazione non trovata", 404)
+        raise ApplicationError("application not found", 404)
     return runner
 
 

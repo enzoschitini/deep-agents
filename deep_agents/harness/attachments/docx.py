@@ -26,12 +26,12 @@ def docx_to_html(path: Path) -> str:
                 raise ValueError("documento troppo grande per l'anteprima")
             data = archive.read(DOCUMENT)
         if b"<!DOCTYPE" in data:
-            raise ValueError("documento non valido")
+            raise ValueError("invalid document")
         body = ElementTree.fromstring(data).find(f"{W}body")
         return _blocks(body) if body is not None else ""
     except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError) as error:
         logger.warning("docx ilegível %s: %s", path.name, error)
-        raise ValueError("non è un documento Word leggibile") from error
+        raise ValueError("not a readable Word document") from error
 
 
 def _blocks(parent: ElementTree.Element) -> str:

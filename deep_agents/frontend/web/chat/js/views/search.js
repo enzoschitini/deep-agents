@@ -8,7 +8,7 @@ const fold = (text) => String(text).normalize("NFD").replace(/\p{Diacritic}/gu, 
 
 function shortDate(value) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("it-IT", { day: "numeric", month: "short" });
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
 /** Ricerca per titolo con la tastiera. `open` riceve le conversazioni; `onSelect` l'id scelto. */
@@ -55,7 +55,7 @@ export class SearchDialog {
 
   render() {
     if (!this.matches.length) {
-      this.results.replaceChildren(el("p", { class: "search-empty", text: "Nessuna conversazione corrisponde alla ricerca." }));
+      this.results.replaceChildren(el("p", { class: "search-empty", text: "No conversations match your search." }));
       return;
     }
     this.results.replaceChildren(...this.matches.map((session, position) => el("button", {

@@ -35,10 +35,10 @@ MEMORY = MemorySettings(database="local_csv", trigger_tokens=100_000, trim_token
 
 # Botões da tela inicial da interface web: (rótulo, texto que vai para o campo de escrita).
 SUGGESTIONS = (
-    ("Cerca novità", "Cerca novità su LangChain"),
-    ("Scrivi un post", "Scrivi un post per LinkedIn"),
-    ("Spiega", "Spiega i subagent dinamici"),
-    ("Confronta", "Confronta due framework di agenti"),
+    ("Latest news", "Find the latest news about LangChain"),
+    ("Write a post", "Write a LinkedIn post"),
+    ("Explain", "Explain dynamic subagents"),
+    ("Compare", "Compare two agent frameworks"),
 )
 
 
@@ -46,6 +46,11 @@ def build_spec() -> AgentSpec:
     """A definição da Laura."""
     return AgentSpec(
         id="laura",
+        name="Laura",
+        description=(
+            "Research and content assistant. Searches the internal knowledge base and the web, "
+            "then writes sourced answers, reports and ready-to-publish social media posts."
+        ),
         model=ModelConfig.from_spec(
             MODEL_SPEC,
             temperature=None,   # None = padrão do modelo (ou 0.0–2.0). Na CLI: /temperatura

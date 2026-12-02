@@ -2,11 +2,11 @@
 .tv-page { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
 /* cabeçalho do run */
-.tv-head { flex: none; background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px 10px; max-height: 46vh; overflow: auto; }
+.tv-head { flex: none; background: var(--bg); border-bottom: 1px solid var(--line); padding: 14px 20px 12px; max-height: 46vh; overflow: auto; }
 .tv-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .tv-title .badge { margin-top: 2px; flex: none; }
-.tv-msg { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 1px; }
-.tv-msg.tv-msg-open { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; font-weight: 500; }
+.tv-msg { flex: 1; min-width: 0; font: 400 20px/1.35 var(--serif); letter-spacing: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 1px; }
+.tv-msg.tv-msg-open { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; font-weight: 400; }
 .tv-details { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
 .tv-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--text-2); font-size: 12.5px; align-items: center; }
 .tv-mi { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
@@ -19,11 +19,11 @@
   background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text);
 }
 button.tv-m { cursor: pointer; font: inherit; }
-button.tv-m:hover { background: var(--hover); border-color: var(--border-strong); }
-.tv-m-l { font-size: 11px; font-weight: 500; color: var(--muted); }
-.tv-m-v { font-size: 16px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; white-space: nowrap; }
+button.tv-m:hover { background: var(--hover); border-color: var(--line-strong); }
+.tv-m-l { font-size: 12px; color: var(--muted); }
+.tv-m-v { font-size: 18px; font-weight: 600; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tv-m-s { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.tv-m-err { background: var(--err-soft); border-color: var(--err); }
+.tv-m-err { background: var(--err-bg); border-color: transparent; }
 .tv-m-err .tv-m-v, .tv-m-err .tv-m-l { color: var(--err); }
 .tv-runerr {
   display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border: 1px solid var(--err); background: var(--err-soft); color: var(--err);
@@ -39,18 +39,18 @@ button.tv-m:hover { background: var(--hover); border-color: var(--border-strong)
 .tv-act:hover { text-decoration: none; }
 
 /* abas */
-.tv-tabbar { flex: none; background: var(--panel); padding: 0 20px; border-bottom: 1px solid var(--border); }
+.tv-tabbar { flex: none; background: var(--bg); padding: 0 20px; border-bottom: 1px solid var(--line); }
 .tv-tabbar .tabs { border-bottom: 0; }
-.tv-tabbar .tab { padding: 9px 12px; }
+.tv-tabbar .tab { padding: 0 12px; }
 .tv-tabbar .tab.tv-tab-err { color: var(--err); }
 .tv-tabbar .tab.tv-tab-err .n { background: var(--err); color: var(--bg); }
 .tv-tabbar .tab.tv-tab-err.active { border-bottom-color: var(--err); }
 .tv-body { flex: 1; min-height: 0; position: relative; }
 .tv-pane { position: absolute; inset: 0; min-height: 0; }
 .tv-pane-doc { overflow: auto; padding: 16px 20px 32px; }
-.tv-split { height: 100%; background: var(--panel); }
-.tv-split .split > .pane:first-child { position: relative; overflow: hidden; background: var(--panel); }
-.tv-split .split > .pane.grow { background: var(--bg); }
+.tv-split { height: 100%; background: var(--bg); }
+.tv-split .split > .pane:first-child { position: relative; overflow: hidden; background: var(--bg); }
+.tv-split .split > .pane.grow { background: var(--bg); border-left: 1px solid var(--line); }
 
 /* painel do detalhe */
 .tv-detail { min-height: 100%; outline: none; }
@@ -72,7 +72,7 @@ button.tv-m:hover { background: var(--hover); border-color: var(--border-strong)
 .tv-leg-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 .tv-leg-open { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 4px); border: 1px solid var(--muted); }
 .tv-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; outline: none; }
-.tv-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+.tv-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--link); }
 .tv-inner { position: relative; width: 100%; }
 .tv-tree-empty { padding: 28px 16px; text-align: center; color: var(--muted); }
 
@@ -98,7 +98,7 @@ button.tv-m:hover { background: var(--hover); border-color: var(--border-strong)
 .tv-row:hover { background: var(--hover); }
 .tv-row.tv-path { box-shadow: inset 2px 0 0 var(--border-strong); }
 .tv-row.tv-path .tv-label { font-weight: 600; }
-.tv-row.tv-sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+.tv-row.tv-sel { background: var(--active); box-shadow: inset 3px 0 0 var(--accent); }
 .tv-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding-left: 6px; overflow: hidden; }
 .tv-indent {
   flex: none; height: 28px; margin-left: 0;
@@ -113,7 +113,7 @@ button.tv-m:hover { background: var(--hover); border-color: var(--border-strong)
 .tv-label-chain { color: var(--text-2); font-weight: 400; }
 .tv-row.tv-err .tv-label { color: var(--err); }
 .tv-mark { background: var(--warn-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
-.tv-pill { flex: none; display: inline-flex; align-items: center; height: 16px; padding: 0 6px; border-radius: 8px; font-size: 10.5px; font-weight: 600; background: var(--panel-3); color: var(--text-2); }
+.tv-pill { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 99px; font-size: 11px; font-weight: 500; background: var(--panel-3); color: var(--text-2); }
 .tv-pill-sum { background: var(--purple-soft); color: var(--purple); }
 .tv-pill-err { background: var(--err-soft); color: var(--err); }
 .tv-pill-run { background: var(--info-soft); color: var(--info); }

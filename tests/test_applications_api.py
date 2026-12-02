@@ -47,7 +47,7 @@ def test_a_failure_in_the_catalog_becomes_a_500_with_a_message(base_url, monkeyp
         urllib.request.urlopen(f"{base_url}/api/applications")
 
     assert error.value.code == 500
-    assert json.loads(error.value.read())["error"] == "applicazioni non disponibili"
+    assert json.loads(error.value.read())["error"] == "applications unavailable"
 
 
 class FakeRunner:

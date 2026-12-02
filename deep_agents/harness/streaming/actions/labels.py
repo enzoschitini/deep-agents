@@ -1,4 +1,4 @@
-"""Rótulos em italiano para cada passo (campo `label` do StreamEvent) e o argumento principal de cada tool."""
+"""Rótulos em inglês para cada passo (campo `label` do StreamEvent) e o argumento principal de cada tool."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ from deep_agents.harness.streaming.events import EventKind, Phase
 _GENERIC_KEYS = ("query", "path", "file_path", "url", "pattern")
 
 _FILE_VERBS = {
-    "ls": "Elenco", "read_file": "Leggo", "write_file": "Scrivo", "edit_file": "Modifico",
-    "glob": "Cerco", "grep": "Cerco",
+    "ls": "Listing", "read_file": "Reading", "write_file": "Writing", "edit_file": "Editing",
+    "glob": "Searching", "grep": "Searching",
 }
 _ASYNC_VERBS = {
-    "start": "Avvio un subagent asincrono",
-    "check": "Controllo il subagent asincrono",
-    "update": "Aggiorno il subagent asincrono",
-    "cancel": "Annullo il subagent asincrono",
-    "list": "Elenco i subagent asincroni",
+    "start": "Starting an async subagent",
+    "check": "Checking the async subagent",
+    "update": "Updating the async subagent",
+    "cancel": "Cancelling the async subagent",
+    "list": "Listing async subagents",
 }
 
 
@@ -25,7 +25,7 @@ def tool_hint(name: str | None, args: dict | None, limit: int = 80) -> str:
     args = args or {}
     for key in _GENERIC_KEYS:
         if isinstance(args.get(key), str) and args[key]:
-            return f"«{clip(args[key], limit)}»"
+            return f"“{clip(args[key], limit)}”"
     return ""
 
 
@@ -34,12 +34,12 @@ def _with(text: str, hint: str) -> str:
 
 
 def _quoted(text: object, limit: int = 80) -> str:
-    return f"«{clip(text, limit)}»" if text else ""
+    return f"“{clip(text, limit)}”" if text else ""
 
 
 def label(kind: EventKind | str, phase: Phase | str, name: str | None = None,
           args: dict | None = None, data: dict | None = None) -> str:
-    """Texto pronto, em italiano, do passo (`kind`/`phase`). `data` é o `data` do evento."""
+    """Texto pronto, em inglês, do passo (`kind`/`phase`). `data` é o `data` do evento."""
     kind, phase = EventKind(kind), Phase(phase)
     args, data = args or {}, data or {}
     name = name or "?"
@@ -47,52 +47,52 @@ def label(kind: EventKind | str, phase: Phase | str, name: str | None = None,
 
     if kind == EventKind.MODEL_CALL:
         if data.get("purpose") == "summary":
-            return "Riassumo il contesto…" if start else ("Contesto riassunto" if end else "Riassunto non riuscito")
+            return "Summarizing the context…" if start else ("Context summarized" if end else "Summarization failed")
         if start:
-            return "Interrogo il modello…"
+            return "Asking the model…"
         if error:
-            return "Chiamata al modello non riuscita"
+            return "Model call failed"
         calls = (data.get("decision") or {}).get("tool_calls") or []
-        return f"Il modello decide: {', '.join(c.get('name', '?') for c in calls)}" if calls else "Il modello risponde"
+        return f"Model decides: {', '.join(c.get('name', '?') for c in calls)}" if calls else "Model is responding"
     if kind == EventKind.SUBAGENT:
         if start:
-            return f"Consulto il subagent {_with(name, _quoted(data.get('description') or args.get('description')))}…"
-        return f"Il subagent {name} ha terminato" if end else f"Il subagent {name} è in errore"
+            return f"Consulting subagent {_with(name, _quoted(data.get('description') or args.get('description')))}…"
+        return f"Subagent {name} finished" if end else f"Subagent {name} failed"
     if kind == EventKind.SUBAGENT_DYNAMIC:
         if start:
-            return f"Avvio il subagent dinamico {_with(name, _quoted(data.get('description')))}…"
+            return f"Starting dynamic subagent {_with(name, _quoted(data.get('description')))}…"
         if end:
-            return f"Subagent dinamico {name} completato"
-        return f"Subagent dinamico {name} in errore" if error else f"Subagent dinamico {name}"
+            return f"Dynamic subagent {name} completed"
+        return f"Dynamic subagent {name} failed" if error else f"Dynamic subagent {name}"
     if kind == EventKind.SKILL:
         skill = data.get("skill") or name
-        return f"Lettura della skill {skill} non riuscita" if error else f"Leggo la skill {skill}"
+        return f"Reading skill {skill} failed" if error else f"Reading skill {skill}"
     if kind == EventKind.TODOS:
         if error:
-            return "Aggiornamento del piano non riuscito"
+            return "Plan update failed"
         done, total = data.get("done"), data.get("total")
-        return f"Aggiorno il piano ({done}/{total})" if done is not None and total is not None else "Aggiorno il piano"
+        return f"Updating the plan ({done}/{total})" if done is not None and total is not None else "Updating the plan"
     if kind == EventKind.FILE:
         op = data.get("op") or name
-        text = _with(_FILE_VERBS.get(op, "Uso"), _quoted(data.get("path") or data.get("pattern")))
-        return f"{text} — errore" if error else text
+        text = _with(_FILE_VERBS.get(op, "Using"), _quoted(data.get("path") or data.get("pattern")))
+        return f"{text} — error" if error else text
     if kind == EventKind.CODE_EVAL:
-        return "Eseguo codice nel REPL (eval)" if start else ("Codice eseguito (eval)" if end else "Errore nel codice (eval)")
+        return "Running code in the REPL (eval)" if start else ("Code executed (eval)" if end else "Code error (eval)")
     if kind == EventKind.ASYNC_TASK:
-        base = _ASYNC_VERBS.get(data.get("action") or "start", "Subagent asincrono")
-        return f"{base}…" if start else (f"{base}: fatto" if end else f"{base}: errore")
+        base = _ASYNC_VERBS.get(data.get("action") or "start", "Async subagent")
+        return f"{base}…" if start else (f"{base}: done" if end else f"{base}: error")
     if kind == EventKind.SUMMARIZATION:
         if start:
-            return "Riassumo il contesto…"
-        return "Riassunto non riuscito" if error else "Contesto riassunto"
+            return "Summarizing the context…"
+        return "Summarization failed" if error else "Context summarized"
     if kind == EventKind.INTERRUPT:
-        return "In attesa di una conferma…"
+        return "Waiting for confirmation…"
     if kind == EventKind.GRAPH_STEP:
-        return f"Passo del grafo: {data.get('node') or name}"
+        return f"Graph step: {data.get('node') or name}"
     if kind == EventKind.CUSTOM:
-        return "Evento personalizzato"
+        return "Custom event"
     if kind == EventKind.TOOL:
         if start:
-            return f"Consulto lo strumento {_with(name, tool_hint(name, args))}…"
-        return f"Strumento {name} completato" if end else f"Strumento {name} in errore"
+            return f"Consulting tool {_with(name, tool_hint(name, args))}…"
+        return f"Tool {name} completed" if end else f"Tool {name} failed"
     return ""

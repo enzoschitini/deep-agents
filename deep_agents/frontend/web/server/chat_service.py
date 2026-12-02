@@ -16,8 +16,9 @@ import queue
 import threading
 import time
 from datetime import datetime
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
+from deep_agents.agents.catalog import load_agent
 from deep_agents.frontend.web.server.usage import UsageReport
 from deep_agents.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
 from deep_agents.harness.model.metrics import format_metrics
@@ -49,8 +50,13 @@ def _own_event(kind: EventKind, phase: Phase, *, error: str | None = None, data:
 
 
 class ChatService:
-    def __init__(self, backend: AgentRuntime) -> None:
+    def __init__(self, backend: AgentRuntime, start_runtime: Callable[[Any], AgentRuntime] = AgentRuntime.start) -> None:
         self.backend = backend
+        self._start_runtime = start_runtime
+        self._runtimes: dict[str, AgentRuntime] = {}   # agentes já subidos (trocar de volta não recria nada)
+        agent_id = getattr(backend.spec, "id", "")
+        if agent_id:
+            self._runtimes[agent_id] = backend
         self.messages: list[dict[str, str]] = backend.memory.history()   # vazio numa sessão nova
         self._busy = threading.Lock()
         self._stop = threading.Event()
@@ -65,6 +71,7 @@ class ChatService:
 
     def state(self) -> dict[str, Any]:
         return {
+            "agent": getattr(self.backend.spec, "id", ""),
             "model": self.backend.gateway.config.spec,
             "models": self.model_specs(),
             "suggestions": [list(item) for item in self.backend.spec.suggestions],
@@ -112,19 +119,53 @@ class ChatService:
         """Troca o modelo como o /modello da CLI: reconstrói agente e gateway; em caso de erro mantém o anterior.
         Devolve None se deu certo, ou a mensagem de erro."""
         if not self._busy.acquire(blocking=False):
-            return "c'è una risposta in corso: attendi che finisca"
+            return "a response is in progress: wait for it to finish"
         try:
             current = self.backend.gateway.config
             new_config = resolve_choice(choice, AVAILABLE_MODELS, current)
             if new_config is None:
-                return "modello non valido: usa il formato provider:modello"
+                return "invalid model: use the provider:model format"
             if new_config.spec == current.spec:
                 return None
             try:
                 agent, gateway = self.backend.create_agent(new_config)
             except Exception as e:
-                return f"impossibile usare {new_config.spec}: {type(e).__name__}: {str(e).strip()[:200]}"
+                return f"cannot use {new_config.spec}: {type(e).__name__}: {str(e).strip()[:200]}"
             self.backend.agent, self.backend.gateway = agent, gateway
+            return None
+        finally:
+            self._busy.release()
+
+    def state_agent(self) -> str:
+        """Id do agente em uso."""
+        return getattr(self.backend.spec, "id", "")
+
+    def set_agent(self, agent_id: str) -> str | None:
+        """Troca o agente da conversa. Cada agente tem a própria memória e as próprias conversas: trocar não leva o
+        histórico atual junto (ele continua salvo no agente de origem) e abre uma conversa nova no destino.
+        Recusada enquanto há um turno em andamento. Devolve None se deu certo, ou a mensagem de erro."""
+        if not self._busy.acquire(blocking=False):
+            return "a reply is in progress: wait for it to finish"
+        try:
+            try:
+                spec = load_agent(agent_id)
+            except Exception as e:
+                return f"invalid agent: {str(e).strip()[:200]}"
+            if spec.id == getattr(self.backend.spec, "id", None):
+                return None
+            runtime = self._runtimes.get(spec.id)
+            if runtime is None:
+                try:
+                    runtime = self._start_runtime(spec)
+                except Exception as e:
+                    logger.exception("falha ao subir o agente %s", spec.id)
+                    return f"cannot start {spec.id}: {type(e).__name__}: {str(e).strip()[:200]}"
+                self._runtimes[spec.id] = runtime
+            runtime.memory.new_session()
+            self.backend = runtime
+            self.messages = []
+            self.attachments = getattr(runtime, "attachments", None)
+            self._usage = None
             return None
         finally:
             self._busy.release()
@@ -302,7 +343,7 @@ class ChatService:
             manage_result_json(res.state)
             answer = res.answer
             if not (answer or "").strip():
-                raise RuntimeError("l'agente non ha restituito nessuna risposta")
+                raise RuntimeError("the agent returned no response")
             self.messages.append({"role": "assistant", "content": answer})
             files = self._capture(touched, started)
             self._record(text, answer, replace_last, events, files)
@@ -314,7 +355,7 @@ class ChatService:
         except Exception as e:
             logger.exception("falha no turno")
             self.messages = previous   # mantém o histórico consistente
-            events.put(_own_event(EventKind.RUN, Phase.ERROR, error=f"{type(e).__name__}: {str(e).strip() or '(nessun messaggio)'}"))
+            events.put(_own_event(EventKind.RUN, Phase.ERROR, error=f"{type(e).__name__}: {str(e).strip() or '(no message)'}"))
         finally:
             self._handle = None
             self._busy.release()
@@ -385,4 +426,4 @@ class ChatService:
                     self._prune_files()
         except Exception as e:
             logger.exception("falha ao gravar a sessão")
-            events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"salvataggio non riuscito: {e}"}))
+            events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"saving failed: {e}"}))

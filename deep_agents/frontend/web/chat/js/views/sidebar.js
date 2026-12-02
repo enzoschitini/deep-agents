@@ -7,10 +7,10 @@ const NARROW = "(max-width: 820px)";
 
 export function sessionItems(session, { onStar, onRename, onDelete }) {
   return [
-    { label: session.starred ? "Rimuovi dai fissati" : "Fissa", icon: "pin", onSelect: () => onStar(session) },
-    { label: "Rinomina", icon: "pencil", onSelect: () => onRename(session) },
+    { label: session.starred ? "Unpin" : "Pin", icon: "pin", onSelect: () => onStar(session) },
+    { label: "Rename", icon: "pencil", onSelect: () => onRename(session) },
     { separator: true },
-    { label: "Elimina", icon: "trash", danger: true, onSelect: () => onDelete(session) },
+    { label: "Delete", icon: "trash", danger: true, onSelect: () => onDelete(session) },
   ];
 }
 
@@ -42,7 +42,7 @@ export class Sidebar {
   setCollapsed(collapsed) {
     this.app.classList.toggle("collapsed", collapsed);
     this.prefs.set("sidebarClosed", collapsed);
-    const label = collapsed ? "Mostra barra laterale" : "Chiudi barra laterale";
+    const label = collapsed ? "Show sidebar" : "Close sidebar";
     this.toggleButton.setAttribute("aria-label", label);
     this.toggleButton.title = label;
   }
@@ -61,10 +61,10 @@ export class Sidebar {
       const starred = sessions.filter((item) => item.starred);
       const recent = sessions.filter((item) => !item.starred);
       const nodes = [
-        ...this.section("Fissati", starred, current),
-        ...this.section("Recenti", recent, current),
+        ...this.section("Pinned", starred, current),
+        ...this.section("Recent", recent, current),
       ];
-      this.history.replaceChildren(...(nodes.length ? nodes : [el("p", { class: "side-empty", text: "Nessuna conversazione" })]));
+      this.history.replaceChildren(...(nodes.length ? nodes : [el("p", { class: "side-empty", text: "No conversations" })]));
     } catch (error) {
       log.error("elenco non disegnato", error);
     }
@@ -87,7 +87,7 @@ export class Sidebar {
       row.classList.add("menu-open");
       this.menu.open(anchor, sessionItems(session, this.actions), { onClose: () => row.classList.remove("menu-open") });
     };
-    const more = iconButton("dots", `Altre opzioni per ${name}`, "icon-btn chat-more", () => open(more));
+    const more = iconButton("dots", `More options for ${name}`, "icon-btn chat-more", () => open(more));
     more.setAttribute("aria-haspopup", "menu");
     row.addEventListener("contextmenu", (event) => {
       event.preventDefault();

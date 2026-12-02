@@ -38,7 +38,10 @@ tracing_app/
   usuário clica em atualizar ou muda o intervalo de tempo (`ctx.range()` → `{key, since}`); recarregue seus dados nele.
   `setQuery` troca a query da URL sem remontar a view (use para filtros/ordem/página/aba/seleção, para o link ser
   compartilhável). Limpezas (listeners globais, timers) vão em `ctx.onCleanup`.
-- Estilo: variáveis CSS de `00_tokens.css` (tema claro/escuro por `[data-theme]`), classes de `20_components.css`.
+- Estilo: o MESMO design da aplicação web (`web/chat/styles/tokens.css`): `00_tokens.css` repete os tokens da web em `light-dark()` e guarda
+  apelidos dos nomes antigos (`--panel`, `--border`...). Tema: sem `data-theme` = automático (segue o sistema); `data-theme="light|dark"` força
+  (botão do topo alterna automático → claro → escuro; preferência em `localStorage["ta.theme"]`). Fontes (Inter e Source Serif 4) são as da web e
+  entram no HTML como data URI (`build.font_css`). Classes compartilhadas em `20_components.css`; barra lateral recolhível e topo em `10_base.css`/`40_shell.js`.
   Cada view cria o seu CSS em `src/css/<NN>_<nome>.css` com todas as classes prefixadas (`.rv-` runs, `.tv-` trace...).
   Nunca use cores literais fora dos tokens (o tema escuro precisa funcionar).
 - Português do Brasil nos textos da interface.

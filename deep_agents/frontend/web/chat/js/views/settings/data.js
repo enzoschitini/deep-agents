@@ -13,18 +13,18 @@ export class DataSection {
   render(container) {
     try {
       this.total = el("span", { class: "set-value" });
-      this.exportLink = el("a", { class: "btn", href: "/api/export", download: "deep-agents-chat.json", text: "Esporta" });
+      this.exportLink = el("a", { class: "btn", href: "/api/export", download: "deep-agents-chat.json", text: "Export" });
       this.deleteButton = el("button", {
-        type: "button", class: "btn btn-outline-danger", text: "Elimina tutte", onclick: () => this.actions.removeAll(),
+        type: "button", class: "btn btn-outline-danger", text: "Delete all", onclick: () => this.actions.removeAll(),
       });
       container.append(
-        group("Conversazioni",
-          row("Chat salvate", "In deep_agents/data/, condivise con la CLI.", this.total),
-          row("Esporta le chat", "Un file JSON con tutte le conversazioni e i messaggi.", this.exportLink),
-          row("Elimina tutte le chat", "Anche per la CLI. Non si può annullare.", this.deleteButton)),
-        group("Questo browser",
-          row("Ripristina le preferenze", "Nome, foto, istruzioni e aspetto tornano ai valori iniziali. Le chat restano.",
-            el("button", { type: "button", class: "btn", text: "Ripristina", onclick: () => this.actions.resetPreferences() }))));
+        group("Conversations",
+          row("Saved chats", "In deep_agents/data/, shared with the CLI.", this.total),
+          row("Export chats", "A JSON file with all conversations and messages.", this.exportLink),
+          row("Delete all chats", "Including from the CLI. This can't be undone.", this.deleteButton)),
+        group("This browser",
+          row("Reset preferences", "Name, photo, instructions and appearance go back to their defaults. Your chats are kept.",
+            el("button", { type: "button", class: "btn", text: "Reset", onclick: () => this.actions.resetPreferences() }))));
       this.update(this.store.state, this.store.busy);
     } catch (error) {
       log.error("sezione non disegnata", error);

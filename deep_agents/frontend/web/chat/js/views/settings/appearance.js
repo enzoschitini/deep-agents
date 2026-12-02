@@ -19,14 +19,14 @@ export class AppearanceSection {
     try {
       const pick = (name) => (value) => this.appearance.set(name, value);
       container.append(
-        group("Tema", choices("Tema", THEMES, this.appearance.get("theme"), themePreview, pick("theme"))),
-        group("Carattere delle risposte", choices("Carattere delle risposte", FONTS, this.appearance.get("font"), fontPreview, pick("font"))),
-        group("Lettura",
-          row("Dimensione del testo", "Riguarda messaggi e risposte.",
-            segmented("Dimensione del testo", SIZES, this.appearance.get("size"), pick("size"))),
+        group("Theme", choices("Theme", THEMES, this.appearance.get("theme"), themePreview, pick("theme"))),
+        group("Response font", choices("Response font", FONTS, this.appearance.get("font"), fontPreview, pick("font"))),
+        group("Reading",
+          row("Text size", "Applies to messages and responses.",
+            segmented("Text size", SIZES, this.appearance.get("size"), pick("size"))),
           el("div", { class: "set-sample" },
-            el("div", { class: "bubble", text: "Che cosa sono i subagent?" }),
-            el("div", { class: "answer" }, el("p", { text: "Sono agenti a cui il principale delega un compito preciso, ognuno con i propri strumenti." })))));
+            el("div", { class: "bubble", text: "What are subagents?" }),
+            el("div", { class: "answer" }, el("p", { text: "They are agents the main agent hands a specific task to, each with its own tools." })))));
     } catch (error) {
       log.error("sezione non disegnata", error);
     }

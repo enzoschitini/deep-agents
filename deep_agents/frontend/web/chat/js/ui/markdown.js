@@ -74,7 +74,7 @@ export class Markdown {
       const block = el("div", { class: "code-block" });
       pre.replaceWith(block);
       const head = el("div", { class: "code-head" }, el("span", { text: language }),
-        copyButton("Copia codice", () => pre.textContent.replace(/\n$/, "")));
+        copyButton("Copy code", () => pre.textContent.replace(/\n$/, "")));
       block.append(head, pre);
     }
   }

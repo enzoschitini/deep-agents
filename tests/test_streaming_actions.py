@@ -97,7 +97,7 @@ def test_tool_start_end_with_duration_and_label():
     tool(tracker, "internet_search", {"query": "ia"}, call_id="c1", ns="tools:A", output="risultati")
     start, end = events
     assert (start.kind, start.phase, start.id) == (EventKind.TOOL, Phase.START, "c1")
-    assert start.label == "Consulto lo strumento internet_search «ia»…"
+    assert start.label == "Consulting tool internet_search “ia”…"
     assert start.args == {"query": "ia"} and start.parent_id is None and start.agent == "main" and start.depth == 0
     assert end.phase == Phase.END and end.id == "c1" and end.summary == "risultati" and end.duration_s >= 0
 
@@ -147,7 +147,7 @@ def test_task_subagent_hierarchy():
                     tool_call_id="call-task")
     sub = events[0]
     assert sub.kind == EventKind.SUBAGENT and sub.name == "pesquisador" and sub.id == "call-task" and sub.depth == 0
-    assert sub.label == "Consulto il subagent pesquisador «pesquisar ia»…" and sub.data["description"] == "pesquisar ia"
+    assert sub.label == "Consulting subagent pesquisador “pesquisar ia”…" and sub.data["description"] == "pesquisar ia"
     assert registry.parent_for("tools:X") == "call-task"
 
     tool(tracker, "internet_search", {"query": "q"}, ns="tools:X|tools:Y", agent="pesquisador", call_id="c-inner")
@@ -178,15 +178,15 @@ def test_nested_subagent_depth():
 def test_skill_todos_file_eval_async():
     tracker, _, events = make()
     tool(tracker, "read_file", {"file_path": "/prompts/skills/busca-na-web/SKILL.md"})
-    assert events[-1].kind == EventKind.SKILL and events[0].label == "Leggo la skill busca-na-web"
+    assert events[-1].kind == EventKind.SKILL and events[0].label == "Reading skill busca-na-web"
     tool(tracker, "write_todos", {"todos": [{"content": "a", "status": "completed"}, {"content": "b", "status": "pending"}]})
-    assert events[-2].label == "Aggiorno il piano (1/2)"
+    assert events[-2].label == "Updating the plan (1/2)"
     tool(tracker, "write_file", {"file_path": "/workspace/x.md"})
-    assert events[-2].kind == EventKind.FILE and events[-2].label == "Scrivo «/workspace/x.md»" and events[-2].visibility == Visibility.SECONDARY
+    assert events[-2].kind == EventKind.FILE and events[-2].label == "Writing “/workspace/x.md”" and events[-2].visibility == Visibility.SECONDARY
     tool(tracker, "eval", {"code": "await task()"})
-    assert events[-2].label == "Eseguo codice nel REPL (eval)"
+    assert events[-2].label == "Running code in the REPL (eval)"
     tool(tracker, "start_async_task", {"description": "d", "subagent_type": "s"})
-    assert events[-2].label == "Avvio un subagent asincrono…"
+    assert events[-2].label == "Starting an async subagent…"
     stats = tracker.stats()
     assert stats.skills == ["busca-na-web"] and stats.files == ["/workspace/x.md"] and stats.todos_updates == 1
 
@@ -200,7 +200,7 @@ def test_llm_call_decision_and_usage():
     rid = llm(tracker, msg, ns="model:M")
     start, end = events
     assert start.kind == EventKind.MODEL_CALL and start.phase == Phase.START and start.visibility == Visibility.SECONDARY
-    assert start.data["model"] == "fake-model" and start.data["n_messages"] == 1 and start.label == "Interrogo il modello…"
+    assert start.data["model"] == "fake-model" and start.data["n_messages"] == 1 and start.label == "Asking the model…"
     assert end.id == str(rid) and end.data["usage"]["total_tokens"] == 15 and end.data["finish_reason"] == "tool_calls"
     assert end.data["decision"]["tool_calls"] == [{"id": "c1", "name": "internet_search", "args": {"query": "ia"}}]
     assert end.data["decision"]["has_text"] is False and end.data["latency_s"] >= 0
@@ -213,7 +213,7 @@ def test_llm_summary_purpose_and_events():
     kinds = [(e.kind, e.phase) for e in events]
     assert (EventKind.SUMMARIZATION, Phase.START) in kinds and (EventKind.SUMMARIZATION, Phase.END) in kinds
     assert registry.llm_purpose(str(rid)) == "summary"
-    assert events[-1].label == "Contesto riassunto"
+    assert events[-1].label == "Context summarized"
 
 
 def test_llm_error_is_primary():
@@ -243,7 +243,7 @@ def test_parse_custom_dynamic_phases_and_replay():
     tracker, registry, _ = make()
     start = tracker.parse_custom((), dyn("start"))[0]
     assert (start.kind, start.phase, start.id, start.parent_id, start.name) == (EventKind.SUBAGENT_DYNAMIC, Phase.START, "dyn-abc", "ev1", "redator")
-    assert start.visibility == Visibility.PRIMARY and start.label == "Avvio il subagent dinamico redator «escrever»…"
+    assert start.visibility == Visibility.PRIMARY and start.label == "Starting dynamic subagent redator “escrever”…"
     end = tracker.parse_custom((), dyn("complete", duration_ms=1500))[0]
     assert end.phase == Phase.END and end.duration_s == 1.5 and end.id == "dyn-abc"
     err = tracker.parse_custom((), dyn("error", error="boom"))[0]
@@ -295,16 +295,16 @@ def test_parse_update_summarization_event_and_graph_steps():
 
 # ----------------------------------------------------------------- labels / summarize
 def test_labels_italian():
-    assert label(EventKind.TOOL, Phase.START, "internet_search", {"query": "x"}) == "Consulto lo strumento internet_search «x»…"
-    assert label(EventKind.TOOL, Phase.START, "foo", {}) == "Consulto lo strumento foo…"
-    assert label(EventKind.FILE, Phase.START, "read_file", data={"op": "read_file", "path": "/a"}) == "Leggo «/a»"
-    assert label(EventKind.FILE, Phase.START, "edit_file", data={"op": "edit_file", "path": "/a"}) == "Modifico «/a»"
-    assert label(EventKind.FILE, Phase.START, "ls", data={"op": "ls", "path": "/"}) == "Elenco «/»"
-    assert label(EventKind.FILE, Phase.START, "grep", data={"op": "grep", "pattern": "x"}) == "Cerco «x»"
-    assert label(EventKind.MODEL_CALL, Phase.START, "m", data={"purpose": "summary"}) == "Riassumo il contesto…"
-    assert label(EventKind.MODEL_CALL, Phase.END, "m", data={"decision": {"tool_calls": [{"name": "a"}, {"name": "b"}]}}) == "Il modello decide: a, b"
-    assert label(EventKind.SUBAGENT_DYNAMIC, Phase.END, "redator") == "Subagent dinamico redator completato"
-    assert label("subagent", "start", "pesquisador", data={"description": "ia"}) == "Consulto il subagent pesquisador «ia»…"
+    assert label(EventKind.TOOL, Phase.START, "internet_search", {"query": "x"}) == "Consulting tool internet_search “x”…"
+    assert label(EventKind.TOOL, Phase.START, "foo", {}) == "Consulting tool foo…"
+    assert label(EventKind.FILE, Phase.START, "read_file", data={"op": "read_file", "path": "/a"}) == "Reading “/a”"
+    assert label(EventKind.FILE, Phase.START, "edit_file", data={"op": "edit_file", "path": "/a"}) == "Editing “/a”"
+    assert label(EventKind.FILE, Phase.START, "ls", data={"op": "ls", "path": "/"}) == "Listing “/”"
+    assert label(EventKind.FILE, Phase.START, "grep", data={"op": "grep", "pattern": "x"}) == "Searching “x”"
+    assert label(EventKind.MODEL_CALL, Phase.START, "m", data={"purpose": "summary"}) == "Summarizing the context…"
+    assert label(EventKind.MODEL_CALL, Phase.END, "m", data={"decision": {"tool_calls": [{"name": "a"}, {"name": "b"}]}}) == "Model decides: a, b"
+    assert label(EventKind.SUBAGENT_DYNAMIC, Phase.END, "redator") == "Dynamic subagent redator completed"
+    assert label("subagent", "start", "pesquisador", data={"description": "ia"}) == "Consulting subagent pesquisador “ia”…"
 
 
 @dataclass

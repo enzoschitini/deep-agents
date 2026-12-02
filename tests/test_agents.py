@@ -239,4 +239,4 @@ def test_laura_declares_todays_agent():
     assert (spec.model_call_limit, spec.subagent_call_limit, spec.dynamic_concurrency) == (10, 6, 6)
     assert spec.dynamic_subagents
     assert spec.memory == MemorySettings("local_csv", 100_000, None, 2)
-    assert [label for label, _ in spec.suggestions] == ["Cerca novità", "Scrivi un post", "Spiega", "Confronta"]
+    assert [label for label, _ in spec.suggestions] == ["Latest news", "Write a post", "Explain", "Compare"]

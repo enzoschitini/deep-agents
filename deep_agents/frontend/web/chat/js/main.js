@@ -11,6 +11,7 @@ import { byId, el } from "./ui/dom.js";
 import { Markdown } from "./ui/markdown.js";
 import { Menu } from "./ui/menu.js";
 import { Toast } from "./ui/toast.js";
+import { AgentPicker } from "./views/agents.js";
 import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
@@ -20,10 +21,10 @@ import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
 
 const log = logger("app");
-const BUSY_MESSAGE = "C'è una risposta in corso: attendi che finisca.";
+const BUSY_MESSAGE = "A response is in progress: wait for it to finish.";
 const BRAND = "Deep Agents";
-const SETTINGS_ROUTE = /^#impostazioni(?:\/([a-z]+))?$/;
-const APPLICATIONS_ROUTE = /^#applicazioni(?:\/([\w-]+)(?:\/(esegui))?)?$/;
+const SETTINGS_ROUTE = /^#settings(?:\/([a-z]+))?$/;
+const APPLICATIONS_ROUTE = /^#applications(?:\/([\w-]+)(?:\/(run))?)?$/;
 const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
@@ -77,7 +78,7 @@ class App {
     });
     this.applications = new ApplicationsView({
       onOpen: (id) => this.openApplications(id),
-      onRun: (id) => this.openApplications(`${id}/esegui`),
+      onRun: (id) => this.openApplications(`${id}/run`),
       onNotice: (message) => this.toast.show(message),
       serviceFor: (id) => ({
         options: () => this.api.applicationOptions(id),
@@ -89,6 +90,9 @@ class App {
       context: this.settingsContext(),
       onSelect: (section) => this.openSettings(section, { replace: true }),
       onClose: () => this.closeSettings(),
+    });
+    this.agents = new AgentPicker({
+      api: this.api, isBusy: () => this.store.busy, onUse: (id) => this.switchAgent(id),
     });
     this.store.subscribe((state, busy) => this.render(state, busy));
     this.bind();
@@ -150,14 +154,16 @@ class App {
     this.composer.setView("home");
     const catalog = this.loadApplications();
     try {
-      this.store.replace(await this.api.state());
+      const [state] = await Promise.all([this.api.state(), this.agents.load()]);
+      this.store.replace(state);
+      await this.restoreAgent();
       this.applications.setCatalog(await catalog);
       this.showSession();
       this.route();
       if (!this.settings.isOpen) this.composer.focus();
     } catch (error) {
       log.error("backend non raggiungibile", error);
-      byId("greetingText").textContent = "Backend non raggiungibile";
+      byId("greetingText").textContent = "Backend unreachable";
       byId("offline").hidden = false;
       this.composer.setDisabled(true);
     }
@@ -174,6 +180,7 @@ class App {
 
   render(state, busy) {
     this.sidebar.render(state);
+    this.agents.setCurrent(state.agent);
     this.composer.setModels(state.model, state.models);
     this.composer.setSuggestions(state.suggestions);
     this.composer.setBusy(busy);
@@ -187,8 +194,8 @@ class App {
     this.titleButton.hidden = !session || byId("main").dataset.view !== "chat";
     byId("titleText").textContent = name;
     let page = name.slice(0, 60);
-    if (this.settings.isOpen) page = "Impostazioni";
-    else if (this.applications.isOpen) page = "Applicazioni";
+    if (this.settings.isOpen) page = "Settings";
+    else if (this.applications.isOpen) page = "Applications";
     document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
@@ -220,14 +227,14 @@ class App {
     }
     if (match) this.settings.open(match[1]);
     else this.settings.close();
-    if (apps && !match) this.applications.open(apps[1] ?? "", apps[2] === "esegui");
+    if (apps && !match) this.applications.open(apps[1] ?? "", apps[2] === "run");
     else this.applications.close();
     this.sidebar.setApplicationsActive(this.applications.isOpen);
     this.renderTitle();
   }
 
   openApplications(id = "") {
-    history.pushState(null, "", id ? `#applicazioni/${id}` : "#applicazioni");
+    history.pushState(null, "", id ? `#applications/${id}` : "#applications");
     this.route();
   }
 
@@ -237,8 +244,8 @@ class App {
     this.route();
   }
 
-  openSettings(section = "generale", { replace = false } = {}) {
-    const hash = `#impostazioni/${section}`;
+  openSettings(section = "general", { replace = false } = {}) {
+    const hash = `#settings/${section}`;
     if (replace) history.replaceState(null, "", hash);
     else history.pushState(null, "", hash);
     this.route();
@@ -286,7 +293,7 @@ class App {
 
   async rename(session) {
     const name = sessionName(session);
-    const title = await this.dialog.prompt({ title: "Rinomina chat", value: name });
+    const title = await this.dialog.prompt({ title: "Rename chat", value: name });
     if (title === null || title === name) return;
     await this.mutate(() => this.api.rename(session.id, title));
   }
@@ -296,8 +303,8 @@ class App {
     const name = sessionName(session);
     const short = name.length > 60 ? `${name.slice(0, 59)}…` : name;
     const confirmed = await this.dialog.confirm({
-      title: "Eliminare la chat?", text: `«${short}» sarà eliminata anche dalla CLI. Non si può annullare.`,
-      okLabel: "Elimina", danger: true,
+      title: "Delete this chat?", text: `“${short}” will also be deleted from the CLI. This can't be undone.`,
+      okLabel: "Delete", danger: true,
     });
     if (!confirmed) return;
     const wasOpen = session.id === this.store.state.session;
@@ -308,11 +315,31 @@ class App {
     if (!this.guard()) return;
     const count = this.store.state.sessions.length;
     const confirmed = await this.dialog.confirm({
-      title: "Eliminare tutte le chat?",
-      text: `${count === 1 ? "Verrà eliminata 1 conversazione" : `Verranno eliminate ${count} conversazioni`}, anche per la CLI. Non si può annullare.`,
-      okLabel: "Elimina tutte", danger: true,
+      title: "Delete all chats?",
+      text: `${count === 1 ? "1 conversation will be deleted" : `${count} conversations will be deleted`}, including from the CLI. This can't be undone.`,
+      okLabel: "Delete all", danger: true,
     });
-    if (confirmed && await this.mutate(() => this.api.removeAll(), { redraw: true })) this.toast.show("Conversazioni eliminate.");
+    if (confirmed && await this.mutate(() => this.api.removeAll(), { redraw: true })) this.toast.show("Conversations deleted.");
+  }
+
+  /** Switches the agent: the server opens a new, empty chat with it (each agent keeps its own chats). */
+  async switchAgent(id) {
+    if (id === this.store.state.agent) return true;
+    if (!this.guard()) return false;
+    this.closeSettings();
+    this.leaveApplications();
+    if (!await this.mutate(() => this.api.setAgent(id), { redraw: true })) return false;
+    this.prefs.set("agent", id);
+    this.toast.show(`Now using ${this.agents.entry(id).name}. Started a new chat.`);
+    this.composer.focus();
+    return true;
+  }
+
+  /** Brings back the agent chosen last time in this browser, when it still exists and differs from the server's. */
+  async restoreAgent() {
+    const saved = this.prefs.get("agent", "");
+    if (!saved || saved === this.store.state.agent || !this.agents.catalog.some((agent) => agent.id === saved)) return;
+    await this.mutate(() => this.api.setAgent(saved));
   }
 
   async changeModel(spec) {
@@ -322,16 +349,16 @@ class App {
       return;
     }
     this.composer.setModelPending(true);
-    if (await this.mutate(() => this.api.setModel(spec))) this.toast.show(`Modello impostato: ${this.store.state.model}`);
+    if (await this.mutate(() => this.api.setModel(spec))) this.toast.show(`Model set: ${this.store.state.model}`);
     else this.settings.update(this.store.state, this.store.busy);
     this.composer.setModelPending(false);
   }
 
   openAccount() {
     this.menu.open(byId("accountBtn"), [
-      { label: "Impostazioni", hint: "Ctrl + ,", icon: "gear", onSelect: () => this.openSettings("generale") },
-      { label: "Aspetto", icon: "palette", onSelect: () => this.openSettings("aspetto") },
-      { label: "Utilizzo", icon: "chart", onSelect: () => this.openSettings("utilizzo") },
+      { label: "Settings", hint: "Ctrl + ,", icon: "gear", onSelect: () => this.openSettings("general") },
+      { label: "Appearance", icon: "palette", onSelect: () => this.openSettings("appearance") },
+      { label: "Usage", icon: "chart", onSelect: () => this.openSettings("usage") },
     ]);
   }
 
@@ -342,9 +369,9 @@ class App {
 
   async resetPreferences() {
     const confirmed = await this.dialog.confirm({
-      title: "Ripristinare le preferenze?",
-      text: "Nome, foto, istruzioni e aspetto di questo browser tornano ai valori iniziali. Le chat restano.",
-      okLabel: "Ripristina", danger: true,
+      title: "Reset preferences?",
+      text: "Name, photo, instructions and appearance in this browser go back to their defaults. Your chats are kept.",
+      okLabel: "Reset", danger: true,
     });
     if (!confirmed) return;
     this.prefs.clear();
@@ -376,7 +403,7 @@ class App {
   showProfile() {
     const name = this.prefs.get("name", "");
     const photo = this.photo.get();
-    byId("accountName").textContent = name || "Il tuo profilo";
+    byId("accountName").textContent = name || "Your profile";
     byId("accountBadge").replaceChildren(photo ? el("img", { src: photo, alt: "" }) : (name || BRAND).slice(0, 1).toUpperCase());
     if (byId("main").dataset.view === "home") byId("greetingText").textContent = greeting(this.greetingName());
     this.settings.profileChanged();

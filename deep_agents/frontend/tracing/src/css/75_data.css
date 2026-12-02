@@ -36,7 +36,7 @@
 .dx-col { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; flex: 1; }
 .dx-col-head { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; background: var(--panel-2); }
 .dx-col-head .search-wrap, .dx-col-head .input.search { width: 100%; }
-.dx-col-title { font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.dx-col-title { font-weight: 600; font-size: 12px; color: var(--muted); }
 .dx-scroll { flex: 1; min-height: 0; overflow: auto; }
 .dx-hint { padding: 12px; color: var(--muted); font-size: 12.5px; }
 

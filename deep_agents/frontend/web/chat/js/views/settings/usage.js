@@ -7,13 +7,13 @@ import { BarChart, periodLabel } from "./chart.js";
 
 const log = logger("settings-usage");
 
-const PERIODS = [["7d", "7 giorni"], ["30d", "30 giorni"], ["all", "Tutto"]];
+const PERIODS = [["7d", "7 days"], ["30d", "30 days"], ["all", "All time"]];
 const METRICS = {
-  cost_usd: { name: "Costo", format: cost },
-  total_tokens: { name: "Token", format: tokens },
-  runs: { name: "Risposte", format: count },
+  cost_usd: { name: "Cost", format: cost },
+  total_tokens: { name: "Tokens", format: tokens },
+  runs: { name: "Responses", format: count },
 };
-const BUCKETS = { day: "giorno", week: "settimana", month: "mese" };
+const BUCKETS = { day: "day", week: "week", month: "month" };
 
 const plural = (value, one, many) => `${count(value)} ${value === 1 ? one : many}`;
 
@@ -37,7 +37,7 @@ export class UsageSection {
   render(container) {
     this.content = el("div", { class: "usage-content" });
     container.append(
-      el("div", { class: "usage-filters" }, segmented("Periodo", PERIODS, this.period, (period) => {
+      el("div", { class: "usage-filters" }, segmented("Period", PERIODS, this.period, (period) => {
         this.period = period;
         this.prefs.set("usagePeriod", period);
         this.refresh();
@@ -49,7 +49,7 @@ export class UsageSection {
   async refresh() {
     const current = ++this.request;
     this.content.setAttribute("aria-busy", "true");
-    if (!this.content.childElementCount) this.message("Calcolo in corso…");
+    if (!this.content.childElementCount) this.message("Calculating…");
     try {
       const data = await this.load(this.period);
       if (current !== this.request) return;
@@ -58,29 +58,29 @@ export class UsageSection {
     } catch (error) {
       if (current !== this.request) return;
       log.error("riepilogo non caricato", error);
-      this.message(`Riepilogo non disponibile: ${error.message}`, () => this.refresh());
+      this.message(`Summary unavailable: ${error.message}`, () => this.refresh());
     }
     this.content.removeAttribute("aria-busy");
   }
 
   message(text, onRetry) {
     this.content.replaceChildren(el("div", { class: "usage-empty" }, el("p", { text }),
-      onRetry && el("button", { type: "button", class: "btn", text: "Riprova", onclick: onRetry })));
+      onRetry && el("button", { type: "button", class: "btn", text: "Retry", onclick: onRetry })));
   }
 
   draw() {
     try {
       const { totals, enabled } = this.data;
-      const off = !enabled && el("p", { class: "set-note", text: "Il tracciamento è spento: i nuovi messaggi non vengono contati." });
+      const off = !enabled && el("p", { class: "set-note", text: "Tracking is off: new messages are not counted." });
       if (!totals.runs) {
-        this.message("Nessun utilizzo registrato in questo periodo.");
+        this.message("No usage recorded in this period.");
         if (off) this.content.prepend(off);
         return;
       }
       this.content.replaceChildren(...[off, this.tiles(), this.chartBlock(), this.models(), this.tools(), this.footnote()].filter(Boolean));
     } catch (error) {
       log.error("riepilogo non disegnato", error);
-      this.message("Non riesco a mostrare il riepilogo.");
+      this.message("Can't show the summary.");
     }
   }
 
@@ -89,18 +89,18 @@ export class UsageSection {
     const tile = (label, value, detail) => el("div", { class: "tile" },
       el("span", { class: "tile-label", text: label }), el("strong", { class: "tile-value", text: value }),
       el("span", { class: "tile-detail", text: detail }));
-    const from = [origins.web && `${count(origins.web)} dal web`, origins.cli && `${count(origins.cli)} dalla CLI`].filter(Boolean);
-    if (totals.errors) from.push(plural(totals.errors, "errore", "errori"));
+    const from = [origins.web && `${count(origins.web)} from the web`, origins.cli && `${count(origins.cli)} from the CLI`].filter(Boolean);
+    if (totals.errors) from.push(plural(totals.errors, "error", "errors"));
     return el("div", { class: "tiles" },
-      tile("Costo stimato", cost(totals.cost_usd), [
-        `in ${plural(totals.sessions, "conversazione", "conversazioni")}`,
-        totals.unpriced_runs && `${plural(totals.unpriced_runs, "risposta", "risposte")} senza prezzo`,
+      tile("Estimated cost", cost(totals.cost_usd), [
+        `across ${plural(totals.sessions, "conversation", "conversations")}`,
+        totals.unpriced_runs && `${plural(totals.unpriced_runs, "response", "responses")} without a price`,
       ].filter(Boolean).join(" · ")),
-      tile("Token", tokens(totals.total_tokens),
-        `${tokens(totals.input_tokens)} in ingresso (${tokens(totals.cache_read_tokens)} dalla cache) · ${tokens(totals.output_tokens)} in uscita`),
-      tile("Risposte", count(totals.runs), from.join(" · ")),
-      tile("Chiamate al modello", count(totals.llm_calls),
-        `${plural(totals.tool_calls, "strumento", "strumenti")} · ${plural(totals.subagent_calls, "subagent", "subagent")}`));
+      tile("Tokens", tokens(totals.total_tokens),
+        `${tokens(totals.input_tokens)} input (${tokens(totals.cache_read_tokens)} from cache) · ${tokens(totals.output_tokens)} output`),
+      tile("Responses", count(totals.runs), from.join(" · ")),
+      tile("Model calls", count(totals.llm_calls),
+        `${plural(totals.tool_calls, "tool", "tools")} · ${plural(totals.subagent_calls, "subagent", "subagents")}`));
   }
 
   chartBlock() {
@@ -108,13 +108,13 @@ export class UsageSection {
     const { name, format } = METRICS[this.metric];
     const title = `${name} per ${BUCKETS[bucket]}`;
     const chart = new BarChart({ series, bucket, metric: this.metric, format, title }).build();
-    const data = el("details", { class: "usage-data" }, el("summary", { text: "Mostra tabella" }),
-      table([BUCKETS[bucket].replace(/^./, (c) => c.toUpperCase()), "Costo", "Token", "Risposte"],
+    const data = el("details", { class: "usage-data" }, el("summary", { text: "Show table" }),
+      table([BUCKETS[bucket].replace(/^./, (c) => c.toUpperCase()), "Cost", "Tokens", "Responses"],
         series.filter((point) => point.runs).reverse().map((point) => [
           periodLabel(point.date, bucket), cost(point.cost_usd), tokens(point.total_tokens), count(point.runs)])));
     return el("section", { class: "set-group" },
       el("div", { class: "usage-chart-head" }, el("h2", { text: title }),
-        segmented("Misura del grafico", Object.entries(METRICS).map(([key, value]) => [key, value.name]), this.metric, (metric) => {
+        segmented("Chart metric", Object.entries(METRICS).map(([key, value]) => [key, value.name]), this.metric, (metric) => {
           this.metric = metric;
           this.prefs.set("usageMetric", metric);
           this.draw();
@@ -125,8 +125,8 @@ export class UsageSection {
   models() {
     const rows = this.data.by_model;
     const most = Math.max(...rows.map((item) => item.total_tokens), 1);
-    return el("section", { class: "set-group" }, el("h2", { text: "Per modello" }),
-      table(["Modello", "Risposte", "Token", "Costo"], rows.map((item) => {
+    return el("section", { class: "set-group" }, el("h2", { text: "By model" }),
+      table(["Model", "Responses", "Tokens", "Cost"], rows.map((item) => {
         const meter = el("span", { class: "meter", "aria-hidden": "true" }, el("i"));
         meter.firstChild.style.width = `${(item.total_tokens / most) * 100}%`;
         return [el("div", { class: "model-cell" }, el("span", { text: shortModel(item.model), title: item.model }), meter),
@@ -136,12 +136,12 @@ export class UsageSection {
 
   tools() {
     if (!this.data.by_tool.length) return null;
-    return el("section", { class: "set-group" }, el("h2", { text: "Strumenti più usati" }),
-      table(["Strumento", "Chiamate", "Errori", "Durata media"], this.data.by_tool.map((tool) => [
+    return el("section", { class: "set-group" }, el("h2", { text: "Most used tools" }),
+      table(["Tool", "Calls", "Errors", "Avg. duration"], this.data.by_tool.map((tool) => [
         tool.name, count(tool.calls), count(tool.errors), seconds(tool.avg_s)])));
   }
 
   footnote() {
-    return el("p", { class: "set-note", text: "Dati dei tracciati salvati su questo computer (web e CLI). Il costo è una stima in dollari dalla tabella prezzi del progetto." });
+    return el("p", { class: "set-note", text: "Data from traces saved on this computer (web and CLI). Cost is an estimate in US dollars from the project price table." });
   }
 }

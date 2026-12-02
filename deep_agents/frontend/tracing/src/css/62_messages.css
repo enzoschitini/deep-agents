@@ -1,6 +1,7 @@
 /* Mensagens estilo chat (TA.ui.messages) e markdown (TA.ui.markdown). Prefixo: .ms- */
 
 /* ---- markdown ---- */
+.ms-role-ai > .ms-body .ms-md { font-family: var(--serif); font-size: 15.5px; line-height: 1.5; }
 .ms-md { line-height: 1.55; color: var(--text); word-break: break-word; overflow-wrap: anywhere; }
 .ms-md > :first-child { margin-top: 0; }
 .ms-md > :last-child { margin-bottom: 0; }
@@ -41,14 +42,14 @@
 .ms-statline { color: var(--muted); font-size: 12.5px; }
 .ms-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .ms-msg {
-  --rc: var(--muted); --rs: var(--panel-3);
-  border: 1px solid var(--border); border-left: 3px solid var(--rc); border-radius: var(--radius); background: var(--panel); min-width: 0;
+  --rc: var(--muted); --rs: var(--active);
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0;
 }
 .ms-role-human { --rc: var(--info); --rs: var(--info-soft); }
-.ms-role-ai { --rc: var(--accent); --rs: var(--accent-soft); }
+.ms-role-ai { --rc: var(--brand); --rs: color-mix(in srgb, var(--accent) 18%, transparent); }
 .ms-role-tool { --rc: var(--purple); --rs: var(--purple-soft); }
 .ms-role-system { --rc: var(--muted); --rs: var(--panel-3); }
-.ms-msg.ms-err { --rc: var(--err); --rs: var(--err-soft); border-color: var(--err); background: var(--err-soft); }
+.ms-msg.ms-err { --rc: var(--err); --rs: var(--err-bg); border-color: transparent; background: var(--err-bg); }
 .ms-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; min-width: 0; cursor: pointer; flex-wrap: wrap; row-gap: 4px; }
 .ms-chev { border: 0; background: transparent; padding: 2px; cursor: pointer; color: var(--muted); display: inline-flex; border-radius: 4px; }
 .ms-chev:hover { background: var(--hover); }
@@ -58,16 +59,16 @@
 .ms-role { font-weight: 650; font-size: 12.5px; }
 .ms-toolname { color: var(--purple); }
 .ms-id { cursor: pointer; }
-.ms-id:hover { border-color: var(--accent); }
+.ms-id:hover { border-color: var(--line-strong); }
 .ms-reflink { font-size: 12px; display: inline-flex; align-items: center; gap: 3px; }
 .ms-preview { color: var(--muted); font-size: 12px; min-width: 0; flex: 1 1 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-open > .ms-head .ms-preview { display: none; }
 .ms-stat { color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ms-modes { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--panel); }
-.ms-modebtn { border: 0; background: transparent; cursor: pointer; padding: 0 7px; height: 22px; font-size: 11px; color: var(--text-2); border-right: 1px solid var(--border); }
-.ms-modebtn:last-child { border-right: 0; }
+.ms-modes { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--hover); }
+.ms-modebtn { border: 0; background: transparent; cursor: pointer; padding: 0 8px; height: 22px; font-size: 12px; color: var(--muted); border-radius: 6px; }
+
 .ms-modebtn:hover { background: var(--hover); }
-.ms-modebtn.on { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.ms-modebtn.on { background: var(--raised); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
 .ms-head .copy { opacity: 1; }
 .ms-sub { padding: 0 12px 6px 42px; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-sub code { font-size: 11.5px; }

@@ -44,7 +44,7 @@ export class TurnView {
     this.timeline = new ActivityTimeline(this.markdown);
     this.node.prepend(this.timeline.node);
     this.mark.classList.add("working");
-    this.mark.setAttribute("aria-label", "L'agente sta lavorando");
+    this.mark.setAttribute("aria-label", "The agent is working");
   }
 
   handle(event) {
@@ -89,7 +89,7 @@ export class TurnView {
 
   onRun(event) {
     if (event.phase === "error") {
-      this.errorMessage = event.error || "errore";
+      this.errorMessage = event.error || "error";
       this.outcome = "failed";
       return;
     }
@@ -101,7 +101,7 @@ export class TurnView {
     this.showFiles(data.attachments);
     this.showSources(data.sources);
     this.settle(!data.cancelled);
-    if (data.cancelled) this.note("Risposta interrotta.");
+    if (data.cancelled) this.note("Response stopped.");
     if (this.outcome === "done") this.showActions(data.metrics);
   }
 
@@ -149,7 +149,7 @@ export class TurnView {
   }
 
   showActions(metrics) {
-    this.actions.replaceChildren(copyButton("Copia", () => this.text));
+    this.actions.replaceChildren(copyButton("Copy", () => this.text));
     if (metrics) this.actions.append(el("span", { class: "metrics", text: metrics, title: metrics }));
     this.actions.hidden = false;
   }
@@ -157,7 +157,7 @@ export class TurnView {
   setRetry(onRetry) {
     this.actions.querySelector(".retry")?.remove();
     if (!onRetry) return;
-    const button = iconButton("retry", "Riprova", "action retry", onRetry);
+    const button = iconButton("retry", "Retry", "action retry", onRetry);
     this.actions.insertBefore(button, this.actions.querySelector(".metrics"));
   }
 
@@ -173,8 +173,8 @@ export class TurnView {
       this.outcome = "failed";
       this.render();
       this.settle(false);
-      const box = el("div", { class: "error", role: "alert" }, el("span", { text: `Errore: ${message}` }));
-      if (onRetry) box.append(el("button", { type: "button", class: "btn", text: "Riprova", onclick: onRetry }));
+      const box = el("div", { class: "error", role: "alert" }, el("span", { text: `Error: ${message}` }));
+      if (onRetry) box.append(el("button", { type: "button", class: "btn", text: "Retry", onclick: onRetry }));
       this.extra.append(box);
     } catch (error) {
       log.error("errore non mostrato", message, error);

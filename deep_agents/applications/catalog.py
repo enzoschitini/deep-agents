@@ -19,10 +19,10 @@ class Application:
 APPLICATIONS: dict[str, Application] = {
     "parser": Application(
         name="Parser",
-        summary="Trasforma un testo in JSON validato da uno schema.",
+        summary="Turns a text into JSON validated against a schema.",
         description=(
-            "Legge un testo libero e lo trasforma in un JSON che rispetta uno schema definito in precedenza, "
-            "seguendo un prompt di sistema. Il risultato viene validato: se non rispetta lo schema, non viene accettato."
+            "Reads free-form text and turns it into JSON that follows a previously defined schema, "
+            "following a system prompt. The result is validated: if it does not match the schema, it is not accepted."
         ),
     ),
 }
