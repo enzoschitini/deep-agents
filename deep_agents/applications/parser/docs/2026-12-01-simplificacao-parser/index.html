@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simplificação do parser — arquitetura</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent:#2f5bd3;--accent-soft:#e7edfb;--bad:#b3261e;--bad-soft:#fbe9e7;--ok:#1f7a4d;--ok-soft:#e4f4ec;--warn-soft:#fdf3da;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent:#86a8ff;--accent-soft:#232f4d;--bad:#ff9a90;--bad-soft:#3d2321;--ok:#7fd3a6;--ok-soft:#1b3529;--warn-soft:#3b3119;--code:#232936}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1440px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13.5px}
+nav strong{display:block;margin-bottom:10px}
+nav ol{margin:0;padding-left:20px}
+nav li{margin:5px 0}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:52px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--line)}
+h3{font-size:16.5px;margin:28px 0 8px}
+p{margin:8px 0;max-width:88ch}
+ul,ol{max-width:88ch}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:12.8px;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+.meta{color:var(--soft);font-size:13.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--warn-soft)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.box.bad{background:var(--bad-soft);border-color:var(--bad)}
+.box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols .box{margin:0}
+.big{font-size:26px;font-weight:700;line-height:1.2}
+figure{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+figcaption{color:var(--soft);font-size:13px;margin-top:8px}
+svg{display:block;width:100%;min-width:880px;height:auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px}
+svg text{fill:var(--ink)}
+svg .b{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .ext{stroke-dasharray:5 4;stroke:var(--soft)}
+svg .h{fill:var(--accent-soft);stroke:none}
+svg .n{font-weight:700;font-size:13px}
+svg .s{fill:var(--soft);font-size:11px}
+svg .sep{stroke:var(--line);stroke-width:1}
+svg .l{stroke:var(--soft);stroke-width:1.3;fill:none}
+svg .d{stroke-dasharray:6 4}
+@media (max-width:900px){.layout{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 16px}.cols{grid-template-columns:1fr}}
+@media print{nav{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<strong>Conteúdo</strong>
+<ol>
+<li><a href="#problema">O problema</a></li>
+<li><a href="#fluxo">O fluxo</a></li>
+<li><a href="#diagrama">Diagrama de classes</a></li>
+<li><a href="#classes">Classes e métodos</a></li>
+<li><a href="#fora">Fora das classes</a></li>
+<li><a href="#removido">O que foi removido</a></li>
+<li><a href="#cenarios">Cenários e erros</a></li>
+<li><a href="#patterns">Padrões</a></li>
+<li><a href="#extensao">Extensão</a></li>
+</ol>
+</nav>
+<main>
+
+<h1>Parser de texto para JSON: simplificação</h1>
+<p class="meta">Tipo: refatoração (simplificar) · Escopo: <code>deep_agents/applications/parser/</code> · Data: 2026-12-01 · Sucede <code>2026-11-29-refatoracao-parser</code> · <span class="tag">Proposta</span></p>
+
+<h2 id="problema">1. O problema</h2>
+<p>O fluxo é simples: <strong>entra</strong> texto + prompt de sistema + schema + configurações; <strong>sai</strong> um JSON (<code>dict</code>). A refatoração anterior resolveu as falhas (laço sem teto, erros sem nome, entrada sem validação), mas pagou com estrutura demais: cada responsabilidade virou uma classe, e cada classe tem uma única implementação.</p>
+<div class="cols">
+<div class="box bad"><div class="big">8 classes · 11 módulos</div><p><code>ParsingTask</code>, <code>ExtractionEngine</code> (Protocol), <code>AgentEngine</code>, <code>InputValidator</code>, <code>Parser</code>, <code>ParserSettings</code>, <code>build_parser</code> (factory), <code>ParserCli</code>.</p><p>Para entender uma chamada, é preciso abrir quase todos os arquivos.</p></div>
+<div class="box ok"><div class="big">2 classes · 5 módulos de código</div><p><code>ParserConfig</code> e <code>TextParser</code>. O resto é função, dado ou erro.</p><p>Os comportamentos corrigidos (teto de chamadas, erros nomeados, validação de entrada, cache do agente) ficam todos.</p></div>
+</div>
+<p><strong>Objetivo:</strong> mesma garantia, menos peças. Nada que a refatoração anterior corrigiu volta a ser problema; o JSON de saída, o modelo padrão e a estratégia de saída estruturada continuam iguais.</p>
+
+<h2 id="fluxo">2. O fluxo</h2>
+<figure>
+<svg viewBox="0 0 1100 150" role="img" aria-label="Fluxo: validar texto, obter agente, invocar com retry, traduzir erros, model_dump, dict">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10" class="l"/></marker></defs>
+<rect class="b" x="10" y="30" width="150" height="56" rx="6"/><text x="85" y="53" text-anchor="middle" class="n">1 validar</text><text x="85" y="71" text-anchor="middle" class="s">_check_text</text>
+<rect class="b" x="205" y="30" width="170" height="56" rx="6"/><text x="290" y="53" text-anchor="middle" class="n">2 obter agente</text><text x="290" y="71" text-anchor="middle" class="s">cache prompt+schema</text>
+<rect class="b" x="420" y="30" width="190" height="56" rx="6"/><text x="515" y="53" text-anchor="middle" class="n">3 invocar</text><text x="515" y="71" text-anchor="middle" class="s">ToolStrategy + retry</text>
+<rect class="b" x="655" y="30" width="190" height="56" rx="6"/><text x="750" y="53" text-anchor="middle" class="n">4 traduzir erros</text><text x="750" y="71" text-anchor="middle" class="s">LangChain -> ParserError</text>
+<rect class="b" x="890" y="30" width="200" height="56" rx="6"/><text x="990" y="53" text-anchor="middle" class="n">5 model_dump</text><text x="990" y="71" text-anchor="middle" class="s">mode="json" -> dict</text>
+<path class="l" d="M160 58H203" marker-end="url(#a0)"/><path class="l" d="M375 58H418" marker-end="url(#a0)"/><path class="l" d="M610 58H653" marker-end="url(#a0)"/><path class="l" d="M845 58H888" marker-end="url(#a0)"/>
+<path class="l d" d="M515 86V120H610V88" marker-end="url(#a0)"/><text x="620" y="124" class="s">saída inválida: pede correção, até max_attempts</text>
+</svg>
+<figcaption>Tudo isso é um único método público, <code>TextParser.parse</code>, que chama quatro privados.</figcaption>
+</figure>
+
+<h2 id="diagrama">3. Diagrama de classes final</h2>
+<figure>
+<svg viewBox="0 0 1100 500" role="img" aria-label="Diagrama de classes: TextParser usa ParserConfig, que gera ModelConfig usado pelo LLMGateway">
+<defs>
+<marker id="dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L10 5L0 10" class="l"/></marker>
+<marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 5L8 1L15 5L8 9Z" style="fill:var(--soft)"/></marker>
+</defs>
+
+<rect class="b" x="20" y="20" width="420" height="230"/><rect class="h" x="21" y="21" width="418" height="36"/>
+<text class="s" x="230" y="35" text-anchor="middle">«dataclass frozen»</text><text class="n" x="230" y="51" text-anchor="middle">ParserConfig</text>
+<text x="30" y="76">model: str = "openai:gpt-6.1-sol"</text>
+<text x="30" y="92">temperature: float | None = None</text>
+<text x="30" y="108">max_tokens: int = 1024</text>
+<text x="30" y="124">timeout: int = 60</text>
+<text x="30" y="140">max_retries: int = 2</text>
+<text x="30" y="156">max_attempts: int = 3</text>
+<text x="30" y="172">max_input_chars: int = 20000</text>
+<line class="sep" x1="20" y1="184" x2="440" y2="184"/>
+<text x="30" y="204">+ model_config() -> ModelConfig</text>
+<text x="30" y="222">- __post_init__()  (ConfigurationError)</text>
+
+<rect class="b" x="560" y="20" width="520" height="290"/><rect class="h" x="561" y="21" width="518" height="28"/>
+<text class="n" x="820" y="40" text-anchor="middle">TextParser</text>
+<text x="570" y="68">- config: ParserConfig</text>
+<text x="570" y="84">- gateway: LLMGateway</text>
+<text x="570" y="100">- agents: dict[(prompt, schema), agente]</text>
+<line class="sep" x1="560" y1="112" x2="1080" y2="112"/>
+<text x="570" y="132">+ __init__(config: ParserConfig | None = None, *, model=None)</text>
+<text x="570" y="148">+ parse(text, system_prompt, schema: type[BaseModel]) -> dict</text>
+<text x="570" y="172">- _check_text(text) -> None</text>
+<text x="570" y="188">- _agent_for(system_prompt, schema) -> agente   (cache)</text>
+<text x="570" y="204">- _invoke(agent, text) -> BaseModel   (traduz erros)</text>
+<text x="570" y="220">- _retry_message(error) -> str</text>
+<text x="570" y="236">- _log_usage(report) -> None</text>
+<text class="s" x="570" y="262">model = modelo falso injetado em testes;</text>
+<text class="s" x="570" y="278">sem ele, o LLMGateway interno monta o modelo real.</text>
+
+<rect class="b ext" x="20" y="340" width="260" height="90"/><rect class="h" x="21" y="341" width="258" height="36"/>
+<text class="s" x="150" y="355" text-anchor="middle">«existente: deep_agents.harness.model»</text><text class="n" x="150" y="371" text-anchor="middle">ModelConfig</text>
+<text x="30" y="396">provider, model_id, temperature</text><text x="30" y="412">max_tokens, timeout, max_retries</text>
+
+<rect class="b ext" x="560" y="360" width="300" height="80"/><rect class="h" x="561" y="361" width="298" height="36"/>
+<text class="s" x="710" y="375" text-anchor="middle">«existente: deep_agents.harness.model»</text><text class="n" x="710" y="391" text-anchor="middle">LLMGateway</text>
+<text x="570" y="416">+ build(): modelo · + tracked_run(label)</text>
+
+<path class="l" d="M560 120H442" marker-start="url(#dia)"/><text class="s" x="500" y="112" text-anchor="middle">config</text>
+<path class="l d" d="M230 250V338" marker-end="url(#dep)"/><text class="s" x="240" y="300">produz</text>
+<path class="l" d="M710 310V358" marker-start="url(#dia)"/><text class="s" x="720" y="338">gateway</text>
+<path class="l d" d="M560 400H282" marker-end="url(#dep)"/><text class="s" x="420" y="392" text-anchor="middle">configurado por</text>
+
+<text class="s" x="20" y="480">Losango: composição · Seta tracejada: uso · Borda tracejada: já existe no repositório (não é alterado)</text>
+</svg>
+<figcaption>Erros, logs, dublês e tarefas ficam fora das classes (seção 5). Nenhuma outra classe nova.</figcaption>
+</figure>
+
+<h2 id="classes">4. Classes e métodos</h2>
+
+<h3>ParserConfig <span class="meta">parser.py</span></h3>
+<p><strong>Por que existe:</strong> reunir todos os ajustes de uma execução com defaults. Dataclass congelado: valor, sem comportamento além de validar e converter. Substitui <code>ParserSettings</code> e a factory.</p>
+<div class="scroll"><table>
+<tr><th>Membro</th><th>Faz</th><th>Erros</th><th>Por quê</th></tr>
+<tr><td>campos</td><td><code>model="openai:gpt-6.1-sol"</code>, <code>temperature=None</code>, <code>max_tokens=1024</code>, <code>timeout=60</code>, <code>max_retries=2</code>, <code>max_attempts=3</code>, <code>max_input_chars=20000</code></td><td>—</td><td>Os mesmos valores de hoje; quem quer o padrão não passa nada</td></tr>
+<tr><td><code>__post_init__()</code></td><td>Confere limites positivos e o formato <code>provedor:modelo</code></td><td><code>ConfigurationError</code></td><td>Configuração errada falha ao criar, antes de qualquer chamada paga</td></tr>
+<tr><td><code>model_config() -&gt; ModelConfig</code></td><td>Converte para o tipo de <code>deep_agents.harness.model</code></td><td><code>ConfigurationError</code></td><td>O repositório já tem esse tipo; não se cria outro</td></tr>
+</table></div>
+
+<h3>TextParser <span class="meta">parser.py</span></h3>
+<p><strong>Por que existe:</strong> é o fluxo inteiro. Um método público; o resto é privado e só existe porque cada passo tem um motivo próprio para mudar ou falhar.</p>
+<div class="scroll"><table>
+<tr><th>Membro</th><th>Faz</th><th>Erros</th><th>Por quê</th></tr>
+<tr><td><code>__init__(config=None, *, model=None)</code></td><td>Usa <code>ParserConfig()</code> se não vier config; cria o <code>LLMGateway</code> interno, com <code>model</code> se informado</td><td><code>ConfigurationError</code></td><td><code>model</code> é a única costura de teste: injeta-se um modelo falso, sem interface nova</td></tr>
+<tr><td><code>parse(text, system_prompt, schema) -&gt; dict</code></td><td>Executa os cinco passos do fluxo e devolve <code>model_dump(mode="json")</code></td><td>Qualquer <code>ParserError</code></td><td>Texto, prompt e schema são argumentos, não uma classe de tarefa: o mesmo parser serve a várias tarefas</td></tr>
+<tr><td><code>_check_text(text)</code></td><td>Rejeita não-texto, em branco e acima de <code>max_input_chars</code> (cerca de 6 linhas)</td><td><code>InvalidInputError</code></td><td>Era a classe <code>InputValidator</code>; sem estado próprio, não precisa de classe</td></tr>
+<tr><td><code>_agent_for(system_prompt, schema)</code></td><td>Cria o agente na primeira vez e guarda por (prompt, schema)</td><td><code>ConfigurationError</code></td><td>Evita reconstruir agente e modelo a cada texto</td></tr>
+<tr><td><code>_invoke(agent, text)</code></td><td>Invoca dentro de <code>tracked_run</code>, loga o consumo e traduz as exceções do LangChain e do fornecedor</td><td><code>ModelRefusedError</code>, <code>ExtractionError</code>, <code>ModelInvocationError</code></td><td>Nenhuma exceção de terceiros passa deste ponto</td></tr>
+<tr><td><code>_retry_message(error) -&gt; str</code></td><td>Loga <code>WARNING</code> e devolve o pedido de correção ao modelo</td><td>—</td><td>Passado como <code>handle_errors</code> do <code>ToolStrategy</code></td></tr>
+<tr><td><code>_log_usage(report)</code></td><td>Loga chamadas, tokens e tempo em <code>INFO</code></td><td>—</td><td>Roda mesmo em falha</td></tr>
+</table></div>
+<pre><code>create_agent(
+    model=self._gateway.build(),
+    system_prompt=system_prompt,
+    response_format=ToolStrategy(schema, handle_errors=self._retry_message),
+    middleware=[ModelCallLimitMiddleware(run_limit=max_attempts, exit_behavior="error"),
+                ModelRefusalMiddleware()],
+)</code></pre>
+
+<h2 id="fora">5. Fora das classes</h2>
+<div class="scroll"><table>
+<tr><th>Módulo</th><th>Conteúdo</th><th>Por que não é classe</th></tr>
+<tr><td><code>errors.py</code></td><td><code>ParserError</code> e filhos <code>ConfigurationError</code>, <code>InvalidInputError</code>, <code>ModelRefusedError</code>, <code>ExtractionError</code>, <code>ModelInvocationError</code>; decorator <code>guarded</code> que trata e loga cada erro uma única vez</td><td>Exceções são tipos, não objetos de serviço; o decorator aplica a política sem repetir <code>try/except</code></td></tr>
+<tr><td><code>logging_setup.py</code></td><td><code>configure_logging(level)</code></td><td>Uma função sem estado</td></tr>
+<tr><td><code>test/fakes.py</code></td><td><code>ScriptedModel</code> (modelo de chat que responde em roteiro) e <code>replies</code> prontas</td><td>Apoio a testes offline; substitui o <code>FixedEngine</code></td></tr>
+<tr><td><code>tasks/comment_analysis.py</code></td><td><code>SCHEMA</code> (<code>AnaliseComentario</code>) e <code>SYSTEM_PROMPT</code></td><td>Só dados; sem lógica</td></tr>
+<tr><td><code>__main__.py</code></td><td>CLI fina: <code>argparse</code> -&gt; <code>ParserConfig</code> -&gt; <code>TextParser.parse</code> -&gt; imprime JSON</td><td>Funções em vez de <code>ParserCli</code></td></tr>
+<tr><td><code>test/teste.py</code></td><td>Cenários offline com <code>ScriptedModel</code></td><td>Script de verificação</td></tr>
+</table></div>
+<p><strong>Códigos de saída da CLI:</strong> 2 entrada inválida · 3 configuração · 4 recusa · 5 extração · 6 invocação.</p>
+<p>Os 5 módulos de código: <code>parser.py</code>, <code>errors.py</code>, <code>logging_setup.py</code>, <code>tasks/comment_analysis.py</code>, <code>__main__.py</code>. <code>test/fakes.py</code> e <code>test/teste.py</code> servem apenas ao teste.</p>
+
+<h2 id="removido">6. O que foi removido e por quê</h2>
+<div class="scroll"><table>
+<tr><th>Antes</th><th>Depois</th><th>Por quê</th></tr>
+<tr><td><code>ParsingTask</code></td><td>3 argumentos de <code>parse</code></td><td>Era um agrupador de dados; os argumentos dizem o mesmo sem uma classe</td></tr>
+<tr><td><code>ExtractionEngine</code> (Protocol) + <code>AgentEngine</code></td><td>Um único motor dentro de <code>TextParser</code>; troca de modelo para teste por injeção de <code>model</code></td><td>Interface com uma única implementação de produção; o modelo falso já resolve o teste</td></tr>
+<tr><td><code>InputValidator</code></td><td>Método <code>_check_text</code> (6 linhas)</td><td>Sem estado e sem segunda regra</td></tr>
+<tr><td><code>ParserSettings</code> + <code>build_parser</code></td><td><code>ParserConfig</code> com defaults; sem factory</td><td>A factory só montava o que o construtor já monta</td></tr>
+<tr><td><code>ParserCli</code></td><td>Funções em <code>__main__</code></td><td>Uma classe com um único uso</td></tr>
+<tr><td><code>FixedEngine</code></td><td><code>ScriptedModel</code></td><td>Sem interface de motor, o dublê passa a ser o modelo, o que também exercita o agente real</td></tr>
+</table></div>
+<div class="cols">
+<div class="box bad"><strong>Antes</strong><br>8 classes · 11 módulos<br><span class="meta">Parser, ParsingTask, ExtractionEngine, AgentEngine, InputValidator, ParserSettings, build_parser, ParserCli</span></div>
+<div class="box ok"><strong>Depois</strong><br>2 classes · 5 módulos de código<br><span class="meta">ParserConfig, TextParser</span></div>
+</div>
+
+<h2 id="cenarios">7. Cenários e erros</h2>
+<div class="scroll"><table>
+<tr><th>Cenário</th><th>Onde para</th><th>Resultado</th><th>Chamadas ao modelo</th><th>Saída</th></tr>
+<tr><td>Texto vazio ou maior que o limite</td><td><code>_check_text</code></td><td><code>InvalidInputError</code></td><td>0</td><td>2</td></tr>
+<tr><td>Modelo mal informado (spec ou chave inválida)</td><td><code>ParserConfig</code> ou <code>_agent_for</code></td><td><code>ConfigurationError</code></td><td>0</td><td>3</td></tr>
+<tr><td>Recusa do modelo</td><td><code>_invoke</code></td><td><code>ModelRefusedError</code></td><td>1</td><td>4</td></tr>
+<tr><td>Saída inválida corrigida na 2ª tentativa</td><td><code>_retry_message</code> e continua</td><td>Sucesso, com <code>WARNING</code> no log</td><td>2</td><td>0</td></tr>
+<tr><td>Saída sempre inválida</td><td><code>_invoke</code></td><td><code>ExtractionError</code></td><td>3</td><td>5</td></tr>
+<tr><td>Resposta cortada</td><td><code>_invoke</code></td><td><code>ExtractionError</code> (esgota o limite)</td><td>até 3</td><td>5</td></tr>
+<tr><td>Texto puro, sem tool</td><td><code>_invoke</code></td><td><code>ExtractionError</code> (esgota o limite)</td><td>até 3</td><td>5</td></tr>
+<tr><td>Falha de rede, autenticação, limite do provedor</td><td><code>_invoke</code></td><td><code>ModelInvocationError</code>, com a original como causa</td><td>1 (mais retries de transporte)</td><td>6</td></tr>
+</table></div>
+<p>Esses cenários são os do <code>test/teste.py</code> offline, todos com <code>ScriptedModel</code>: nenhuma chave, nenhum custo.</p>
+
+<h2 id="patterns">8. Padrões usados e rejeitados</h2>
+<div class="scroll"><table>
+<tr><th>Padrão</th><th>Decisão</th><th>Motivo</th></tr>
+<tr><td>Strategy / Protocol para o motor</td><td><strong>Rejeitado</strong></td><td>Há uma só implementação; o ponto de variação real (o modelo) já é injetável</td></tr>
+<tr><td>Factory (<code>build_parser</code>)</td><td><strong>Rejeitado</strong></td><td>Montar é <code>TextParser(config)</code>; a factory não decidia nada</td></tr>
+<tr><td>Builder (configuração em etapas)</td><td><strong>Rejeitado</strong></td><td>Um dataclass com defaults cobre o caso</td></tr>
+<tr><td>Composição simples com injeção de modelo</td><td><strong>Usado</strong></td><td><code>TextParser</code> contém <code>ParserConfig</code> e <code>LLMGateway</code>; <code>model=</code> permite o teste offline</td></tr>
+<tr><td>Cache por chave (prompt, schema)</td><td><strong>Usado</strong></td><td>Um dicionário simples; não é um padrão formal</td></tr>
+</table></div>
+
+<h2 id="extensao">9. Extensão sem refatorar</h2>
+<p>Nova tarefa = <strong>um novo arquivo em <code>tasks/</code></strong> com <code>SCHEMA</code> e <code>SYSTEM_PROMPT</code>. A classe não muda:</p>
+<pre><code>from deep_agents.applications.parser.parser import TextParser
+from deep_agents.applications.parser.tasks import triagem_ticket
+
+parser = TextParser()
+result = parser.parse(texto, triagem_ticket.SYSTEM_PROMPT, triagem_ticket.SCHEMA)</code></pre>
+<p>O cache guarda um agente por par (prompt, schema), então várias tarefas convivem no mesmo <code>TextParser</code>. Trocar de modelo ou de limites é passar outro <code>ParserConfig</code>.</p>
+<div class="box"><p><strong>Quando reintroduzir uma abstração:</strong> só quando houver o segundo caso real (por exemplo, um segundo motor que não seja agente LangChain). Antes disso, ela é custo sem retorno.</p></div>
+
+</main>
+</div>
+</body>
+</html>

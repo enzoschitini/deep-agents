@@ -17,7 +17,7 @@ import pytest
 
 pytest.importorskip("quickjs_rs")
 
-from deep_agents.tracing_app.smoke import runner as R  # noqa: E402
+from deep_agents.frontend.tracing.smoke import runner as R  # noqa: E402
 
 _RAIZ = Path(__file__).resolve().parents[1]
 
@@ -249,10 +249,10 @@ def test_interacoes_clicam_e_pegam_erro_depois_do_clique(runtime, tmp_path):
 
 @pytest.fixture(scope="module")
 def seeded(tmp_path_factory):
-    if importlib.util.find_spec("deep_agents.tracing_app.dev_seed") is None:
-        pytest.skip("deep_agents.tracing_app.dev_seed ainda não existe")
+    if importlib.util.find_spec("deep_agents.frontend.tracing.dev_seed") is None:
+        pytest.skip("deep_agents.frontend.tracing.dev_seed ainda não existe")
     out = tmp_path_factory.mktemp("seed_tracing")
-    r = subprocess.run([sys.executable, "-m", "deep_agents.tracing_app.dev_seed", "--out", str(out)], cwd=_RAIZ, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
+    r = subprocess.run([sys.executable, "-m", "deep_agents.frontend.tracing.dev_seed", "--out", str(out)], cwd=_RAIZ, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     if r.returncode != 0:
         pytest.fail(f"dev_seed falhou:\n{r.stdout[-800:]}\n{r.stderr[-1500:]}")
     return out

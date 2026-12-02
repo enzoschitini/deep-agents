@@ -1,0 +1,32 @@
+{
+    // Interpretador do projeto (venv criado com `uv sync`)
+    "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+
+    // A ativação é feita pelo perfil de terminal abaixo; desliga a da extensão para não duplicar
+    "python.terminal.activateEnvironment": false,
+    "python-envs.terminal.autoActivationType": "off",
+
+    // Todo terminal novo neste projeto abre o PowerShell já com o .venv ativado
+    "terminal.integrated.profiles.windows": {
+        "PowerShell (.venv)": {
+            "path": "powershell.exe",
+            "args": [
+                "-NoExit",
+                "-ExecutionPolicy", "Bypass",
+                "-Command",
+                "if (Test-Path '.\\.venv\\Scripts\\Activate.ps1') { & '.\\.venv\\Scripts\\Activate.ps1' }"
+            ],
+            "icon": "terminal-powershell"
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "PowerShell (.venv)",
+    "terminal.integrated.cwd": "${workspaceFolder}",
+
+    // Carrega as variáveis do .env ao rodar/debugar pelo VS Code
+    "python.envFile": "${workspaceFolder}\\.env",
+
+    // Testes
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestArgs": ["tests"]
+}

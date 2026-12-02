@@ -1,0 +1,6 @@
+{
+  "name": "painel-de-consumo",
+  "version": "0.1.0",
+  "description": "Faixa acima do input com consumo (5h, semanal, contexto, custo) e painéis de contexto e rastreio da execução.",
+  "types": "./types/index.d.ts"
+}

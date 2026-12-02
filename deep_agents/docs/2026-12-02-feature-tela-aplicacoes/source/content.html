@@ -1,0 +1,171 @@
+<section data-section="summary">
+<p><strong>Necessidade.</strong> <code>deep_agents/applications/</code> guarda programas que usam um modelo mas não têm loop agêntico; o front-end só mostra agentes (chat). Falta um lugar para listar essas aplicações, dizer o que cada uma faz e, no futuro, rodá-la. Hoje só existe o <code>parser</code>.</p>
+<p><strong>Solução.</strong></p>
+<ul>
+<li>Botão <code>Applicazioni</code> na barra lateral, abaixo de <code>Cerca</code>, que leva a <code>#applicazioni</code>. É uma página no painel principal, como as <code>impostazioni</code>.</li>
+<li>A página lista as aplicações em cartões; clicar num cartão vai a <code>#applicazioni/parser</code>: nome, descrição e o botão <code>Esegui</code>, que fica sem ação.</li>
+<li>A fonte da lista é o catálogo (<code>applications/catalog.py</code>), que passa a guardar nome, resumo e descrição de cada aplicação. O servidor o expõe em <code>GET /api/applications</code>.</li>
+<li>Uma view nova, <code>ApplicationsView</code>; o resto são retoques em <code>App</code>, <code>Sidebar</code>, <code>ApiClient</code> e <code>Handler</code>.</li>
+</ul>
+<p><strong>O que não muda:</strong> o chat, as impostazioni, a API existente, o parser e a regra de camadas (<code>tests/test_layers.py</code>). <strong>O que fica de fora:</strong> a tela do parser e qualquer ação do botão <code>Esegui</code>.</p>
+</section>
+
+<section data-section="problem">
+<h3>Como é hoje</h3>
+<p>O front (<code>frontend/web/chat/</code>) é JavaScript puro em módulos ES, sem build. O <code>App</code> (<code>js/main.js</code>) cria as views e as liga; o painel principal tem dois estados: chat (<code>data-view</code>) e impostazioni (<code>data-panel="settings"</code>, rota <code>#impostazioni/&lt;seção&gt;</code>, <code>main.js:24, 187-198</code>). O catálogo de aplicações (<code>applications/catalog.py:7</code>) é um <code>dict[str, str]</code> de id para uma frase, e nenhuma interface o lê ainda (confirmado por busca: só <code>test_layers.py:75</code> o cita, como import permitido).</p>
+<h3>O que falta</h3>
+<ul>
+<li>Nenhum ponto de entrada na barra lateral (<code>index.html:63-66</code> só tem <code>Nuovo</code> e <code>Cerca</code>) nem rota da API para aplicações.</li>
+<li>O catálogo não tem nome nem descrição: uma frase não basta para a página de uma aplicação.</li>
+</ul>
+<h3>Limites do que foi verificado</h3>
+<p>Lido: o código do front e do servidor e o teste de camadas. A pasta <code>applications/frontend_reference/</code>, citada como referência de design, está <strong>vazia</strong>; os prints do Claude mencionados não estavam no disco. O padrão visual foi tirado do que já existe (<code>tokens.css</code>, <code>sidebar.css</code>, <code>settings.css</code>), que é o mesmo estilo.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<p>Uma página de aplicações no padrão do front, com a lista, a página de cada aplicação e o botão de rodar. <strong>Não objetivos:</strong> rodar o parser, formulário de entrada, resultado, histórico. <strong>Anti-objetivo:</strong> uma estrutura pensada para a tela do parser, que ainda não existe.</p>
+{{requirements}}
+{{constraints}}
+<p>Contrato preservado: todas as rotas e telas existentes. Comportamento novo: o botão da barra lateral, a rota <code>#applicazioni</code> e <code>GET /api/applications</code>.</p>
+</section>
+
+<section data-section="approaches">
+<h3>De onde vem a lista</h3>
+<ul>
+<li><strong>Lista escrita no JavaScript.</strong> Simples, mas toda aplicação nova exigiria mexer no front e duplicaria o catálogo. Rejeitada (R6).</li>
+<li><strong>Servidor lê o catálogo e devolve JSON.</strong> Uma rota, sem estado, e o teste de camadas já a permite. Escolhida.</li>
+<li><strong>Servidor importa cada aplicação e pergunta a ela.</strong> Quebra a regra (<code>frontend.web</code> só importa <code>applications.catalog</code>) e carregaria código pesado. Rejeitada.</li>
+</ul>
+<h3>Como a página é aberta</h3>
+<ul>
+<li><strong>Rota por hash</strong> (<code>#applicazioni/id</code>), como as impostazioni: o botão voltar e o reload funcionam. Escolhida.</li>
+<li><strong>Estado só em memória.</strong> Reload perde a página; voltar do navegador sai do app. Rejeitada.</li>
+</ul>
+<h3>O botão Esegui</h3>
+<p>Sem ação, como pedido. Um callback <code>onRun</code> vazio foi cogitado e retirado na segunda passada: seria peça sem uso.</p>
+</section>
+
+<section data-section="architecture">
+<h3>Arquivos</h3>
+<pre>deep_agents/
+├── applications/catalog.py                    + Application (nome, resumo, descrição); APPLICATIONS passa a usá-la
+├── frontend/web/server/
+│   ├── applications.py                        NOVO  list_applications(): catálogo -> lista de dicionários
+│   └── app.py                                 + rota GET /api/applications (_applications)
+└── frontend/web/chat/
+    ├── index.html                             + botão #appsBtn, painel #apps, ícone i-apps
+    ├── js/core/api.js                         + applications()
+    ├── js/views/applications.js               NOVO  ApplicationsView
+    ├── js/views/sidebar.js                    + onApplications, setApplicationsActive
+    ├── js/main.js                             + rota, carga do catálogo, ligação da view
+    └── styles/applications.css                NOVO  cartões e página (usa só tokens existentes)
+tests/test_applications_api.py                 NOVO  lista + rota HTTP, sem custo</pre>
+{{layers}}
+<h3>Decisões técnicas</h3>
+<ul>
+<li><strong>Resposta como lista.</strong> A ordem do catálogo é a ordem dos cartões; um dicionário JSON não promete ordem para quem o lê.</li>
+<li><strong>Cartão sem ícone por aplicação.</strong> Mostra a inicial do nome numa pastilha, como o avatar da conta; evita nome de ícone do front dentro do catálogo.</li>
+<li><strong>Painel como as impostazioni.</strong> <code>data-panel="applications"</code> esconde topbar, conversa e composer; uma regra de CSS nova, no mesmo molde de <code>settings.css:1</code>.</li>
+<li><strong>Textos em italiano</strong> (no catálogo e na view); comentários e docstrings em português, como manda <code>CLAUDE.md</code>.</li>
+</ul>
+</section>
+
+<section data-section="flow">
+{{flow:open}}
+{{flow:load}}
+<h3>O que viaja</h3>
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que</th></tr>
+<tr><td>Navegador → servidor</td><td><code>GET /api/applications</code>, sem corpo</td></tr>
+<tr><td>Servidor → navegador</td><td><code>[{"id","name","summary","description"}, …]</code> na ordem do catálogo</td></tr>
+<tr><td><code>App</code> → <code>ApplicationsView</code></td><td>a lista (ou <code>null</code>) em <code>setCatalog</code>; o id da rota em <code>open</code></td></tr>
+<tr><td><code>ApplicationsView</code> → <code>App</code></td><td>só o id clicado, ou o pedido de voltar</td></tr>
+</table></div>
+<h3>Análise</h3>
+<p>Custo: nenhum (lê um dicionário em memória; sem modelo). Estado: o endereço é a única fonte de verdade do que está aberto; a view guarda só a lista e o id atual. Concorrência: a rota é apenas leitura; sem risco. Ponto de parada: o clique em <code>Esegui</code>.</p>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Lê-se da direita para a esquerda: o navegador pede ao <code>Handler</code>, que traduz o catálogo (<code>Application</code>) com <code>list_applications</code>. No front, o <code>App</code> é o centro: cria a view, pede a lista ao <code>ApiClient</code> e muda o endereço. A view e a barra lateral não chamam o servidor nem o endereço: avisam o <code>App</code> por callbacks, regra que o front já segue.</p>
+<div class="box"><strong>Sobre o aviso de ciclo.</strong> <code>App</code> cria a view e a view chama de volta o <code>App</code>, mas só por funções injetadas no construtor, não por import: nenhuma classe depende do arquivo da outra. É o mesmo desenho de <code>Sidebar</code> e <code>SearchDialog</code> hoje.</div>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:load}}
+<p>O catálogo chega antes da rota inicial: um endereço salvo (<code>#applicazioni/parser</code>) já encontra a lista.</p>
+{{sequence:open}}
+<p>Quem muda o endereço é sempre o <code>App</code>; assim o botão voltar do navegador funciona sem a view saber dele.</p>
+</section>
+
+<section data-section="errors">
+<p>Um erro novo: o catálogo indisponível, tratado na partida. O <code>ApiClient.request</code> já registra a falha (log <code>api</code>); o <code>App.start</code> converte em <code>setCatalog(null)</code> e a view mostra <code>Applicazioni non disponibili</code>. No servidor, <code>_applications</code> devolve 500 com o erro logado, como <code>_usage</code>. Nada é repetido: cada erro é logado em um lugar.</p>
+{{errors}}
+</section>
+
+<section data-section="usage">
+<h3>Rodar</h3>
+<pre>uv run python -m deep_agents.frontend.web.server     # raiz do repo; sobe o agente (as perguntas têm custo)
+# abrir o endereço impresso e clicar em Applicazioni na barra lateral</pre>
+<p>Abrir a página não chama o modelo e não custa nada.</p>
+<h3>Testar</h3>
+<pre>uv run --with pytest python -m pytest tests/test_applications_api.py tests/test_layers.py   # sem custo
+uv run python deep_agents/applications/catalog.py                                          # "catalog: ok"</pre>
+<h3>Estender</h3>
+<div class="scroll"><table>
+<tr><th>Preciso…</th><th>Faço…</th><th>Não toco…</th></tr>
+<tr><td>de uma aplicação nova na lista</td><td>uma linha em <code>APPLICATIONS</code></td><td>JavaScript, CSS, servidor</td></tr>
+<tr><td>de fazer o <code>Esegui</code> funcionar</td><td>passar um <code>onRun</code> à <code>ApplicationsView</code> e ligá-lo no <code>App</code></td><td>catálogo, rota da lista</td></tr>
+<tr><td>de uma tela própria para o parser</td><td>nova view (própria do parser) aberta por <code>App.route</code></td><td>a lista, o catálogo</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+<li>Docstring/comentário de uma linha por classe e por função, em português; sem comentários soltos no código (padrão de <code>js/views/*.js</code> e <code>server/*.py</code>).</li>
+<li>Todo método que pode falhar tem <code>try/catch</code> com <code>log.error</code>; sem repetir blocos.</li>
+<li>Dependências por construtor; o <code>App</code> é o único ponto de montagem.</li>
+<li>Camadas: <code>uv run --with pytest python -m pytest tests/test_layers.py</code>.</li>
+<li>Sem script inline nem CDN (CSP <code>script-src 'self'</code>).</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>O que a segunda passada mudou</h3>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<ol>
+<li>Catálogo: <code>Application</code> + entrada do parser em italiano; <code>catalog.py</code> roda e imprime <code>catalog: ok</code>.</li>
+<li>Servidor: <code>applications.py</code> e a rota; <code>tests/test_applications_api.py</code> passa.</li>
+<li>Front: <code>ApiClient.applications</code>, <code>ApplicationsView</code>, <code>applications.css</code>, <code>index.html</code>, <code>Sidebar</code> e <code>App</code>; <code>node --check</code> nos módulos.</li>
+<li>Conferir no navegador (claro/escuro, estreito, reload no endereço, id inexistente, servidor sem catálogo) e rodar <code>tests/test_layers.py</code>.</li>
+</ol>
+<h3>Resultado</h3>
+<p>Preenchido ao fim da implementação (ver mensagem de entrega).</p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>Botão <code>Esegui</code> sem efeito.</strong> Como pedido: existe, parece ativo e não faz nada. Alternativa: desabilitado, ou com um aviso `in arrivo`. Mudaria só a view.</li>
+<li><strong>Catálogo com nome, resumo e descrição</strong> em italiano (e não em português, como a frase de hoje). Alternativa: texto em português e tradução no front. Mudaria <code>catalog.py</code>.</li>
+<li><strong>Referência de design ausente.</strong> A pasta <code>frontend_reference/</code> está vazia; o padrão veio do front atual. Se houver prints, o ajuste é só em <code>applications.css</code>.</li>
+<li><strong>Posição do botão</strong>: logo abaixo de <code>Cerca</code>, com ícone de quatro quadrados. Alternativa: na parte de baixo, junto à conta.</li>
+<li><strong>Doc do projeto.</strong> <code>deep_agents/CLAUDE.md</code> não foi atualizado (não foi pedido).</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Pasta: <code>deep_agents/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>, com <code>index.html</code> gerado de <code>source/</code>. Este relatório é de uma <em>feature</em>; depois de implementado não é reescrito, e a próxima mudança (por exemplo a tela do parser) ganha a sua própria pasta.</p>
+</section>

@@ -8,29 +8,28 @@ import threading
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 
-from deep_agents.agent import AgentBuilder
-from deep_agents.memory import build_memory
-from deep_agents.memory.build_memory import MemoryBuilder
-from deep_agents.model.llm_gateway import LLMGateway
-from deep_agents.model.model_config import ModelConfig
-from deep_agents.streaming import AgentStreamer, EventKind, Phase, Visibility
-from deep_agents.streaming.adapters import ListSink
-from deep_agents.toolkit.build_toolkit import ToolkitBuilder
-from deep_agents.toolkit.side_channel import SideChannel
-from tests.fakes import FakeTavily, internet_search, read_skill, search, tool_call, tool_round
+from deep_agents.harness.builder import AgentBuilder
+from deep_agents.harness.model.llm_gateway import LLMGateway
+from deep_agents.harness.model.model_config import ModelConfig
+from deep_agents.harness.runtime import AgentRuntime
+from deep_agents.harness.streaming import AgentStreamer, EventKind, Phase, Visibility
+from deep_agents.harness.streaming.adapters import ListSink
+from deep_agents.harness.toolkit.build_toolkit import ToolkitBuilder
+from deep_agents.harness.toolkit.side_channel import SideChannel
+from tests.fakes import FakeTavily, internet_search, laura_spec, read_skill, search, tool_call, tool_round
 from tests.fakes_stream import StreamingScriptedChat
 
 ANSWER = "Resposta final com alguns fatos importantes sobre o assunto."
 USER = [{"role": "user", "content": "oi"}]
+TAVILY = {"tavily": {"enabled": True, "tools": None}}
 
 
-def build(fake, *, tools=None, subagents=False):
+def build(fake, *, tools=None, subagents=False, **memory):
     config = ModelConfig.from_spec("openai:gpt-6.1-sol")
-    memory = MemoryBuilder(database="fake_vectorial")
-    builder = AgentBuilder(config, memory=memory)
+    builder = AgentBuilder(laura_spec(**memory), config)
     builder.gateway = LLMGateway(config, model=fake)
     if subagents:
-        builder.toolkit = ToolkitBuilder(groups={"tavily": FakeTavily})
+        builder.toolkit = ToolkitBuilder(TAVILY, groups={"tavily": FakeTavily})
     else:
         builder.build_tools = lambda: tools if tools is not None else [internet_search]
     return builder.build()
@@ -115,13 +114,13 @@ def test_subagent_events_and_tokens_stay_out_of_response():
     assert handle.result.stats.n_subagents == 1
 
 
-def test_summary_tokens_do_not_leak(monkeypatch):
-    monkeypatch.setattr(build_memory, "SUMMARY_TRIGGER_TOKENS", 200)
+def test_summary_tokens_do_not_leak():
     fake = StreamingScriptedChat(script=[AIMessage(ANSWER)])
-    agent, gw = build(fake)
+    agent, gw = build(fake, trigger_tokens=200)
     big = [{"role": "user", "content": "contexto " * 400}, {"role": "assistant", "content": "ok " * 400},
            {"role": "user", "content": "e agora?"}]
-    handle, events = run(AgentStreamer(agent, gw), big)
+    options = AgentRuntime.stream_options_for(laura_spec())
+    handle, events = run(AgentStreamer(agent, gw, options=options), big)
 
     assert fake.calls("summary"), "o resumo deveria ter rodado"
     text = "".join(e.data["text"] for e in kinds(events, EventKind.RESPONSE, Phase.DELTA))

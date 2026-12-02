@@ -1,0 +1,1171 @@
+{
+  "meta": {
+    "title": "Seção Applicazioni no front-end: lista de aplicações e página de cada uma",
+    "language": "pt-BR",
+    "type": "feature",
+    "subject": "tela-aplicacoes",
+    "date": "2026-12-02",
+    "status": "implementado",
+    "scope": "deep_agents/frontend/web/ (chat/ e server/) e deep_agents/applications/catalog.py"
+  },
+  "sources": [
+    {
+      "id": "chat",
+      "kind": "chat",
+      "path": "pedido do usuário, 2026-12-02",
+      "used_for": "O que a tela deve fazer e o que fica de fora (o botão de rodar não faz nada ainda)."
+    },
+    {
+      "id": "catalog",
+      "kind": "code",
+      "path": "deep_agents/applications/catalog.py",
+      "used_for": "Já existe como único lugar que as interfaces consultam; hoje só traz o id e uma frase."
+    },
+    {
+      "id": "layers-test",
+      "kind": "code",
+      "path": "tests/test_layers.py:75",
+      "used_for": "O teste já aceita `frontend.web` importar `applications.catalog` e mais nada de `applications`."
+    },
+    {
+      "id": "chat-front",
+      "kind": "code",
+      "path": "deep_agents/frontend/web/chat/",
+      "used_for": "Padrão visual (tokens.css, sidebar.css, settings.css) e de código (views por classe, `App` liga tudo, rotas por hash)."
+    },
+    {
+      "id": "server",
+      "kind": "code",
+      "path": "deep_agents/frontend/web/server/app.py",
+      "used_for": "Como o servidor expõe rotas GET em JSON e qual a política de segurança."
+    },
+    {
+      "id": "layers-doc",
+      "kind": "doc",
+      "path": "deep_agents/docs/2026-12-01-refatoracao-camadas/index.html",
+      "used_for": "Regra das três camadas e a convenção da pasta de arquitetura."
+    },
+    {
+      "id": "memory",
+      "kind": "convention",
+      "path": "preferências registradas do usuário",
+      "used_for": "Docstring curta, sem comentários, erro logado em todo método, classes testáveis; documento antes do código."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "A barra lateral ganha o botão `Applicazioni`; clicar nele abre a página das aplicações.",
+      "source": "chat",
+      "covered_by": [
+        "Sidebar.setApplicationsActive",
+        "App.openApplications",
+        "flow:start"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "A página lista as aplicações cadastradas; hoje só o `parser`.",
+      "source": "chat",
+      "covered_by": [
+        "ApplicationsView.open",
+        "list_applications.list_applications",
+        "flow:list"
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "Clicar numa aplicação mostra, em poucas linhas, o que ela faz.",
+      "source": "chat",
+      "covered_by": [
+        "ApplicationsView.open",
+        "Application",
+        "flow:detail"
+      ]
+    },
+    {
+      "id": "R4",
+      "text": "A página da aplicação tem um botão de rodar, que ainda não faz nada.",
+      "source": "chat",
+      "covered_by": [
+        "ApplicationsView.open",
+        "flow:run"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "Segue o padrão visual do front-end atual (estilo do claude.ai: tokens, temas claro e escuro, tela estreita).",
+      "source": "chat-front",
+      "covered_by": [
+        "ApplicationsView.open"
+      ]
+    },
+    {
+      "id": "R6",
+      "text": "A aplicação é cadastrada só no catálogo; aplicação nova não obriga a mexer no JavaScript. O parser em si não é integrado.",
+      "source": "chat",
+      "covered_by": [
+        "Application",
+        "list_applications.list_applications",
+        "Handler._applications"
+      ]
+    },
+    {
+      "id": "R7",
+      "text": "Todo texto da tela em italiano.",
+      "source": "chat",
+      "covered_by": [
+        "ApplicationsView.open",
+        "Application"
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C1",
+      "source": "layers-test",
+      "statement": "`frontend.web` importa de `applications` só `applications.catalog`.",
+      "status": "accepted",
+      "how": "o servidor lê `APPLICATIONS` do catálogo e o devolve por HTTP; o JavaScript nunca vê Python.",
+      "elements": [
+        "list_applications.list_applications"
+      ]
+    },
+    {
+      "id": "C2",
+      "source": "chat-front",
+      "statement": "Nenhuma view chama o servidor nem outra view; o `App` as liga. Só `ApiClient` conhece rotas.",
+      "status": "accepted",
+      "how": "`ApplicationsView` recebe a lista pronta e avisa o `App` por callbacks; a rota nova entra em `ApiClient`.",
+      "elements": [
+        "ApplicationsView.constructor",
+        "ApiClient.applications"
+      ]
+    },
+    {
+      "id": "C3",
+      "source": "server",
+      "statement": "`Content-Security-Policy` com `script-src 'self'`: sem script inline nem CDN, sem etapa de build.",
+      "status": "accepted",
+      "how": "módulo ES novo em `js/views/`, CSS novo em `styles/`; nada inline além do que já existe.",
+      "elements": [
+        "ApplicationsView"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "kind": "main",
+      "situation": "A pessoa clica em `Applicazioni`, depois no cartão `Parser`.",
+      "expected": "Vê a lista, depois a página do parser com a descrição e o botão `Esegui`.",
+      "handled_by": [
+        "flow:start",
+        "flow:list",
+        "flow:detail",
+        "App.openApplications",
+        "ApplicationsView.open"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S2",
+      "kind": "main",
+      "situation": "Clica em `Esegui` na página do parser.",
+      "expected": "Nada acontece (decisão do pedido); o botão existe e tem aparência de ativo.",
+      "handled_by": [
+        "flow:run",
+        "ApplicationsView.open"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S3",
+      "kind": "alternative",
+      "situation": "Recarrega a página em `#applicazioni/parser` ou volta pelo histórico do navegador.",
+      "expected": "A mesma página reaparece; o endereço é a única fonte do que está aberto.",
+      "handled_by": [
+        "App.route",
+        "App.start",
+        "flow:route"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S4",
+      "kind": "edge",
+      "situation": "Endereço `#applicazioni/inexistente`.",
+      "expected": "Mensagem `Applicazione non trovata` com link de volta à lista.",
+      "handled_by": [
+        "flow:missing",
+        "ApplicationsView.open"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S5",
+      "kind": "edge",
+      "situation": "Catálogo vazio.",
+      "expected": "Lista com a frase `Nessuna applicazione`.",
+      "handled_by": [
+        "flow:list",
+        "ApplicationsView.open"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S6",
+      "kind": "failure",
+      "situation": "`GET /api/applications` falha (servidor caiu ou erro 500).",
+      "expected": "Chat e restante seguem; a página mostra `Applicazioni non disponibili`; erro logado uma vez.",
+      "handled_by": [
+        "flow:unavailable",
+        "App.start",
+        "ApplicationsView.setCatalog"
+      ],
+      "error": "ApplicationsUnavailable",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S7",
+      "kind": "operational",
+      "situation": "Tela estreita (até 820px).",
+      "expected": "Botão de abrir a barra lateral aparece no topo da página; a lista vira uma coluna.",
+      "handled_by": [
+        "ApplicationsView.open",
+        "App.constructor"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S8",
+      "kind": "alternative",
+      "situation": "Com Applicazioni aberta, clica em `Nuovo`, numa conversa ou abre as impostazioni.",
+      "expected": "Applicazioni fecha e a destinação abre; nunca dois painéis ao mesmo tempo.",
+      "handled_by": [
+        "App.route",
+        "App.leaveApplications"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S9",
+      "kind": "operational",
+      "situation": "Alguém cadastra uma segunda aplicação em `catalog.py`.",
+      "expected": "Aparece na lista e tem página própria sem alterar JavaScript, CSS nem rota.",
+      "handled_by": [
+        "Application",
+        "list_applications.list_applications",
+        "ApplicationsView.open"
+      ],
+      "evidence": "assumed"
+    }
+  ],
+  "flows": [
+    {
+      "id": "open",
+      "title": "Abrir Applicazioni e rodar",
+      "caption": "Do clique na barra lateral ao botão de rodar, onde o fluxo para.",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "text": "Clique em Applicazioni",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "route",
+          "kind": "step",
+          "text": "Endereço vira #applicazioni e o App decide o painel",
+          "row": 0,
+          "col": 1,
+          "implemented_by": [
+            "App.openApplications",
+            "App.route"
+          ]
+        },
+        {
+          "id": "have",
+          "kind": "decision",
+          "text": "Lista carregada?",
+          "row": 0,
+          "col": 2,
+          "implemented_by": [
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "id": "unavailable",
+          "kind": "fail",
+          "text": "Applicazioni non disponibili",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "which",
+          "kind": "decision",
+          "text": "Há id no endereço?",
+          "row": 0,
+          "col": 3,
+          "implemented_by": [
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "id": "list",
+          "kind": "step",
+          "text": "Mostra os cartões (ou Nessuna applicazione)",
+          "row": 1,
+          "col": 3,
+          "implemented_by": [
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "id": "found",
+          "kind": "decision",
+          "text": "O id existe?",
+          "row": 0,
+          "col": 4,
+          "implemented_by": [
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "id": "missing",
+          "kind": "fail",
+          "text": "Applicazione non trovata + link de volta",
+          "row": 1,
+          "col": 4
+        },
+        {
+          "id": "detail",
+          "kind": "step",
+          "text": "Mostra nome, descrição e botão Esegui",
+          "row": 0,
+          "col": 5,
+          "implemented_by": [
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "id": "run",
+          "kind": "end",
+          "text": "Esegui: nada ainda",
+          "row": 0,
+          "col": 6
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "route"
+        },
+        {
+          "from": "route",
+          "to": "have"
+        },
+        {
+          "from": "have",
+          "to": "unavailable",
+          "label": "não"
+        },
+        {
+          "from": "have",
+          "to": "which",
+          "label": "sim"
+        },
+        {
+          "from": "which",
+          "to": "list",
+          "label": "não"
+        },
+        {
+          "from": "which",
+          "to": "found",
+          "label": "sim"
+        },
+        {
+          "from": "found",
+          "to": "missing",
+          "label": "não"
+        },
+        {
+          "from": "found",
+          "to": "detail",
+          "label": "sim"
+        },
+        {
+          "from": "detail",
+          "to": "run"
+        },
+        {
+          "from": "list",
+          "to": "route",
+          "label": "cartão"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "title": "Carregar o catálogo",
+      "caption": "Acontece uma vez, na partida, junto do estado do chat.",
+      "nodes": [
+        {
+          "id": "boot",
+          "kind": "start",
+          "text": "Página abre",
+          "row": 0,
+          "col": 0
+        },
+        {
+          "id": "ask",
+          "kind": "step",
+          "text": "ApiClient pede /api/applications",
+          "row": 0,
+          "col": 1,
+          "implemented_by": [
+            "App.start",
+            "ApiClient.applications"
+          ]
+        },
+        {
+          "id": "serve",
+          "kind": "step",
+          "text": "Servidor lê o catálogo e devolve JSON",
+          "row": 0,
+          "col": 2,
+          "implemented_by": [
+            "Handler._applications",
+            "list_applications.list_applications"
+          ]
+        },
+        {
+          "id": "ok",
+          "kind": "decision",
+          "text": "Resposta ok?",
+          "row": 0,
+          "col": 3,
+          "implemented_by": [
+            "App.start"
+          ]
+        },
+        {
+          "id": "give",
+          "kind": "step",
+          "text": "View recebe a lista",
+          "row": 0,
+          "col": 4,
+          "implemented_by": [
+            "ApplicationsView.setCatalog"
+          ]
+        },
+        {
+          "id": "none",
+          "kind": "step",
+          "text": "View recebe null e erro é logado",
+          "row": 1,
+          "col": 4,
+          "implemented_by": [
+            "ApplicationsView.setCatalog"
+          ]
+        },
+        {
+          "id": "ready",
+          "kind": "end",
+          "text": "Rota atual é aplicada",
+          "row": 0,
+          "col": 5
+        }
+      ],
+      "edges": [
+        {
+          "from": "boot",
+          "to": "ask"
+        },
+        {
+          "from": "ask",
+          "to": "serve"
+        },
+        {
+          "from": "serve",
+          "to": "ok"
+        },
+        {
+          "from": "ok",
+          "to": "give",
+          "label": "sim"
+        },
+        {
+          "from": "ok",
+          "to": "none",
+          "label": "não"
+        },
+        {
+          "from": "give",
+          "to": "ready"
+        },
+        {
+          "from": "none",
+          "to": "ready"
+        }
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "name": "front",
+      "may_use": [
+        "server"
+      ],
+      "why": "JavaScript do navegador; só conversa com o servidor por HTTP, através de `ApiClient`."
+    },
+    {
+      "name": "server",
+      "may_use": [
+        "applications"
+      ],
+      "why": "Servidor web; é o único lugar do front-end que importa Python de `applications`, e só o catálogo."
+    },
+    {
+      "name": "applications",
+      "may_use": [],
+      "why": "O catálogo é dado puro: nome, resumo e descrição de cada aplicação."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Application",
+      "stereotype": "dataclass frozen",
+      "file": "deep_agents/applications/catalog.py",
+      "layer": "applications",
+      "row": 0,
+      "col": 0,
+      "responsibility": "Descreve uma aplicação do jeito que as interfaces a mostram: nome, resumo de uma linha e descrição.",
+      "changes_when": "Uma interface passar a precisar de outro dado para mostrar a aplicação.",
+      "why": "Hoje o catálogo guarda só uma frase por id; a página precisa de nome e de uma descrição maior, e `dict[str, str]` não comporta isso sem convenção escondida.",
+      "keep_because": "Sem ela a página teria nome e descrição escritos no JavaScript, e aplicação nova obrigaria a mexer nele (R6).",
+      "isolated_test": "`uv run python deep_agents/applications/catalog.py` confere que toda entrada tem nome, resumo e descrição não vazios.",
+      "attributes": [
+        {
+          "name": "name",
+          "type": "str",
+          "visibility": "+",
+          "why": "Título do cartão e da página."
+        },
+        {
+          "name": "summary",
+          "type": "str",
+          "visibility": "+",
+          "why": "Uma linha para o cartão da lista."
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "visibility": "+",
+          "why": "Parágrafo da página: o que a aplicação faz."
+        }
+      ],
+      "methods": []
+    },
+    {
+      "name": "list_applications",
+      "stereotype": "function",
+      "file": "deep_agents/frontend/web/server/applications.py",
+      "layer": "server",
+      "row": 0,
+      "col": 1,
+      "responsibility": "Transforma o catálogo na lista de dicionários que a API devolve.",
+      "changes_when": "O formato da resposta mudar.",
+      "why": "Mantém o `Handler` sem conhecer o catálogo e dá um ponto que se testa sem abrir um servidor.",
+      "keep_because": "Ter o `asdict` dentro do `Handler` misturaria HTTP com formato de dados e obrigaria o teste a subir um servidor.",
+      "isolated_test": "Chamar a função e comparar com o catálogo; sem rede.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "list_applications",
+          "visibility": "+",
+          "params": [],
+          "returns": "list[dict[str, str]]",
+          "returns_why": "Lista em vez de dicionário porque a ordem do catálogo é a ordem dos cartões.",
+          "does": "Um item por aplicação: `id` mais os campos de `Application`.",
+          "why": "É a tradução entre catálogo (Python) e JSON; fica numa função porque não guarda estado.",
+          "used_by": [
+            "Handler._applications"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Handler",
+      "stereotype": "class",
+      "file": "deep_agents/frontend/web/server/app.py",
+      "layer": "server",
+      "row": 0,
+      "col": 2,
+      "existing": true,
+      "why": "Já roteia os GET em JSON; ganha uma rota.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "do_GET",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Despacha `/api/applications` para `_applications`.",
+          "why": "Ponto onde todas as rotas GET entram.",
+          "used_by": [
+            "external:navegador"
+          ]
+        },
+        {
+          "name": "_applications",
+          "visibility": "-",
+          "params": [],
+          "returns": "None",
+          "does": "Responde a lista em JSON; falha vira 500 com erro logado.",
+          "why": "Segue o padrão de `_usage` e `_export`: um método por rota, com o tratamento de erro dele.",
+          "used_by": [
+            "Handler.do_GET"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ApiClient",
+      "stereotype": "class",
+      "file": "deep_agents/frontend/web/chat/js/core/api.js",
+      "layer": "front",
+      "row": 1,
+      "col": 2,
+      "existing": true,
+      "why": "Único lugar que conhece as rotas do servidor.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "applications",
+          "visibility": "+",
+          "params": [],
+          "returns": "Promise<list>",
+          "does": "GET `/api/applications`.",
+          "why": "Mesmo formato de `usage()`: uma linha em cima de `request`.",
+          "used_by": [
+            "App.start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ApplicationsView",
+      "stereotype": "class",
+      "file": "deep_agents/frontend/web/chat/js/views/applications.js",
+      "layer": "front",
+      "row": 1,
+      "col": 1,
+      "responsibility": "Desenha a página de aplicações no painel principal: a lista de cartões, a página de uma aplicação e os avisos de vazio, de não encontrada e de indisponível.",
+      "changes_when": "A aparência da página mudar ou o botão de rodar ganhar comportamento.",
+      "why": "É a única peça nova de interface; cada tela do front tem uma view por classe (settings, busca, composer).",
+      "keep_because": "Um painel com três estados (lista, detalhe, aviso) desenhado a partir do endereço; no `App` viraria mais um bloco de DOM numa classe que só deve ligar peças.",
+      "isolated_test": "Montar com uma lista de exemplo e conferir que `open()` e `open(\"parser\")` produzem os textos esperados (sem servidor).",
+      "attributes": [
+        {
+          "name": "catalog",
+          "type": "list | null",
+          "visibility": "-",
+          "default": "null",
+          "why": "Lista recebida; `null` quer dizer que o carregamento falhou, o que difere de lista vazia."
+        },
+        {
+          "name": "current",
+          "type": "string | null",
+          "visibility": "-",
+          "default": "null",
+          "why": "Id aberto ou `\"\"` para a lista; `null` com a página fechada. Evita redesenhar quando o endereço repete."
+        }
+      ],
+      "methods": [
+        {
+          "name": "constructor",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "onOpen",
+              "type": "(id: string) => void",
+              "why": "Cartão clicado: quem muda o endereço é o `App`."
+            },
+            {
+              "name": "onClose",
+              "type": "() => void",
+              "why": "Link de volta à lista ou saída da página: volta pelo `App`."
+            },
+            {
+              "name": "onMenu",
+              "type": "() => void",
+              "why": "Abre a barra lateral em tela estreita, onde o botão do topo some."
+            }
+          ],
+          "does": "Guarda os callbacks e pega o nó `#apps`.",
+          "why": "Dependências por construtor, como as outras views.",
+          "used_by": [
+            "App.constructor"
+          ],
+          "returns": "None"
+        },
+        {
+          "name": "setCatalog",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "items",
+              "type": "list | null",
+              "why": "Resposta da API, ou `null` se falhou."
+            }
+          ],
+          "returns": "None",
+          "does": "Guarda a lista e redesenha se a página já estiver aberta.",
+          "why": "O catálogo chega depois de a view existir (assíncrono).",
+          "used_by": [
+            "App.start"
+          ]
+        },
+        {
+          "name": "open",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "default": "\"\"",
+              "why": "Aplicação a mostrar; vazio mostra a lista."
+            }
+          ],
+          "returns": "None",
+          "does": "Marca o painel, desenha lista, detalhe ou aviso conforme o catálogo e o id.",
+          "why": "Ponto único de entrada: o `App` só diz qual endereço está ativo.",
+          "used_by": [
+            "App.route"
+          ]
+        },
+        {
+          "name": "close",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Esvazia e esconde o painel.",
+          "why": "Par de `open`; libera o painel para chat e settings.",
+          "used_by": [
+            "App.route"
+          ]
+        },
+        {
+          "name": "isOpen",
+          "visibility": "+",
+          "params": [],
+          "returns": "boolean",
+          "does": "Diz se a página está aberta (getter).",
+          "why": "O `App` precisa saber para o título da aba e para o botão da barra lateral.",
+          "used_by": [
+            "App.renderTitle",
+            "App.route"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sidebar",
+      "stereotype": "class",
+      "file": "deep_agents/frontend/web/chat/js/views/sidebar.js",
+      "layer": "front",
+      "row": 2,
+      "col": 1,
+      "existing": true,
+      "why": "Dona do menu lateral; ganha o botão e o destaque dele.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "constructor",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "actions",
+              "type": "object",
+              "why": "Ganha `onApplications`."
+            }
+          ],
+          "returns": "None",
+          "does": "Liga o clique do botão novo, fechando o cassetto antes.",
+          "why": "Mesmo tratamento de `Nuovo` e `Cerca`.",
+          "used_by": [
+            "App.constructor"
+          ]
+        },
+        {
+          "name": "setApplicationsActive",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "active",
+              "type": "boolean",
+              "why": "A página está aberta?"
+            }
+          ],
+          "returns": "None",
+          "does": "Marca o botão com `aria-current=\"page\"`.",
+          "why": "Mostra onde a pessoa está; só o `App` sabe da rota.",
+          "used_by": [
+            "App.route"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "App",
+      "stereotype": "class",
+      "file": "deep_agents/frontend/web/chat/js/main.js",
+      "layer": "front",
+      "row": 2,
+      "col": 2,
+      "existing": true,
+      "why": "Cria as peças e as liga; dono das rotas por hash.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "constructor",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Cria a `ApplicationsView` e passa os callbacks.",
+          "why": "Único ponto de montagem.",
+          "used_by": [
+            "external:navegador"
+          ]
+        },
+        {
+          "name": "start",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Carrega o catálogo antes de aplicar a rota inicial.",
+          "why": "Sem a lista pronta, um endereço salvo mostraria `non trovata` por engano.",
+          "used_by": [
+            "external:navegador"
+          ]
+        },
+        {
+          "name": "route",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Lê o hash e abre settings, applicazioni ou o chat, fechando os outros.",
+          "why": "Já decide o painel; ganha o caso novo.",
+          "used_by": [
+            "App.start",
+            "App.openApplications",
+            "App.leaveApplications"
+          ]
+        },
+        {
+          "name": "openApplications",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "default": "\"\"",
+              "why": "Aplicação a abrir; vazio é a lista."
+            }
+          ],
+          "returns": "None",
+          "does": "Muda o endereço (`pushState`) e chama `route`.",
+          "why": "Gêmea de `openSettings`; dá ao botão voltar do navegador o que esperar.",
+          "used_by": [
+            "Sidebar.constructor",
+            "ApplicationsView.open"
+          ]
+        },
+        {
+          "name": "leaveApplications",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Se a página estiver aberta, limpa o endereço e chama `route`.",
+          "why": "Gêmea de `closeSettings`; `Nuovo` e abrir uma conversa precisam sair daqui.",
+          "used_by": [
+            "ApplicationsView.close"
+          ]
+        },
+        {
+          "name": "renderTitle",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Título da aba `Applicazioni - Deep Agents` quando a página está aberta.",
+          "why": "Mesma regra do título das impostazioni.",
+          "used_by": [
+            "App.route"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "App",
+      "to": "ApplicationsView",
+      "kind": "composes",
+      "label": "cria e liga",
+      "why": "O `App` é o dono das views; a view só avisa por callback.",
+      "from_side": "bottom",
+      "to_side": "right"
+    },
+    {
+      "from": "App",
+      "to": "Sidebar",
+      "kind": "composes",
+      "label": "aciona",
+      "why": "O `App` diz à barra qual botão marcar.",
+      "from_side": "left",
+      "to_side": "right"
+    },
+    {
+      "from": "App",
+      "to": "ApiClient",
+      "kind": "uses",
+      "label": "pede a lista",
+      "why": "O `App` é quem fala com o servidor, nunca as views.",
+      "from_side": "top",
+      "to_side": "bottom"
+    },
+    {
+      "from": "ApiClient",
+      "to": "Handler",
+      "kind": "uses",
+      "label": "HTTP GET",
+      "why": "Contrato da API entre navegador e servidor.",
+      "from_side": "top",
+      "to_side": "bottom"
+    },
+    {
+      "from": "Handler",
+      "to": "list_applications",
+      "kind": "uses",
+      "label": "pede a lista",
+      "why": "Mantém o formato do JSON fora do roteamento.",
+      "from_side": "left",
+      "to_side": "right"
+    },
+    {
+      "from": "list_applications",
+      "to": "Application",
+      "kind": "uses",
+      "label": "lê o catálogo",
+      "why": "A função transforma cada `Application` em dicionário.",
+      "from_side": "left",
+      "to_side": "right"
+    },
+    {
+      "from": "Sidebar",
+      "to": "App",
+      "kind": "uses",
+      "label": "callback",
+      "why": "A barra não muda o endereço; avisa o `App`, dono das rotas.",
+      "from_side": "right",
+      "to_side": "left"
+    },
+    {
+      "from": "ApplicationsView",
+      "to": "App",
+      "kind": "uses",
+      "label": "callbacks",
+      "why": "A view não muda o endereço; avisa o `App`.",
+      "from_side": "right",
+      "to_side": "left"
+    }
+  ],
+  "errors": [
+    {
+      "name": "ApplicationsUnavailable",
+      "parent": "Error",
+      "when": "`GET /api/applications` retorna erro ou a rede falha.",
+      "action": "O `App` registra o erro uma vez (log de `ApiClient`) e entrega `null` à view, que mostra `Applicazioni non disponibili`; o resto do app segue."
+    }
+  ],
+  "sequences": [
+    {
+      "id": "load",
+      "title": "Partida: carregar o catálogo",
+      "caption": "O catálogo chega antes de a rota inicial ser aplicada.",
+      "participants": [
+        "App",
+        "ApiClient",
+        "Handler",
+        "list_applications",
+        "ApplicationsView"
+      ],
+      "messages": [
+        {
+          "from": "App",
+          "to": "ApiClient",
+          "text": "applications()",
+          "kind": "call"
+        },
+        {
+          "from": "ApiClient",
+          "to": "Handler",
+          "text": "do_GET(/api/applications)",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "list_applications",
+          "text": "list_applications()",
+          "kind": "call"
+        },
+        {
+          "from": "list_applications",
+          "to": "Handler",
+          "text": "lista de dicionários",
+          "kind": "return"
+        },
+        {
+          "from": "Handler",
+          "to": "ApiClient",
+          "text": "JSON",
+          "kind": "return"
+        },
+        {
+          "from": "ApiClient",
+          "to": "App",
+          "text": "lista",
+          "kind": "return"
+        },
+        {
+          "from": "App",
+          "to": "ApplicationsView",
+          "text": "setCatalog(lista)",
+          "kind": "call"
+        },
+        {
+          "from": "App",
+          "to": "App",
+          "text": "route()",
+          "kind": "call"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "title": "Abrir a lista e a página de uma aplicação",
+      "caption": "Quem muda o endereço é sempre o App; a view só desenha.",
+      "participants": [
+        "Sidebar",
+        "App",
+        "ApplicationsView"
+      ],
+      "messages": [
+        {
+          "from": "Sidebar",
+          "to": "App",
+          "text": "openApplications()",
+          "kind": "call"
+        },
+        {
+          "from": "App",
+          "to": "App",
+          "text": "route()",
+          "kind": "call"
+        },
+        {
+          "from": "App",
+          "to": "ApplicationsView",
+          "text": "open(\"\")",
+          "kind": "call"
+        },
+        {
+          "from": "ApplicationsView",
+          "to": "App",
+          "text": "openApplications(\"parser\")",
+          "kind": "call"
+        },
+        {
+          "from": "App",
+          "to": "App",
+          "text": "route()",
+          "kind": "call"
+        },
+        {
+          "from": "App",
+          "to": "ApplicationsView",
+          "text": "open(\"parser\")",
+          "kind": "call"
+        }
+      ]
+    }
+  ],
+  "patterns": {
+    "used": [
+      {
+        "name": "Registry (catálogo)",
+        "where": [
+          "Application"
+        ],
+        "signal": "Já existe: as interfaces leem aplicações de um único lugar, e `agents/catalog.py` faz o mesmo para agentes.",
+        "without": "A lista de aplicações apareceria duplicada no JavaScript e a aplicação nova obrigaria a mexer nele."
+      },
+      {
+        "name": "Injeção por construtor (callbacks)",
+        "where": [
+          "ApplicationsView"
+        ],
+        "signal": "Regra do front: view não chama servidor nem outra view.",
+        "without": "A view importaria `ApiClient` e as rotas, quebrando a regra que mantém as views testáveis sozinhas."
+      }
+    ],
+    "discarded": [
+      {
+        "name": "Estado da rota em objeto próprio (Router)",
+        "why": "Só há dois painéis por hash (settings e applicazioni); o `App.route` já os trata com duas expressões regulares.",
+        "revisit": "Quando houver um terceiro painel por hash."
+      },
+      {
+        "name": "Uma classe por aplicação no front (Strategy)",
+        "why": "Todas se mostram do mesmo jeito: nome, descrição, botão. A diferença está só nos dados.",
+        "revisit": "Quando a primeira aplicação precisar de um formulário próprio (a tela do parser)."
+      }
+    ]
+  },
+  "leaning": [
+    {
+      "element": "ApplicationsRoute",
+      "action": "removed",
+      "reason": "Classe para ler o hash: duas expressões regulares em `App.route` já bastam, como no caso das impostazioni."
+    },
+    {
+      "element": "ApplicationCard",
+      "action": "merged",
+      "into": "ApplicationsView",
+      "reason": "O cartão são 6 linhas de DOM, só usadas aqui; uma classe a mais sem outro uso."
+    },
+    {
+      "element": "ApplicationsService",
+      "action": "removed",
+      "reason": "Intermediária entre `Handler` e catálogo; `list_applications` já faz esse papel sem classe nem estado."
+    },
+    {
+      "element": "ApplicationsView.onRun",
+      "action": "removed",
+      "reason": "O botão não faz nada ainda; um callback sem consumidor é peça sem uso. Entra quando o parser for integrado."
+    },
+    {
+      "element": "Application.icon",
+      "action": "removed",
+      "reason": "Seria nome de ícone do front dentro do catálogo (acoplamento); o cartão usa a inicial do nome."
+    },
+    {
+      "element": "ApplicationsView.isOpen",
+      "action": "kept",
+      "reason": "Usado pelo `App` para o título da aba e pelo destaque do botão."
+    }
+  ]
+}

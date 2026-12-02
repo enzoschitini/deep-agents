@@ -1,0 +1,5 @@
+{
+  "name": "mods-locais",
+  "owner": { "name": "Enzo Schitini" },
+  "plugins": [{ "name": "painel-de-consumo", "source": "./painel-de-consumo" }]
+}

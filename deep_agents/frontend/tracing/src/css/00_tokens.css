@@ -1,0 +1,87 @@
+/* Tokens de design: os MESMOS da aplicação web (web/chat/styles/tokens.css), em `light-dark()`.
+   Tema: sem `data-theme` = automático (segue o sistema); `data-theme="light|dark"` força. Nenhuma view usa cor literal.
+   Abaixo dos tokens da web ficam os tokens próprios do tracing (semânticos, tipos de span, séries de gráfico)
+   e os apelidos dos nomes antigos (--panel, --border, ...), para que o CSS das views continue valendo. */
+:root {
+  color-scheme: light dark;
+
+  /* ---- mesmos tokens da web ---- */
+  --bg: light-dark(#ffffff, #191919);
+  --side: light-dark(#f9f9f9, #1f1f1f);
+  --raised: light-dark(#ffffff, #303030);
+  --overlay: light-dark(#ffffff, #2a2a2a);
+  --code: light-dark(#f7f7f7, #141414);
+  --text: light-dark(#131313, #ffffffed);
+  --text-2: light-dark(#383838, #c2c2c2);
+  --muted: light-dark(#0000008c, #ffffff91);
+  --faint: light-dark(#00000066, #ffffff66);
+  --hover: light-dark(#0000000d, #ffffff13);
+  --active: light-dark(#00000014, #ffffff21);
+  --line: light-dark(#0000001a, #ffffff14);
+  --line-strong: light-dark(#00000029, #ffffff29);
+  --shadow: light-dark(#00000013, #00000033);
+  --accent: #d97757;
+  --chart: light-dark(#2a78d6, #3987e5);
+  --brand: #c6613f;
+  --link: light-dark(#1757ac, #6aabf1);
+  --err: light-dark(#b42318, #ff8a80);
+  --err-bg: light-dark(#b4231814, #ff8a801a);
+  --ok: light-dark(#17795a, #5fd3a4);
+  --sans: "Inter Variable", system-ui, "Segoe UI", sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  --side-width: 288px;
+  --rail-width: 52px;
+
+  /* ---- semânticos do tracing (a web só tem ok/err) ---- */
+  --warn: light-dark(#9a5b00, #f0b95a);
+  --info: light-dark(#1757ac, #6aabf1);
+  --purple: light-dark(#6d3fc0, #b79cff);
+  --pink: light-dark(#b02a6a, #f48fb8);
+  --ok-soft: color-mix(in srgb, var(--ok) 15%, transparent);
+  --err-soft: var(--err-bg);
+  --warn-soft: color-mix(in srgb, var(--warn) 16%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+  --purple-soft: color-mix(in srgb, var(--purple) 15%, transparent);
+  --pink-soft: color-mix(in srgb, var(--pink) 15%, transparent);
+
+  /* ---- tipos de span (trace) ---- */
+  --k-llm: light-dark(#6d3fc0, #b79cff);
+  --k-tool: light-dark(#1f7fb8, #5fb8e8);
+  --k-chain: light-dark(#7b7b7b, #9a9a9a);
+  --k-subagent: light-dark(#c9731f, #f0a550);
+  --k-skill: light-dark(#b02a6a, #f48fb8);
+  --k-file: light-dark(#17795a, #5fd3a4);
+  --k-todos: light-dark(#4a55c4, #a5b4fc);
+  --k-code: light-dark(#555555, #c8c8c8);
+
+  /* ---- séries de gráficos (categóricas, legíveis nos dois temas) ---- */
+  --c1: var(--chart);
+  --c2: light-dark(#d97757, #e8916f);
+  --c3: light-dark(#17795a, #5fd3a4);
+  --c4: light-dark(#6d3fc0, #b79cff);
+  --c5: light-dark(#c9931f, #f0c35a);
+  --c6: light-dark(#b02a6a, #f48fb8);
+  --c7: light-dark(#1f9aa8, #5fd0dc);
+  --c8: light-dark(#7b7b7b, #a8a8a8);
+
+  /* ---- apelidos dos nomes antigos ---- */
+  --panel: var(--bg);
+  --panel-2: var(--side);
+  --panel-3: var(--active);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --accent-strong: var(--text);
+  --accent-soft: var(--active);
+  --accent-text: var(--bg);
+  --sel: var(--active);
+  --shadow-lg: 0 8px 28px var(--shadow);
+  --font-ui: var(--sans);
+  --font-mono: var(--mono);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --sidebar-w: var(--side-width);
+  --topbar-h: 56px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

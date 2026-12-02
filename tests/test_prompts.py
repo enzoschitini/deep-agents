@@ -2,7 +2,8 @@
 
 from datetime import datetime
 
-from deep_agents.prompts.agent_prompts import AgentPrompts, format_today
+from deep_agents.harness.prompts.agent_prompts import format_today
+from tests.fakes import laura_prompts
 
 
 def test_format_today_is_in_portuguese_regardless_of_locale():
@@ -11,7 +12,7 @@ def test_format_today_is_in_portuguese_regardless_of_locale():
 
 
 def test_system_prompt_carries_today_s_date_and_keeps_the_original_text():
-    prompt = AgentPrompts().system_prompt
+    prompt = laura_prompts().system_prompt
 
     assert format_today() in prompt
     assert "Your name is Laura" in prompt

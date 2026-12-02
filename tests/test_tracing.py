@@ -7,12 +7,12 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage
 
-from deep_agents.bootstrap import STREAMING, SUBAGENTS, TOOLKIT
-from deep_agents.model.model_config import ModelConfig
-from deep_agents.streaming import AgentStreamer
-from deep_agents.tracing import TraceOptions, Tracer, build_config_snapshot
-from deep_agents.tracing.serialize import clip_str, to_json_safe
-from tests.fakes import search, tool_round
+from deep_agents.harness.model.model_config import ModelConfig
+from deep_agents.harness.runtime import AgentRuntime
+from deep_agents.harness.streaming import AgentStreamer
+from deep_agents.harness.tracing import TraceOptions, Tracer, build_config_snapshot
+from deep_agents.harness.tracing.serialize import clip_str, to_json_safe
+from tests.fakes import laura_spec, search, tool_round
 from tests.fakes_stream import StreamingScriptedChat
 from tests.test_streaming_e2e import ANSWER, USER, Boom, DelegatingStream, Slow, build, run
 
@@ -21,8 +21,11 @@ ALL_FILES = {"run.json", "conversation.json", "spans.json", "llm_calls.json", "t
 
 
 def make_tracer(tmp_path: Path, **opts) -> Tracer:
-    snap = lambda cfg: build_config_snapshot(cfg, toolkit=TOOLKIT, subagents=SUBAGENTS, dynamic={"enabled": False}, streaming=STREAMING)  # noqa: E731
-    return Tracer(TraceOptions(base_dir=tmp_path / "tracing", **opts), config_snapshot=snap, session_provider=lambda: "sess-1")
+    spec = laura_spec()
+    streaming = AgentRuntime.stream_options_for(spec)
+    snap = lambda cfg: build_config_snapshot(cfg, spec, streaming=streaming)  # noqa: E731
+    options = {"summary_marker": streaming.summary_marker, **opts}
+    return Tracer(TraceOptions(base_dir=tmp_path / "tracing", **options), config_snapshot=snap, session_provider=lambda: "sess-1")
 
 
 def load(tracer: Tracer, run_id: str) -> dict:
@@ -116,7 +119,7 @@ def test_error_run_is_recorded(tmp_path):
 
 
 def test_cancelled_run_is_recorded(tmp_path):
-    from deep_agents.streaming import EventKind, Phase
+    from deep_agents.harness.streaming import EventKind, Phase
     tracer = make_tracer(tmp_path)
     agent, gw = build(Slow())
     handle = AgentStreamer(agent, gw, tracer=tracer).start(USER)
@@ -176,8 +179,8 @@ def test_tool_schemas_are_pooled_by_hash(tmp_path):
 
     from langchain_core.messages import HumanMessage, SystemMessage
 
-    from deep_agents.tracing.collector import RunCollector
-    from deep_agents.tracing.documents import EndInfo, build_documents
+    from deep_agents.harness.tracing.collector import RunCollector
+    from deep_agents.harness.tracing.documents import EndInfo, build_documents
     import time
 
     c = RunCollector("r1", TraceOptions(base_dir=tmp_path), {"user_message": "oi"})

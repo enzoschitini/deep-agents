@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seção Applicazioni no front-end: lista de aplicações e página de cada uma</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent:#2f5bd3;--accent-soft:#e7edfb;--bad:#b3261e;--bad-soft:#fbe9e7;--ok:#1f7a4d;--ok-soft:#e4f4ec;--warn:#8a6100;--warn-soft:#fdf3da;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent:#86a8ff;--accent-soft:#232f4d;--bad:#ff9a90;--bad-soft:#3d2321;--ok:#7fd3a6;--ok-soft:#1b3529;--warn:#e8c46a;--warn-soft:#3b3119;--code:#232936}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1560px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13.5px}
+nav strong{display:block;margin-bottom:10px}
+nav ol{margin:0;padding-left:22px}
+nav li{margin:5px 0}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+main a{color:var(--accent)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:52px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--line)}
+h3{font-size:16.5px;margin:28px 0 8px}
+h4{font-size:14px;margin:18px 0 6px;color:var(--soft)}
+p{margin:8px 0;max-width:88ch}
+ul,ol{max-width:88ch}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:12.8px;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+td a code{white-space:nowrap}
+.meta{color:var(--soft);font-size:13.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--warn-soft);color:var(--ink)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.box.bad{background:var(--bad-soft);border-color:var(--bad)}
+.box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.box.warn{background:var(--warn-soft);border-color:var(--warn)}
+.class{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 20px 14px;margin:18px 0;scroll-margin-top:12px}
+.class h3{margin-top:14px}
+.class:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.file{color:var(--soft);font-weight:400;font-size:13px;margin-left:8px}
+.method{border-left:3px solid var(--accent-soft);padding:2px 0 2px 14px;margin:14px 0}
+.method .sig{margin:0}
+.method .sig code{background:none;padding:0;font-weight:600}
+.method table{margin:8px 0}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:8px 0;font-size:13.8px}
+dt{color:var(--soft)}
+dd{margin:0}
+figure{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure .canvas{overflow-x:auto}
+figcaption{color:var(--soft);font-size:13px;margin-top:8px}
+svg{display:block;max-width:100%;height:auto;margin:0 auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px}
+figure.class_diagram svg,figure.sequence svg{min-width:min(100%,900px)}
+@media (max-width:1300px){figure.class_diagram svg{max-width:none}}
+svg text{fill:var(--ink)}
+svg a{text-decoration:none}
+svg a:hover .hd{fill:var(--line)}
+svg .bx{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .ext{stroke-dasharray:5 4;stroke:var(--soft)}
+svg .hd{fill:var(--accent-soft);stroke:none}
+svg .nm{font-weight:700;font-size:13px}
+svg .st{fill:var(--soft);font-size:11px}
+svg .sp{stroke:var(--line);stroke-width:1}
+svg .ln{stroke:var(--soft);stroke-width:1.3;fill:none}
+svg .dashed{stroke-dasharray:6 4}
+svg .lb{fill:var(--soft);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .lb.big{fill:var(--ink);font-size:12px}
+svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+svg .frag{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+svg .mk-line{fill:none;stroke:var(--soft);stroke-width:1.3}
+svg .mk-fill{fill:var(--soft)}
+svg .mk-hollow{fill:var(--panel);stroke:var(--soft);stroke-width:1.2}
+svg .fl{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .fl.start{fill:var(--accent-soft);stroke:var(--accent)}
+svg .fl.decision{fill:var(--warn-soft);stroke:var(--warn)}
+svg .fl.end{fill:var(--ok-soft);stroke:var(--ok)}
+svg .fl.fail{fill:var(--bad-soft);stroke:var(--bad)}
+svg .ft{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5px}
+@media (max-width:900px){.layout{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 16px}dl{display:block}dt{margin-top:6px}}
+@media print{nav{display:none}.layout{display:block}figure,.method{break-inside:avoid}}
+
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<strong>Conteúdo</strong>
+<ol>
+<li><a href="#summary">Resumo</a></li>
+<li><a href="#problem">O problema</a></li>
+<li><a href="#objectives">Objetivos e contrato</a></li>
+<li><a href="#approaches">Abordagens</a></li>
+<li><a href="#architecture">Arquitetura</a></li>
+<li><a href="#flow">Fluxo e cenários</a></li>
+<li><a href="#class-diagram">Diagrama de classes</a></li>
+<li><a href="#classes">Classes e métodos</a></li>
+<li><a href="#interactions">Interações</a></li>
+<li><a href="#errors">Erros e logs</a></li>
+<li><a href="#usage">Como usar e expandir</a></li>
+<li><a href="#standards">Padrões de código</a></li>
+<li><a href="#patterns">Design patterns e enxugamento</a></li>
+<li><a href="#plan">Plano</a></li>
+<li><a href="#to-check">Para você conferir</a></li>
+<li><a href="#convention">Convenção desta pasta</a></li>
+</ol>
+</nav>
+<main>
+<h1>Seção Applicazioni no front-end: lista de aplicações e página de cada uma</h1>
+<p class="meta">Tipo: feature · Escopo: deep_agents/frontend/web/ (chat/ e server/) e deep_agents/applications/catalog.py · Data: 2026-12-02 · <span class="tag">implementado</span></p>
+
+<section id="summary"><h2>1. Resumo</h2>
+<p><strong>Necessidade.</strong> <code>deep_agents/applications/</code> guarda programas que usam um modelo mas não têm loop agêntico; o front-end só mostra agentes (chat). Falta um lugar para listar essas aplicações, dizer o que cada uma faz e, no futuro, rodá-la. Hoje só existe o <code>parser</code>.</p>
+<p><strong>Solução.</strong></p>
+<ul>
+<li>Botão <code>Applicazioni</code> na barra lateral, abaixo de <code>Cerca</code>, que leva a <code>#applicazioni</code>. É uma página no painel principal, como as <code>impostazioni</code>.</li>
+<li>A página lista as aplicações em cartões; clicar num cartão vai a <code>#applicazioni/parser</code>: nome, descrição e o botão <code>Esegui</code>, que fica sem ação.</li>
+<li>A fonte da lista é o catálogo (<code>applications/catalog.py</code>), que passa a guardar nome, resumo e descrição de cada aplicação. O servidor o expõe em <code>GET /api/applications</code>.</li>
+<li>Uma view nova, <code>ApplicationsView</code>; o resto são retoques em <code>App</code>, <code>Sidebar</code>, <code>ApiClient</code> e <code>Handler</code>.</li>
+</ul>
+<p><strong>O que não muda:</strong> o chat, as impostazioni, a API existente, o parser e a regra de camadas (<code>tests/test_layers.py</code>). <strong>O que fica de fora:</strong> a tela do parser e qualquer ação do botão <code>Esegui</code>.</p>
+</section>
+
+<section id="problem"><h2>2. O problema</h2>
+<h3>Como é hoje</h3>
+<p>O front (<code>frontend/web/chat/</code>) é JavaScript puro em módulos ES, sem build. O <code>App</code> (<code>js/main.js</code>) cria as views e as liga; o painel principal tem dois estados: chat (<code>data-view</code>) e impostazioni (<code>data-panel="settings"</code>, rota <code>#impostazioni/&lt;seção&gt;</code>, <code>main.js:24, 187-198</code>). O catálogo de aplicações (<code>applications/catalog.py:7</code>) é um <code>dict[str, str]</code> de id para uma frase, e nenhuma interface o lê ainda (confirmado por busca: só <code>test_layers.py:75</code> o cita, como import permitido).</p>
+<h3>O que falta</h3>
+<ul>
+<li>Nenhum ponto de entrada na barra lateral (<code>index.html:63-66</code> só tem <code>Nuovo</code> e <code>Cerca</code>) nem rota da API para aplicações.</li>
+<li>O catálogo não tem nome nem descrição: uma frase não basta para a página de uma aplicação.</li>
+</ul>
+<h3>Limites do que foi verificado</h3>
+<p>Lido: o código do front e do servidor e o teste de camadas. A pasta <code>applications/frontend_reference/</code>, citada como referência de design, está <strong>vazia</strong>; os prints do Claude mencionados não estavam no disco. O padrão visual foi tirado do que já existe (<code>tokens.css</code>, <code>sidebar.css</code>, <code>settings.css</code>), que é o mesmo estilo.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Fonte</th><th>Usado para</th></tr><tr><td>chat</td><td>chat</td><td><code>pedido do usuário, 2026-12-02</code></td><td>O que a tela deve fazer e o que fica de fora (o botão de rodar não faz nada ainda).</td></tr><tr><td>catalog</td><td>code</td><td><code>deep_agents/applications/catalog.py</code></td><td>Já existe como único lugar que as interfaces consultam; hoje só traz o id e uma frase.</td></tr><tr><td>layers‑test</td><td>code</td><td><code>tests/test_layers.py:75</code></td><td>O teste já aceita <code>frontend.web</code> importar <code>applications.catalog</code> e mais nada de <code>applications</code>.</td></tr><tr><td>chat‑front</td><td>code</td><td><code>deep_agents/frontend/web/chat/</code></td><td>Padrão visual (tokens.css, sidebar.css, settings.css) e de código (views por classe, <code>App</code> liga tudo, rotas por hash).</td></tr><tr><td>server</td><td>code</td><td><code>deep_agents/frontend/web/server/app.py</code></td><td>Como o servidor expõe rotas GET em JSON e qual a política de segurança.</td></tr><tr><td>layers‑doc</td><td>doc</td><td><code>deep_agents/docs/2026-12-01-refatoracao-camadas/index.html</code></td><td>Regra das três camadas e a convenção da pasta de arquitetura.</td></tr><tr><td>memory</td><td>convention</td><td><code>preferências registradas do usuário</code></td><td>Docstring curta, sem comentários, erro logado em todo método, classes testáveis; documento antes do código.</td></tr></table></div>
+</section>
+
+<section id="objectives"><h2>3. Objetivos e contrato</h2>
+<h3>Objetivos</h3>
+<p>Uma página de aplicações no padrão do front, com a lista, a página de cada aplicação e o botão de rodar. <strong>Não objetivos:</strong> rodar o parser, formulário de entrada, resultado, histórico. <strong>Anti-objetivo:</strong> uma estrutura pensada para a tela do parser, que ainda não existe.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Requisito</th><th>Fonte</th><th>Coberto por</th></tr><tr><td>R1</td><td>A barra lateral ganha o botão <code>Applicazioni</code>; clicar nele abre a página das aplicações.</td><td>chat</td><td><a href="#class-Sidebar"><code>Sidebar.setApplicationsActive</code></a>, <a href="#class-App"><code>App.openApplications</code></a>, passo do fluxo “Clique em Applicazioni”</td></tr><tr><td>R2</td><td>A página lista as aplicações cadastradas; hoje só o <code>parser</code>.</td><td>chat</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.open</code></a>, <a href="#class-list_applications"><code>list_applications.list_applications</code></a>, passo do fluxo “Mostra os cartões (ou Nessuna applicazione)”</td></tr><tr><td>R3</td><td>Clicar numa aplicação mostra, em poucas linhas, o que ela faz.</td><td>chat</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.open</code></a>, <a href="#class-Application"><code>Application</code></a>, passo do fluxo “Mostra nome, descrição e botão Esegui”</td></tr><tr><td>R4</td><td>A página da aplicação tem um botão de rodar, que ainda não faz nada.</td><td>chat</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.open</code></a>, passo do fluxo “Esegui: nada ainda”</td></tr><tr><td>R5</td><td>Segue o padrão visual do front-end atual (estilo do claude.ai: tokens, temas claro e escuro, tela estreita).</td><td>chat-front</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td></tr><tr><td>R6</td><td>A aplicação é cadastrada só no catálogo; aplicação nova não obriga a mexer no JavaScript. O parser em si não é integrado.</td><td>chat</td><td><a href="#class-Application"><code>Application</code></a>, <a href="#class-list_applications"><code>list_applications.list_applications</code></a>, <a href="#class-Handler"><code>Handler._applications</code></a></td></tr><tr><td>R7</td><td>Todo texto da tela em italiano.</td><td>chat</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.open</code></a>, <a href="#class-Application"><code>Application</code></a></td></tr></table></div>
+<div class="scroll"><table><tr><th>Id</th><th>Decisão</th><th>Status</th><th>Como é seguida</th><th>Onde</th></tr><tr><td>C1</td><td><code>frontend.web</code> importa de <code>applications</code> só <code>applications.catalog</code>.</td><td>accepted</td><td>o servidor lê <code>APPLICATIONS</code> do catálogo e o devolve por HTTP; o JavaScript nunca vê Python.</td><td><a href="#class-list_applications"><code>list_applications.list_applications</code></a></td></tr><tr><td>C2</td><td>Nenhuma view chama o servidor nem outra view; o <code>App</code> as liga. Só <code>ApiClient</code> conhece rotas.</td><td>accepted</td><td><code>ApplicationsView</code> recebe a lista pronta e avisa o <code>App</code> por callbacks; a rota nova entra em <code>ApiClient</code>.</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a>, <a href="#class-ApiClient"><code>ApiClient.applications</code></a></td></tr><tr><td>C3</td><td><code>Content-Security-Policy</code> com <code>script-src 'self'</code>: sem script inline nem CDN, sem etapa de build.</td><td>accepted</td><td>módulo ES novo em <code>js/views/</code>, CSS novo em <code>styles/</code>; nada inline além do que já existe.</td><td><a href="#class-ApplicationsView"><code>ApplicationsView</code></a></td></tr></table></div>
+<p>Contrato preservado: todas as rotas e telas existentes. Comportamento novo: o botão da barra lateral, a rota <code>#applicazioni</code> e <code>GET /api/applications</code>.</p>
+</section>
+
+<section id="approaches"><h2>4. Abordagens</h2>
+<h3>De onde vem a lista</h3>
+<ul>
+<li><strong>Lista escrita no JavaScript.</strong> Simples, mas toda aplicação nova exigiria mexer no front e duplicaria o catálogo. Rejeitada (R6).</li>
+<li><strong>Servidor lê o catálogo e devolve JSON.</strong> Uma rota, sem estado, e o teste de camadas já a permite. Escolhida.</li>
+<li><strong>Servidor importa cada aplicação e pergunta a ela.</strong> Quebra a regra (<code>frontend.web</code> só importa <code>applications.catalog</code>) e carregaria código pesado. Rejeitada.</li>
+</ul>
+<h3>Como a página é aberta</h3>
+<ul>
+<li><strong>Rota por hash</strong> (<code>#applicazioni/id</code>), como as impostazioni: o botão voltar e o reload funcionam. Escolhida.</li>
+<li><strong>Estado só em memória.</strong> Reload perde a página; voltar do navegador sai do app. Rejeitada.</li>
+</ul>
+<h3>O botão Esegui</h3>
+<p>Sem ação, como pedido. Um callback <code>onRun</code> vazio foi cogitado e retirado na segunda passada: seria peça sem uso.</p>
+</section>
+
+<section id="architecture"><h2>5. Arquitetura</h2>
+<h3>Arquivos</h3>
+<pre>deep_agents/
+├── applications/catalog.py                    + Application (nome, resumo, descrição); APPLICATIONS passa a usá-la
+├── frontend/web/server/
+│   ├── applications.py                        NOVO  list_applications(): catálogo -> lista de dicionários
+│   └── app.py                                 + rota GET /api/applications (_applications)
+└── frontend/web/chat/
+    ├── index.html                             + botão #appsBtn, painel #apps, ícone i-apps
+    ├── js/core/api.js                         + applications()
+    ├── js/views/applications.js               NOVO  ApplicationsView
+    ├── js/views/sidebar.js                    + onApplications, setApplicationsActive
+    ├── js/main.js                             + rota, carga do catálogo, ligação da view
+    └── styles/applications.css                NOVO  cartões e página (usa só tokens existentes)
+tests/test_applications_api.py                 NOVO  lista + rota HTTP, sem custo</pre>
+<div class="scroll"><table><tr><th>Camada</th><th>Classes</th><th>Pode usar</th><th>Por quê</th></tr><tr><td>front</td><td><a href="#class-ApiClient"><code>ApiClient</code></a>, <a href="#class-ApplicationsView"><code>ApplicationsView</code></a>, <a href="#class-Sidebar"><code>Sidebar</code></a>, <a href="#class-App"><code>App</code></a></td><td>server</td><td>JavaScript do navegador; só conversa com o servidor por HTTP, através de <code>ApiClient</code>.</td></tr><tr><td>server</td><td><a href="#class-list_applications"><code>list_applications</code></a>, <a href="#class-Handler"><code>Handler</code></a></td><td>applications</td><td>Servidor web; é o único lugar do front-end que importa Python de <code>applications</code>, e só o catálogo.</td></tr><tr><td>applications</td><td><a href="#class-Application"><code>Application</code></a></td><td>—</td><td>O catálogo é dado puro: nome, resumo e descrição de cada aplicação.</td></tr></table></div>
+<h3>Decisões técnicas</h3>
+<ul>
+<li><strong>Resposta como lista.</strong> A ordem do catálogo é a ordem dos cartões; um dicionário JSON não promete ordem para quem o lê.</li>
+<li><strong>Cartão sem ícone por aplicação.</strong> Mostra a inicial do nome numa pastilha, como o avatar da conta; evita nome de ícone do front dentro do catálogo.</li>
+<li><strong>Painel como as impostazioni.</strong> <code>data-panel="applications"</code> esconde topbar, conversa e composer; uma regra de CSS nova, no mesmo molde de <code>settings.css:1</code>.</li>
+<li><strong>Textos em italiano</strong> (no catálogo e na view); comentários e docstrings em português, como manda <code>CLAUDE.md</code>.</li>
+</ul>
+</section>
+
+<section id="flow"><h2>6. Fluxo e cenários</h2>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 1831 209" width="1831" height="209" role="img" aria-label="Abrir Applicazioni e rodar"><defs><marker id="d6arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d6fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d6tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d6dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d6odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="14.0" y="30.1" width="188.0" height="39.0" rx="19.5"/><text class="ft" x="108.0" y="53.6" text-anchor="middle">Clique em Applicazioni</text><rect class="fl step" x="246.0" y="21.6" width="223.0" height="56.0" rx="6.0"/><text class="ft" x="357.5" y="45.1" text-anchor="middle">Endereço vira #applicazioni</text><text class="ft" x="357.5" y="62.1" text-anchor="middle">e o App decide o painel</text><path class="fl decision" d="M638.0 14.0L748.4 49.6L638.0 85.2L527.6 49.6Z"/><text class="ft" x="638.0" y="53.6" text-anchor="middle">Lista carregada?</text><rect class="fl fail" x="523.0" y="147.7" width="230.0" height="39.0" rx="19.5"/><text class="ft" x="638.0" y="171.2" text-anchor="middle">Applicazioni non disponibili</text><path class="fl decision" d="M954.0 14.0L1074.2 49.6L954.0 85.2L833.8 49.6Z"/><text class="ft" x="954.0" y="53.6" text-anchor="middle">Há id no endereço?</text><rect class="fl step" x="863.5" y="139.2" width="181.0" height="56.0" rx="6.0"/><text class="ft" x="954.0" y="162.7" text-anchor="middle">Mostra os cartões (ou</text><text class="ft" x="954.0" y="179.7" text-anchor="middle">Nessuna applicazione)</text><path class="fl decision" d="M1242.6 14.0L1333.4 49.6L1242.6 85.2L1151.8 49.6Z"/><text class="ft" x="1242.6" y="53.6" text-anchor="middle">O id existe?</text><rect class="fl fail" x="1134.6" y="139.2" width="216.0" height="56.0" rx="28.0"/><text class="ft" x="1242.6" y="162.7" text-anchor="middle">Applicazione non trovata +</text><text class="ft" x="1242.6" y="179.7" text-anchor="middle">link de volta</text><rect class="fl step" x="1411.0" y="21.6" width="202.0" height="56.0" rx="6.0"/><text class="ft" x="1512.0" y="45.1" text-anchor="middle">Mostra nome, descrição e</text><text class="ft" x="1512.0" y="62.1" text-anchor="middle">botão Esegui</text><rect class="fl end" x="1657.0" y="30.1" width="160.0" height="39.0" rx="19.5"/><text class="ft" x="1737.0" y="53.6" text-anchor="middle">Esegui: nada ainda</text><path class="ln " d="M202.0 49.6L246.0 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M469.0 40.3L489.0 40.3L489.0 49.6L527.6 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M638.0 85.2L638.0 147.7" marker-end="url(#d6fil)"/><path class="ln " d="M748.4 49.6L833.8 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M954.0 85.2L954.0 139.2" marker-end="url(#d6fil)"/><path class="ln " d="M1074.2 49.6L1151.8 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M1242.6 85.2L1242.6 139.2" marker-end="url(#d6fil)"/><path class="ln " d="M1333.4 49.6L1411.0 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M1613.0 49.6L1657.0 49.6" marker-end="url(#d6fil)"/><path class="ln " d="M863.5 167.2L793.4 167.2L793.4 105.2L503.0 105.2L503.0 58.9L469.0 58.9" marker-end="url(#d6fil)"/><text class="lb" x="645.0" y="120.4" text-anchor="start">não</text><text class="lb" x="791.1" y="43.6" text-anchor="middle">sim</text><text class="lb" x="961.0" y="116.2" text-anchor="start">não</text><text class="lb" x="1113.0" y="43.6" text-anchor="middle">sim</text><text class="lb" x="1249.6" y="116.2" text-anchor="start">não</text><text class="lb" x="1372.2" y="43.6" text-anchor="middle">sim</text><text class="lb" x="828.5" y="161.2" text-anchor="middle">cartão</text></svg></div><figcaption>Do clique na barra lateral ao botão de rodar, onde o fluxo para.</figcaption></figure>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 1302 207" width="1302" height="207" role="img" aria-label="Carregar o catálogo"><defs><marker id="d7arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d7fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d7tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d7dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d7odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="14.0" y="30.1" width="111.0" height="39.0" rx="19.5"/><text class="ft" x="69.5" y="53.6" text-anchor="middle">Página abre</text><rect class="fl step" x="169.0" y="21.6" width="153.0" height="56.0" rx="6.0"/><text class="ft" x="245.5" y="45.1" text-anchor="middle">ApiClient pede</text><text class="ft" x="245.5" y="62.1" text-anchor="middle">/api/applications</text><rect class="fl step" x="366.0" y="21.6" width="202.0" height="56.0" rx="6.0"/><text class="ft" x="467.0" y="45.1" text-anchor="middle">Servidor lê o catálogo e</text><text class="ft" x="467.0" y="62.1" text-anchor="middle">devolve JSON</text><path class="fl decision" d="M702.8 14.0L793.6 49.6L702.8 85.2L612.0 49.6Z"/><text class="ft" x="702.8" y="53.6" text-anchor="middle">Resposta ok?</text><rect class="fl step" x="875.0" y="30.1" width="167.0" height="39.0" rx="6.0"/><text class="ft" x="958.5" y="53.6" text-anchor="middle">View recebe a lista</text><rect class="fl step" x="854.0" y="137.2" width="209.0" height="56.0" rx="6.0"/><text class="ft" x="958.5" y="160.7" text-anchor="middle">View recebe null e erro é</text><text class="ft" x="958.5" y="177.7" text-anchor="middle">logado</text><rect class="fl end" x="1107.0" y="30.1" width="181.0" height="39.0" rx="19.5"/><text class="ft" x="1197.5" y="53.6" text-anchor="middle">Rota atual é aplicada</text><path class="ln " d="M125.0 49.6L169.0 49.6" marker-end="url(#d7fil)"/><path class="ln " d="M322.0 49.6L366.0 49.6" marker-end="url(#d7fil)"/><path class="ln " d="M568.0 49.6L612.0 49.6" marker-end="url(#d7fil)"/><path class="ln " d="M793.6 49.6L875.0 49.6" marker-end="url(#d7fil)"/><path class="ln " d="M702.8 85.2L702.8 111.2L958.5 111.2L958.5 137.2" marker-end="url(#d7fil)"/><path class="ln " d="M1042.0 43.1L1107.0 43.1" marker-end="url(#d7fil)"/><path class="ln " d="M1063.0 165.2L1085.0 165.2L1085.0 56.1L1107.0 56.1" marker-end="url(#d7fil)"/><text class="lb" x="834.3" y="43.6" text-anchor="middle">sim</text><text class="lb" x="709.8" y="102.2" text-anchor="start">não</text></svg></div><figcaption>Acontece uma vez, na partida, junto do estado do chat.</figcaption></figure>
+<h3>O que viaja</h3>
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que</th></tr>
+<tr><td>Navegador → servidor</td><td><code>GET /api/applications</code>, sem corpo</td></tr>
+<tr><td>Servidor → navegador</td><td><code>[{"id","name","summary","description"}, …]</code> na ordem do catálogo</td></tr>
+<tr><td><code>App</code> → <code>ApplicationsView</code></td><td>a lista (ou <code>null</code>) em <code>setCatalog</code>; o id da rota em <code>open</code></td></tr>
+<tr><td><code>ApplicationsView</code> → <code>App</code></td><td>só o id clicado, ou o pedido de voltar</td></tr>
+</table></div>
+<h3>Análise</h3>
+<p>Custo: nenhum (lê um dicionário em memória; sem modelo). Estado: o endereço é a única fonte de verdade do que está aberto; a view guarda só a lista e o id atual. Concorrência: a rota é apenas leitura; sem risco. Ponto de parada: o clique em <code>Esegui</code>.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Situação</th><th>Esperado</th><th>Tratado por</th><th>Evidência</th></tr><tr><td>S1</td><td>principal</td><td>A pessoa clica em <code>Applicazioni</code>, depois no cartão <code>Parser</code>.</td><td>Vê a lista, depois a página do parser com a descrição e o botão <code>Esegui</code>.</td><td>passo do fluxo “Clique em Applicazioni”, passo do fluxo “Mostra os cartões (ou Nessuna applicazione)”, passo do fluxo “Mostra nome, descrição e botão Esegui”, <a href="#class-App"><code>App.openApplications</code></a>, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td><td>suposto</td></tr><tr><td>S2</td><td>principal</td><td>Clica em <code>Esegui</code> na página do parser.</td><td>Nada acontece (decisão do pedido); o botão existe e tem aparência de ativo.</td><td>passo do fluxo “Esegui: nada ainda”, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td><td>suposto</td></tr><tr><td>S3</td><td>alternativo</td><td>Recarrega a página em <code>#applicazioni/parser</code> ou volta pelo histórico do navegador.</td><td>A mesma página reaparece; o endereço é a única fonte do que está aberto.</td><td><a href="#class-App"><code>App.route</code></a>, <a href="#class-App"><code>App.start</code></a>, passo do fluxo “Endereço vira #applicazioni e o App decide o painel”</td><td>suposto</td></tr><tr><td>S8</td><td>alternativo</td><td>Com Applicazioni aberta, clica em <code>Nuovo</code>, numa conversa ou abre as impostazioni.</td><td>Applicazioni fecha e a destinação abre; nunca dois painéis ao mesmo tempo.</td><td><a href="#class-App"><code>App.route</code></a>, <a href="#class-App"><code>App.leaveApplications</code></a></td><td>suposto</td></tr><tr><td>S4</td><td>borda</td><td>Endereço <code>#applicazioni/inexistente</code>.</td><td>Mensagem <code>Applicazione non trovata</code> com link de volta à lista.</td><td>passo do fluxo “Applicazione non trovata + link de volta”, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td><td>suposto</td></tr><tr><td>S5</td><td>borda</td><td>Catálogo vazio.</td><td>Lista com a frase <code>Nessuna applicazione</code>.</td><td>passo do fluxo “Mostra os cartões (ou Nessuna applicazione)”, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td><td>suposto</td></tr><tr><td>S6</td><td>falha</td><td><code>GET /api/applications</code> falha (servidor caiu ou erro 500).</td><td>Chat e restante seguem; a página mostra <code>Applicazioni non disponibili</code>; erro logado uma vez. (<code>ApplicationsUnavailable</code>)</td><td>passo do fluxo “Applicazioni non disponibili”, <a href="#class-App"><code>App.start</code></a>, <a href="#class-ApplicationsView"><code>ApplicationsView.setCatalog</code></a></td><td>suposto</td></tr><tr><td>S7</td><td>operação</td><td>Tela estreita (até 820px).</td><td>Botão de abrir a barra lateral aparece no topo da página; a lista vira uma coluna.</td><td><a href="#class-ApplicationsView"><code>ApplicationsView.open</code></a>, <a href="#class-App"><code>App.constructor</code></a></td><td>suposto</td></tr><tr><td>S9</td><td>operação</td><td>Alguém cadastra uma segunda aplicação em <code>catalog.py</code>.</td><td>Aparece na lista e tem página própria sem alterar JavaScript, CSS nem rota.</td><td><a href="#class-Application"><code>Application</code></a>, <a href="#class-list_applications"><code>list_applications.list_applications</code></a>, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></td><td>suposto</td></tr></table></div>
+</section>
+
+<section id="class-diagram"><h2>7. Diagrama de classes</h2>
+<p>Lê-se da direita para a esquerda: o navegador pede ao <code>Handler</code>, que traduz o catálogo (<code>Application</code>) com <code>list_applications</code>. No front, o <code>App</code> é o centro: cria a view, pede a lista ao <code>ApiClient</code> e muda o endereço. A view e a barra lateral não chamam o servidor nem o endereço: avisam o <code>App</code> por callbacks, regra que o front já segue.</p>
+<div class="box"><strong>Sobre o aviso de ciclo.</strong> <code>App</code> cria a view e a view chama de volta o <code>App</code>, mas só por funções injetadas no construtor, não por import: nenhuma classe depende do arquivo da outra. É o mesmo desenho de <code>Sidebar</code> e <code>SearchDialog</code> hoje.</div>
+<figure class="class_diagram"><div class="canvas"><svg viewBox="0 0 1122 673" width="1122" height="673" role="img" aria-label="Diagrama de classes"><defs><marker id="d8arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d8fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d8tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d8dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d8odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><a href="#class-Application"><rect class="bx" x="14.0" y="14.0" width="157.4" height="107.0"/><rect class="hd" x="15.0" y="15.0" width="155.4" height="43"/><text class="st" x="92.7" y="32.0" text-anchor="middle">«dataclass frozen»</text><text class="nm" x="92.7" y="50.0" text-anchor="middle">Application</text><line class="sp" x1="14.0" y1="58.0" x2="171.4" y2="58.0"/><text x="25.0" y="76.0">+ name: str</text><text x="25.0" y="93.0">+ summary: str</text><text x="25.0" y="110.0">+ description: str</text></a><a href="#class-list_applications"><rect class="bx" x="310.8" y="31.0" width="339.9" height="73.0"/><rect class="hd" x="311.8" y="32.0" width="337.9" height="43"/><text class="st" x="480.7" y="49.0" text-anchor="middle">«function»</text><text class="nm" x="480.7" y="67.0" text-anchor="middle">list_applications</text><line class="sp" x1="310.8" y1="75.0" x2="650.6" y2="75.0"/><text x="321.8" y="93.0">+ list_applications(): list[dict[str, str]]</text></a><a href="#class-Handler"><rect class="bx ext" x="848.9" y="22.5" width="193.9" height="90.0"/><rect class="hd" x="849.9" y="23.5" width="191.9" height="43"/><text class="st" x="945.9" y="40.5" text-anchor="middle">«class»</text><text class="nm" x="945.9" y="58.5" text-anchor="middle">Handler</text><line class="sp" x1="848.9" y1="66.5" x2="1042.8" y2="66.5"/><text x="859.9" y="84.5">+ do_GET(): None</text><text x="859.9" y="101.5">- _applications(): None</text></a><a href="#class-ApiClient"><rect class="bx ext" x="819.7" y="238.5" width="252.3" height="73.0"/><rect class="hd" x="820.7" y="239.5" width="250.3" height="43"/><text class="st" x="945.8" y="256.5" text-anchor="middle">«class»</text><text class="nm" x="945.8" y="274.5" text-anchor="middle">ApiClient</text><line class="sp" x1="819.7" y1="282.5" x2="1072.0" y2="282.5"/><text x="830.7" y="300.5">+ applications(): Promise&lt;list&gt;</text></a><a href="#class-ApplicationsView"><rect class="bx" x="310.8" y="173.0" width="339.9" height="204.0"/><rect class="hd" x="311.8" y="174.0" width="337.9" height="43"/><text class="st" x="480.7" y="191.0" text-anchor="middle">«class»</text><text class="nm" x="480.7" y="209.0" text-anchor="middle">ApplicationsView</text><line class="sp" x1="310.8" y1="217.0" x2="650.6" y2="217.0"/><text x="321.8" y="235.0">- catalog: list | null = null</text><text x="321.8" y="252.0">- current: string | null = null</text><line class="sp" x1="310.8" y1="263.0" x2="650.6" y2="263.0"/><text x="321.8" y="281.0">+ constructor(onOpen: (id: string) =&gt; void,</text><text x="350.9" y="298.0">onMenu: () =&gt; void): None</text><text x="321.8" y="315.0">+ setCatalog(items: list | null): None</text><text x="321.8" y="332.0">+ open(id: string = &quot;&quot;): None</text><text x="321.8" y="349.0">+ close(): None</text><text x="321.8" y="366.0">+ isOpen(): boolean</text></a><a href="#class-Sidebar"><rect class="bx ext" x="299.8" y="480.0" width="361.8" height="90.0"/><rect class="hd" x="300.8" y="481.0" width="359.8" height="43"/><text class="st" x="480.7" y="498.0" text-anchor="middle">«class»</text><text class="nm" x="480.7" y="516.0" text-anchor="middle">Sidebar</text><line class="sp" x1="299.8" y1="524.0" x2="661.6" y2="524.0"/><text x="310.8" y="542.0">+ constructor(actions: object): None</text><text x="310.8" y="559.0">+ setApplicationsActive(active: boolean): None</text></a><a href="#class-App"><rect class="bx ext" x="783.2" y="429.0" width="325.3" height="192.0"/><rect class="hd" x="784.2" y="430.0" width="323.3" height="43"/><text class="st" x="945.8" y="447.0" text-anchor="middle">«class»</text><text class="nm" x="945.8" y="465.0" text-anchor="middle">App</text><line class="sp" x1="783.2" y1="473.0" x2="1108.5" y2="473.0"/><text x="794.2" y="491.0">+ constructor(): None</text><text x="794.2" y="508.0">+ start(): None</text><text x="794.2" y="525.0">+ route(): None</text><text x="794.2" y="542.0">+ openApplications(id: string = &quot;&quot;): None</text><text x="794.2" y="559.0">+ leaveApplications(): None</text><text x="794.2" y="576.0">+ renderTitle(): None</text><text x="794.2" y="593.0">+ newChat(): None</text><text x="794.2" y="610.0">+ openSession(id: string): None</text></a><path class="ln " d="M945.8 621.0L945.8 647.0L715.4 647.0L715.4 241.0L650.6 241.0" marker-start="url(#d8dia)"/><path class="ln " d="M783.2 525.0L729.4 525.0L729.4 510.0L661.6 510.0" marker-start="url(#d8dia)"/><path class="ln dashed" d="M945.8 429.0L945.8 311.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M945.9 238.5L945.9 112.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M848.9 67.5L650.6 67.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M310.8 67.5L171.4 67.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M661.6 540.0L729.4 540.0L729.4 573.0L783.2 573.0" marker-end="url(#d8arr)"/><path class="ln dashed" d="M650.6 309.0L729.4 309.0L729.4 477.0L783.2 477.0" marker-end="url(#d8arr)"/><text class="lb" x="830.6" y="641.0" text-anchor="middle">cria e liga</text><text class="lb" x="756.3" y="519.0" text-anchor="middle">aciona</text><text class="lb" x="952.8" y="374.2" text-anchor="start">pede a lista</text><text class="lb" x="952.9" y="179.5" text-anchor="start">HTTP GET</text><text class="lb" x="749.8" y="61.5" text-anchor="middle">pede a lista</text><text class="lb" x="241.1" y="61.5" text-anchor="middle">lê o catálogo</text><text class="lb" x="695.5" y="534.0" text-anchor="middle">callback</text><text class="lb" x="736.4" y="397.0" text-anchor="start">callbacks</text></svg></div><figcaption>Losango cheio: é dono · Losango vazio: guarda algo de outro dono · Linha tracejada: usa (seta aberta) ou cria (seta cheia) · Triângulo: herda (linha cheia) ou implementa (tracejada) · Borda tracejada: já existe. Clique numa classe para ler sobre ela.</figcaption></figure>
+<div class="scroll"><table><tr><th>Relação</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>App</code> → <code>ApplicationsView</code></td><td>é dono de</td><td>O <code>App</code> é o dono das views; a view só avisa por callback.</td></tr><tr><td><code>App</code> → <code>Sidebar</code></td><td>é dono de</td><td>O <code>App</code> diz à barra qual botão marcar.</td></tr><tr><td><code>App</code> → <code>ApiClient</code></td><td>usa</td><td>O <code>App</code> é quem fala com o servidor, nunca as views.</td></tr><tr><td><code>ApiClient</code> → <code>Handler</code></td><td>usa</td><td>Contrato da API entre navegador e servidor.</td></tr><tr><td><code>Handler</code> → <code>list_applications</code></td><td>usa</td><td>Mantém o formato do JSON fora do roteamento.</td></tr><tr><td><code>list_applications</code> → <code>Application</code></td><td>usa</td><td>A função transforma cada <code>Application</code> em dicionário.</td></tr><tr><td><code>Sidebar</code> → <code>App</code></td><td>usa</td><td>A barra não muda o endereço; avisa o <code>App</code>, dono das rotas.</td></tr><tr><td><code>ApplicationsView</code> → <code>App</code></td><td>usa</td><td>A view não muda o endereço; avisa o <code>App</code>.</td></tr></table></div>
+</section>
+
+<section id="classes"><h2>8. Classes e métodos</h2>
+<section class="class" id="class-Application">
+<h3>Application <span class="file">«dataclass frozen»</span> <span class="file">deep_agents/applications/catalog.py</span></h3>
+<p><strong>Responsabilidade:</strong> Descreve uma aplicação do jeito que as interfaces a mostram: nome, resumo de uma linha e descrição.</p>
+<p><strong>Muda quando:</strong> Uma interface passar a precisar de outro dado para mostrar a aplicação.</p>
+<p><strong>Por que existe:</strong> Hoje o catálogo guarda só uma frase por id; a página precisa de nome e de uma descrição maior, e <code>dict[str, str]</code> não comporta isso sem convenção escondida.</p>
+<p><strong>Por que fica separada:</strong> Sem ela a página teria nome e descrição escritos no JavaScript, e aplicação nova obrigaria a mexer nele (R6).</p>
+<p><strong>Teste isolado:</strong> <code>uv run python deep_agents/applications/catalog.py</code> confere que toda entrada tem nome, resumo e descrição não vazios.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>name: str</code></td><td>Título do cartão e da página.</td></tr><tr><td><code>summary: str</code></td><td>Uma linha para o cartão da lista.</td></tr><tr><td><code>description: str</code></td><td>Parágrafo da página: o que a aplicação faz.</td></tr></table></div>
+</section>
+<section class="class" id="class-list_applications">
+<h3>list_applications <span class="file">«function»</span> <span class="file">deep_agents/frontend/web/server/applications.py</span></h3>
+<p><strong>Responsabilidade:</strong> Transforma o catálogo na lista de dicionários que a API devolve.</p>
+<p><strong>Muda quando:</strong> O formato da resposta mudar.</p>
+<p><strong>Por que existe:</strong> Mantém o <code>Handler</code> sem conhecer o catálogo e dá um ponto que se testa sem abrir um servidor.</p>
+<p><strong>Por que fica separada:</strong> Ter o <code>asdict</code> dentro do <code>Handler</code> misturaria HTTP com formato de dados e obrigaria o teste a subir um servidor.</p>
+<p><strong>Teste isolado:</strong> Chamar a função e comparar com o catálogo; sem rede.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ list_applications(): list[dict[str, str]]</code></p><p>Um item por aplicação: <code>id</code> mais os campos de <code>Application</code>.</p><dl><dt>Retorno</dt><dd>Lista em vez de dicionário porque a ordem do catálogo é a ordem dos cartões.</dd><dt>Por quê</dt><dd>É a tradução entre catálogo (Python) e JSON; fica numa função porque não guarda estado.</dd><dt>Usado por</dt><dd><a href="#class-Handler"><code>Handler._applications</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-Handler">
+<h3>Handler <span class="file">«class»</span> <span class="file">deep_agents/frontend/web/server/app.py</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Já roteia os GET em JSON; ganha uma rota.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ do_GET(): None</code></p><p>Despacha <code>/api/applications</code> para <code>_applications</code>.</p><dl><dt>Por quê</dt><dd>Ponto onde todas as rotas GET entram.</dd><dt>Usado por</dt><dd>navegador</dd></dl></div>
+<div class="method"><p class="sig"><code>- _applications(): None</code></p><p>Responde a lista em JSON; falha vira 500 com erro logado.</p><dl><dt>Por quê</dt><dd>Segue o padrão de <code>_usage</code> e <code>_export</code>: um método por rota, com o tratamento de erro dele.</dd><dt>Usado por</dt><dd><a href="#class-Handler"><code>Handler.do_GET</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-ApiClient">
+<h3>ApiClient <span class="file">«class»</span> <span class="file">deep_agents/frontend/web/chat/js/core/api.js</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Único lugar que conhece as rotas do servidor.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ applications(): Promise&lt;list&gt;</code></p><p>GET <code>/api/applications</code>.</p><dl><dt>Por quê</dt><dd>Mesmo formato de <code>usage()</code>: uma linha em cima de <code>request</code>.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.start</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-ApplicationsView">
+<h3>ApplicationsView <span class="file">«class»</span> <span class="file">deep_agents/frontend/web/chat/js/views/applications.js</span></h3>
+<p><strong>Responsabilidade:</strong> Desenha a página de aplicações no painel principal: a lista de cartões, a página de uma aplicação e os avisos de vazio, de não encontrada e de indisponível.</p>
+<p><strong>Muda quando:</strong> A aparência da página mudar ou o botão de rodar ganhar comportamento.</p>
+<p><strong>Por que existe:</strong> É a única peça nova de interface; cada tela do front tem uma view por classe (settings, busca, composer).</p>
+<p><strong>Por que fica separada:</strong> Um painel com três estados (lista, detalhe, aviso) desenhado a partir do endereço; no <code>App</code> viraria mais um bloco de DOM numa classe que só deve ligar peças.</p>
+<p><strong>Teste isolado:</strong> Montar com uma lista de exemplo e conferir que <code>open()</code> e <code>open("parser")</code> produzem os textos esperados (sem servidor).</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>catalog: list | null = null</code></td><td>Lista recebida; <code>null</code> quer dizer que o carregamento falhou, o que difere de lista vazia.</td></tr><tr><td><code>current: string | null = null</code></td><td>Id aberto ou <code>""</code> para a lista; <code>null</code> com a página fechada. Evita redesenhar quando o endereço repete.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ constructor(onOpen: (id: string) =&gt; void, onMenu: () =&gt; void): None</code></p><p>Guarda os callbacks e pega o nó <code>#apps</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>onOpen</code></td><td><code>(id: string) =&gt; void</code></td><td>Cartão ou link de volta clicado: quem muda o endereço é o <code>App</code>.</td></tr><tr><td><code>onMenu</code></td><td><code>() =&gt; void</code></td><td>Abre a barra lateral em tela estreita, onde o botão do topo some.</td></tr></table></div><dl><dt>Por quê</dt><dd>Dependências por construtor, como as outras views.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.constructor</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ setCatalog(items: list | null): None</code></p><p>Guarda a lista e redesenha se a página já estiver aberta.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>items</code></td><td><code>list | null</code></td><td>Resposta da API, ou <code>null</code> se falhou.</td></tr></table></div><dl><dt>Por quê</dt><dd>O catálogo chega depois de a view existir (assíncrono).</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.start</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ open(id: string = &quot;&quot;): None</code></p><p>Marca o painel, desenha lista, detalhe ou aviso conforme o catálogo e o id.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>id</code></td><td><code>string</code></td><td>Aplicação a mostrar; vazio mostra a lista.</td></tr></table></div><dl><dt>Por quê</dt><dd>Ponto único de entrada: o <code>App</code> só diz qual endereço está ativo.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.route</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ close(): None</code></p><p>Esvazia e esconde o painel.</p><dl><dt>Por quê</dt><dd>Par de <code>open</code>; libera o painel para chat e settings.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.route</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ isOpen(): boolean</code></p><p>Diz se a página está aberta (getter).</p><dl><dt>Por quê</dt><dd>O <code>App</code> precisa saber para o título da aba e para o botão da barra lateral.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.renderTitle</code></a>, <a href="#class-App"><code>App.route</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-Sidebar">
+<h3>Sidebar <span class="file">«class»</span> <span class="file">deep_agents/frontend/web/chat/js/views/sidebar.js</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Dona do menu lateral; ganha o botão e o destaque dele.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ constructor(actions: object): None</code></p><p>Liga o clique do botão novo, fechando o cassetto antes.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>actions</code></td><td><code>object</code></td><td>Ganha <code>onApplications</code>.</td></tr></table></div><dl><dt>Por quê</dt><dd>Mesmo tratamento de <code>Nuovo</code> e <code>Cerca</code>.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.constructor</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ setApplicationsActive(active: boolean): None</code></p><p>Marca o botão com <code>aria-current="page"</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>active</code></td><td><code>boolean</code></td><td>A página está aberta?</td></tr></table></div><dl><dt>Por quê</dt><dd>Mostra onde a pessoa está; só o <code>App</code> sabe da rota.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.route</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-App">
+<h3>App <span class="file">«class»</span> <span class="file">deep_agents/frontend/web/chat/js/main.js</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Cria as peças e as liga; dono das rotas por hash.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ constructor(): None</code></p><p>Cria a <code>ApplicationsView</code> e passa os callbacks.</p><dl><dt>Por quê</dt><dd>Único ponto de montagem.</dd><dt>Usado por</dt><dd>navegador</dd></dl></div>
+<div class="method"><p class="sig"><code>+ start(): None</code></p><p>Carrega o catálogo antes de aplicar a rota inicial.</p><dl><dt>Por quê</dt><dd>Sem a lista pronta, um endereço salvo mostraria <code>non trovata</code> por engano.</dd><dt>Usado por</dt><dd>navegador</dd></dl></div>
+<div class="method"><p class="sig"><code>+ route(): None</code></p><p>Lê o hash e abre settings, applicazioni ou o chat, fechando os outros.</p><dl><dt>Por quê</dt><dd>Já decide o painel; ganha o caso novo.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.start</code></a>, <a href="#class-App"><code>App.openApplications</code></a>, <a href="#class-App"><code>App.leaveApplications</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ openApplications(id: string = &quot;&quot;): None</code></p><p>Muda o endereço (<code>pushState</code>) e chama <code>route</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>id</code></td><td><code>string</code></td><td>Aplicação a abrir; vazio é a lista.</td></tr></table></div><dl><dt>Por quê</dt><dd>Gêmea de <code>openSettings</code>; dá ao botão voltar do navegador o que esperar.</dd><dt>Usado por</dt><dd><a href="#class-Sidebar"><code>Sidebar.constructor</code></a>, <a href="#class-ApplicationsView"><code>ApplicationsView.constructor</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ leaveApplications(): None</code></p><p>Se a página estiver aberta, limpa o endereço e chama <code>route</code>.</p><dl><dt>Por quê</dt><dd>Gêmea de <code>closeSettings</code>; <code>Nuovo</code> e abrir uma conversa precisam sair de Applicazioni.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.newChat</code></a>, <a href="#class-App"><code>App.openSession</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ renderTitle(): None</code></p><p>Título da aba <code>Applicazioni - Deep Agents</code> quando a página está aberta.</p><dl><dt>Por quê</dt><dd>Mesma regra do título das impostazioni.</dd><dt>Usado por</dt><dd><a href="#class-App"><code>App.route</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ newChat(): None</code></p><p>Sai de Applicazioni antes de abrir a conversa nova.</p><dl><dt>Por quê</dt><dd>Já fecha as impostazioni; ganha a mesma saída.</dd><dt>Usado por</dt><dd><a href="#class-Sidebar"><code>Sidebar.constructor</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ openSession(id: string): None</code></p><p>Sai de Applicazioni antes de retomar a conversa.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>id</code></td><td><code>string</code></td><td>Conversa a retomar.</td></tr></table></div><dl><dt>Por quê</dt><dd>Mesmo motivo de <code>newChat</code>.</dd><dt>Usado por</dt><dd><a href="#class-Sidebar"><code>Sidebar.constructor</code></a></dd></dl></div>
+</section>
+</section>
+
+<section id="interactions"><h2>9. Interações</h2>
+<figure class="sequence"><div class="canvas"><svg viewBox="0 0 935 452" width="935" height="452" role="img" aria-label="Partida: carregar o catálogo"><defs><marker id="d9arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d9fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d9tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d9dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d9odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><line class="life" x1="69.0" y1="46" x2="69.0" y2="442.0"/><rect class="bx" x="14.0" y="12" width="110.0" height="34"/><text class="nm" x="69.0" y="34" text-anchor="middle">App</text><line class="life" x1="219.0" y1="46" x2="219.0" y2="442.0"/><rect class="bx" x="164.0" y="12" width="110.0" height="34"/><text class="nm" x="219.0" y="34" text-anchor="middle">ApiClient</text><line class="life" x1="445.5" y1="46" x2="445.5" y2="442.0"/><rect class="bx" x="390.5" y="12" width="110.0" height="34"/><text class="nm" x="445.5" y="34" text-anchor="middle">Handler</text><line class="life" x1="635.5" y1="46" x2="635.5" y2="442.0"/><rect class="bx" x="551.0" y="12" width="169.1" height="34"/><text class="nm" x="635.5" y="34" text-anchor="middle">list_applications</text><line class="life" x1="840.5" y1="46" x2="840.5" y2="442.0"/><rect class="bx" x="760.1" y="12" width="160.8" height="34"/><text class="nm" x="840.5" y="34" text-anchor="middle">ApplicationsView</text><path class="ln " d="M69.0 90.0H219.0" marker-end="url(#d9fil)"/><text class="lb big" x="79.0" y="83.0">1 applications()</text><path class="ln " d="M219.0 136.0H445.5" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="129.0">2 do_GET(/api/applications)</text><path class="ln " d="M445.5 182.0H635.5" marker-end="url(#d9fil)"/><text class="lb big" x="455.5" y="175.0">3 list_applications()</text><path class="ln dashed" d="M635.5 228.0H445.5" marker-end="url(#d9fil)"/><text class="lb big" x="455.5" y="221.0">4 lista de dicionários</text><path class="ln dashed" d="M445.5 274.0H219.0" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="267.0">5 JSON</text><path class="ln dashed" d="M219.0 320.0H69.0" marker-end="url(#d9fil)"/><text class="lb big" x="79.0" y="313.0">6 lista</text><path class="ln " d="M69.0 366.0H840.5" marker-end="url(#d9fil)"/><text class="lb big" x="79.0" y="359.0">7 setCatalog(lista)</text><path class="ln " d="M69.0 400.0H103.0V420.0H70.0" marker-end="url(#d9fil)"/><text class="lb big" x="111.0" y="414.0">8 route()</text></svg></div><figcaption>O catálogo chega antes de a rota inicial ser aplicada.</figcaption></figure>
+<p>O catálogo chega antes da rota inicial: um endereço salvo (<code>#applicazioni/parser</code>) já encontra a lista.</p>
+<figure class="sequence"><div class="canvas"><svg viewBox="0 0 573 360" width="573" height="360" role="img" aria-label="Abrir a lista e a página de uma aplicação"><defs><marker id="d10arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d10fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d10tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d10dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d10odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><line class="life" x1="69.0" y1="46" x2="69.0" y2="350.0"/><rect class="bx" x="14.0" y="12" width="110.0" height="34"/><text class="nm" x="69.0" y="34" text-anchor="middle">Sidebar</text><line class="life" x1="244.4" y1="46" x2="244.4" y2="350.0"/><rect class="bx" x="189.4" y="12" width="110.0" height="34"/><text class="nm" x="244.4" y="34" text-anchor="middle">App</text><line class="life" x1="478.2" y1="46" x2="478.2" y2="350.0"/><rect class="bx" x="397.8" y="12" width="160.8" height="34"/><text class="nm" x="478.2" y="34" text-anchor="middle">ApplicationsView</text><path class="ln " d="M69.0 90.0H244.4" marker-end="url(#d10fil)"/><text class="lb big" x="79.0" y="83.0">1 openApplications()</text><path class="ln " d="M244.4 124.0H278.4V144.0H245.4" marker-end="url(#d10fil)"/><text class="lb big" x="286.4" y="138.0">2 route()</text><path class="ln " d="M244.4 182.0H478.2" marker-end="url(#d10fil)"/><text class="lb big" x="254.4" y="175.0">3 open(&quot;&quot;)</text><path class="ln " d="M478.2 228.0H244.4" marker-end="url(#d10fil)"/><text class="lb big" x="254.4" y="221.0">4 openApplications(&quot;parser&quot;)</text><path class="ln " d="M244.4 262.0H278.4V282.0H245.4" marker-end="url(#d10fil)"/><text class="lb big" x="286.4" y="276.0">5 route()</text><path class="ln " d="M244.4 320.0H478.2" marker-end="url(#d10fil)"/><text class="lb big" x="254.4" y="313.0">6 open(&quot;parser&quot;)</text></svg></div><figcaption>Quem muda o endereço é sempre o App; a view só desenha.</figcaption></figure>
+<p>Quem muda o endereço é sempre o <code>App</code>; assim o botão voltar do navegador funciona sem a view saber dele.</p>
+</section>
+
+<section id="errors"><h2>10. Erros e logs</h2>
+<p>Um erro novo: o catálogo indisponível, tratado na partida. O <code>ApiClient.request</code> já registra a falha (log <code>api</code>); o <code>App.start</code> converte em <code>setCatalog(null)</code> e a view mostra <code>Applicazioni non disponibili</code>. No servidor, <code>_applications</code> devolve 500 com o erro logado, como <code>_usage</code>. Nada é repetido: cada erro é logado em um lugar.</p>
+<pre><code>└── ApplicationsUnavailable</code></pre><div class="scroll"><table><tr><th>Erro</th><th>Quando</th><th>O que quem chama faz</th></tr><tr><td><code>ApplicationsUnavailable</code></td><td><code>GET /api/applications</code> retorna erro ou a rede falha.</td><td>O <code>App</code> registra o erro uma vez (log de <code>ApiClient</code>) e entrega <code>null</code> à view, que mostra <code>Applicazioni non disponibili</code>; o resto do app segue.</td></tr></table></div>
+</section>
+
+<section id="usage"><h2>11. Como usar e expandir</h2>
+<h3>Rodar</h3>
+<pre>uv run python -m deep_agents.frontend.web.server     # raiz do repo; sobe o agente (as perguntas têm custo)
+# abrir o endereço impresso e clicar em Applicazioni na barra lateral</pre>
+<p>Abrir a página não chama o modelo e não custa nada.</p>
+<h3>Testar</h3>
+<pre>uv run --with pytest python -m pytest tests/test_applications_api.py tests/test_layers.py   # sem custo
+uv run python deep_agents/applications/catalog.py                                          # "catalog: ok"</pre>
+<h3>Estender</h3>
+<div class="scroll"><table>
+<tr><th>Preciso…</th><th>Faço…</th><th>Não toco…</th></tr>
+<tr><td>de uma aplicação nova na lista</td><td>uma linha em <code>APPLICATIONS</code></td><td>JavaScript, CSS, servidor</td></tr>
+<tr><td>de fazer o <code>Esegui</code> funcionar</td><td>passar um <code>onRun</code> à <code>ApplicationsView</code> e ligá-lo no <code>App</code></td><td>catálogo, rota da lista</td></tr>
+<tr><td>de uma tela própria para o parser</td><td>nova view (própria do parser) aberta por <code>App.route</code></td><td>a lista, o catálogo</td></tr>
+</table></div>
+</section>
+
+<section id="standards"><h2>12. Padrões de código</h2>
+<ul>
+<li>Docstring/comentário de uma linha por classe e por função, em português; sem comentários soltos no código (padrão de <code>js/views/*.js</code> e <code>server/*.py</code>).</li>
+<li>Todo método que pode falhar tem <code>try/catch</code> com <code>log.error</code>; sem repetir blocos.</li>
+<li>Dependências por construtor; o <code>App</code> é o único ponto de montagem.</li>
+<li>Camadas: <code>uv run --with pytest python -m pytest tests/test_layers.py</code>.</li>
+<li>Sem script inline nem CDN (CSP <code>script-src 'self'</code>).</li>
+</ul>
+</section>
+
+<section id="patterns"><h2>13. Design patterns e enxugamento</h2>
+<div class="scroll"><table><tr><th>Pattern</th><th>Onde</th><th>Sinal que justifica</th><th>Sem ele</th></tr><tr><td>Registry (catálogo)</td><td><a href="#class-Application"><code>Application</code></a></td><td>Já existe: as interfaces leem aplicações de um único lugar, e <code>agents/catalog.py</code> faz o mesmo para agentes.</td><td>A lista de aplicações apareceria duplicada no JavaScript e a aplicação nova obrigaria a mexer nele.</td></tr><tr><td>Injeção por construtor (callbacks)</td><td><a href="#class-ApplicationsView"><code>ApplicationsView</code></a></td><td>Regra do front: view não chama servidor nem outra view.</td><td>A view importaria <code>ApiClient</code> e as rotas, quebrando a regra que mantém as views testáveis sozinhas.</td></tr></table></div>
+<div class="scroll"><table><tr><th>Pattern</th><th>Por que não agora</th><th>Quando rever</th></tr><tr><td>Estado da rota em objeto próprio (Router)</td><td>Só há dois painéis por hash (settings e applicazioni); o <code>App.route</code> já os trata com duas expressões regulares.</td><td>Quando houver um terceiro painel por hash.</td></tr><tr><td>Uma classe por aplicação no front (Strategy)</td><td>Todas se mostram do mesmo jeito: nome, descrição, botão. A diferença está só nos dados.</td><td>Quando a primeira aplicação precisar de um formulário próprio (a tela do parser).</td></tr></table></div>
+<h3>O que a segunda passada mudou</h3>
+<div class="scroll"><table><tr><th>Medida</th><th>Primeiro desenho</th><th>Desenho enxuto</th></tr><tr><td>Classes</td><td>3</td><td>3</td></tr><tr><td>Métodos</td><td>6</td><td>6</td></tr><tr><td>Erros</td><td>1</td><td>1</td></tr><tr><td>Requisitos</td><td>7</td><td>7</td></tr><tr><td>Cenários</td><td>9</td><td>9</td></tr></table></div><div class="scroll"><table><tr><th>Elemento</th><th>Decisão</th><th>Motivo</th></tr><tr><td><code>ApplicationsRoute</code></td><td>removido</td><td>Classe para ler o hash: duas expressões regulares em <code>App.route</code> já bastam, como no caso das impostazioni.</td></tr><tr><td><code>ApplicationCard</code></td><td>fundido → <a href="#class-ApplicationsView"><code>ApplicationsView</code></a></td><td>O cartão são 6 linhas de DOM, só usadas aqui; uma classe a mais sem outro uso.</td></tr><tr><td><code>ApplicationsService</code></td><td>removido</td><td>Intermediária entre <code>Handler</code> e catálogo; <code>list_applications</code> já faz esse papel sem classe nem estado.</td></tr><tr><td><code>ApplicationsView.onRun</code></td><td>removido</td><td>O botão não faz nada ainda; um callback sem consumidor é peça sem uso. Entra quando o parser for integrado.</td></tr><tr><td><code>Application.icon</code></td><td>removido</td><td>Seria nome de ícone do front dentro do catálogo (acoplamento); o cartão usa a inicial do nome.</td></tr><tr><td><code>ApplicationsView.isOpen</code></td><td>questionado e mantido</td><td>Usado pelo <code>App</code> para o título da aba e pelo destaque do botão.</td></tr></table></div>
+</section>
+
+<section id="plan"><h2>14. Plano</h2>
+<ol>
+<li>Catálogo: <code>Application</code> + entrada do parser em italiano; <code>catalog.py</code> roda e imprime <code>catalog: ok</code>.</li>
+<li>Servidor: <code>applications.py</code> e a rota; <code>tests/test_applications_api.py</code> passa.</li>
+<li>Front: <code>ApiClient.applications</code>, <code>ApplicationsView</code>, <code>applications.css</code>, <code>index.html</code>, <code>Sidebar</code> e <code>App</code>; <code>node --check</code> nos módulos.</li>
+<li>Conferir no navegador (claro/escuro, estreito, reload no endereço, id inexistente, servidor sem catálogo) e rodar <code>tests/test_layers.py</code>.</li>
+</ol>
+<h3>Resultado</h3>
+<p>Preenchido ao fim da implementação (ver mensagem de entrega).</p>
+</section>
+
+<section id="to-check"><h2>15. Para você conferir</h2>
+<ol>
+<li><strong>Botão <code>Esegui</code> sem efeito.</strong> Como pedido: existe, parece ativo e não faz nada. Alternativa: desabilitado, ou com um aviso `in arrivo`. Mudaria só a view.</li>
+<li><strong>Catálogo com nome, resumo e descrição</strong> em italiano (e não em português, como a frase de hoje). Alternativa: texto em português e tradução no front. Mudaria <code>catalog.py</code>.</li>
+<li><strong>Referência de design ausente.</strong> A pasta <code>frontend_reference/</code> está vazia; o padrão veio do front atual. Se houver prints, o ajuste é só em <code>applications.css</code>.</li>
+<li><strong>Posição do botão</strong>: logo abaixo de <code>Cerca</code>, com ícone de quatro quadrados. Alternativa: na parte de baixo, junto à conta.</li>
+<li><strong>Doc do projeto.</strong> <code>deep_agents/CLAUDE.md</code> não foi atualizado (não foi pedido).</li>
+</ol>
+</section>
+
+<section id="convention"><h2>16. Convenção desta pasta</h2>
+<p>Pasta: <code>deep_agents/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>, com <code>index.html</code> gerado de <code>source/</code>. Este relatório é de uma <em>feature</em>; depois de implementado não é reescrito, e a próxima mudança (por exemplo a tela do parser) ganha a sua própria pasta.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
