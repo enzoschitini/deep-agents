@@ -2,6 +2,12 @@
 > Fetch the complete documentation index at: https://docs.langchain.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
+uv run python -m deep_agents.agents.parser "seu texto"
+
+uv run python deep_agents/agents/parser/test/teste.py --offline
+
+uv run python deep_agents/agents/parser/test/json_to_model_cases.py
+
 # Structured output
 
 Structured output allows agents to return data in a specific, predictable format. Instead of parsing natural language responses, you get structured data in the form of JSON objects, [Pydantic models](https://docs.pydantic.dev/latest/concepts/models/#basic-model-usage), or dataclasses that your application can use directly.

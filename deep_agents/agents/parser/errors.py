@@ -1,7 +1,7 @@
 """Erros do parser e a política única de tratamento e registro.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python prototypes/parsers/errors.py
+    uv run python deep_agents/agents/parser/errors.py
 
 Confere: uma falha chega com o tipo certo e é registrada uma única vez.
 Esperado na última linha: "errors: ok".

@@ -25,7 +25,7 @@ th{background:var(--accent-soft)}
 <p class="meta">Tipo: manutenção · Data: 2026-11-29 · Status: concluído · Revê uma decisão da <a href="../2026-11-29-refatoracao-parser/index.html">refatoração</a></p>
 
 <h2>Sintoma e reprodução</h2>
-<pre><code>python prototypes/parsers/cli.py
+<pre><code>python deep_agents/agents/parser/cli.py
 ModuleNotFoundError: No module named 'prototypes'</code></pre>
 <p>10 dos 13 arquivos com teste isolado falhavam assim. Só passavam os que não importam o pacote: <code>errors</code>, <code>fakes</code> e o <code>schema</code> da tarefa.</p>
 

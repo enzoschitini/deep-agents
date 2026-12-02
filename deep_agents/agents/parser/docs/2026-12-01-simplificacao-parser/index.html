@@ -73,7 +73,7 @@ svg .d{stroke-dasharray:6 4}
 <main>
 
 <h1>Parser de texto para JSON: simplificação</h1>
-<p class="meta">Tipo: refatoração (simplificar) · Escopo: <code>prototypes/parsers/</code> · Data: 2026-12-01 · Sucede <code>2026-11-29-refatoracao-parser</code> · <span class="tag">Proposta</span></p>
+<p class="meta">Tipo: refatoração (simplificar) · Escopo: <code>deep_agents/agents/parser/</code> · Data: 2026-12-01 · Sucede <code>2026-11-29-refatoracao-parser</code> · <span class="tag">Proposta</span></p>
 
 <h2 id="problema">1. O problema</h2>
 <p>O fluxo é simples: <strong>entra</strong> texto + prompt de sistema + schema + configurações; <strong>sai</strong> um JSON (<code>dict</code>). A refatoração anterior resolveu as falhas (laço sem teto, erros sem nome, entrada sem validação), mas pagou com estrutura demais: cada responsabilidade virou uma classe, e cada classe tem uma única implementação.</p>
@@ -238,8 +238,8 @@ svg .d{stroke-dasharray:6 4}
 
 <h2 id="extensao">9. Extensão sem refatorar</h2>
 <p>Nova tarefa = <strong>um novo arquivo em <code>tasks/</code></strong> com <code>SCHEMA</code> e <code>SYSTEM_PROMPT</code>. A classe não muda:</p>
-<pre><code>from prototypes.parsers.parser import TextParser
-from prototypes.parsers.tasks import triagem_ticket
+<pre><code>from deep_agents.agents.parser.parser import TextParser
+from deep_agents.agents.parser.tasks import triagem_ticket
 
 parser = TextParser()
 result = parser.parse(texto, triagem_ticket.SYSTEM_PROMPT, triagem_ticket.SCHEMA)</code></pre>

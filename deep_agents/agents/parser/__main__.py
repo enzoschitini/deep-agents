@@ -1,12 +1,12 @@
 """Ponto de entrada: analisa um texto e escreve o JSON.
 
 Como usar, na raiz do repositório (chama o modelo real, usa a chave do .env e tem custo):
-    uv run python -m prototypes.parsers "seu texto"
-    uv run python -m prototypes.parsers "seu texto" --log-level INFO
-    uv run python -m prototypes.parsers "seu texto" --model openai:gpt-6.1-sol --max-tokens 4096
+    uv run python -m deep_agents.agents.parser "seu texto"
+    uv run python -m deep_agents.agents.parser "seu texto" --log-level INFO
+    uv run python -m deep_agents.agents.parser "seu texto" --model openai:gpt-6.1-sol --max-tokens 4096
 
 Sem texto, analisa um exemplo. Para ver as opções, sem custo:
-    uv run python -m prototypes.parsers --help
+    uv run python -m deep_agents.agents.parser --help
 """
 
 import argparse
@@ -17,13 +17,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from dotenv import load_dotenv
 
-from prototypes.parsers.errors import (
+from deep_agents.agents.parser.errors import (
     ConfigurationError,
     ExtractionError,
     InvalidInputError,
@@ -32,9 +32,9 @@ from prototypes.parsers.errors import (
     ParserError,
     guarded,
 )
-from prototypes.parsers.logging_setup import configure_logging
-from prototypes.parsers.parser import ParserConfig, TextParser
-from prototypes.parsers.tasks.comment_analysis import SYSTEM_PROMPT, AnaliseComentario
+from deep_agents.agents.parser.logging_setup import configure_logging
+from deep_agents.agents.parser.parser import ParserConfig, TextParser
+from deep_agents.agents.parser.tasks.comment_analysis import SYSTEM_PROMPT, AnaliseComentario
 
 EXIT_CODES: dict[type[ParserError], int] = {
     InvalidInputError: 2,
@@ -58,7 +58,7 @@ Gosto do produto e recomendaria o fone para amigos, mas não a loja. Se acontece
 def read_arguments(argv: Sequence[str]) -> argparse.Namespace:
     """Interpreta argv."""
     reader = argparse.ArgumentParser(
-        prog="python -m prototypes.parsers",
+        prog="python -m deep_agents.agents.parser",
         description="Analisa um texto e devolve um JSON.",
     )
     reader.add_argument("text", nargs="*", help="texto a analisar; sem ele, usa um exemplo")

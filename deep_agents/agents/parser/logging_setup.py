@@ -1,7 +1,7 @@
 """Configuração dos logs do parser.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python prototypes/parsers/logging_setup.py
+    uv run python deep_agents/agents/parser/logging_setup.py
 
 Confere: reconfigurar não duplica linhas; nível desconhecido é rejeitado.
 Esperado na última linha: "logging_setup: ok". As mensagens de erro antes dela são provocadas pelo teste.
@@ -10,7 +10,7 @@ Esperado na última linha: "logging_setup: ok". As mensagens de erro antes dela 
 import logging
 import sys
 
-from prototypes.parsers.errors import LOGGER_NAME, ConfigurationError, guarded
+from deep_agents.agents.parser.errors import LOGGER_NAME, ConfigurationError, guarded
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
