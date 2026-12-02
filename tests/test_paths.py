@@ -12,8 +12,8 @@ def test_package_and_data_dirs_point_to_the_same_places_as_before():
     assert paths.DATA_DIR == REPO / "deep_agents" / "data"
 
 
-def test_code_dirs_are_the_three_layers():
-    assert paths.CODE_DIRS == tuple(REPO / "deep_agents" / name for name in ("harness", "agents", "frontend"))
+def test_code_dirs_are_the_layers():
+    assert paths.CODE_DIRS == tuple(REPO / "deep_agents" / name for name in ("harness", "agents", "applications", "frontend"))
 
 
 def test_tracing_default_folder_stays_under_data():

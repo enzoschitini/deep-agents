@@ -1,7 +1,7 @@
 """Dublês para exercitar o parser sem rede nem chave de API.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/agents/parser/test/fakes.py
+    uv run python deep_agents/applications/parser/test/fakes.py
 
 Confere: o modelo falso responde conforme o roteiro.
 Esperado na última linha: "fakes: ok".

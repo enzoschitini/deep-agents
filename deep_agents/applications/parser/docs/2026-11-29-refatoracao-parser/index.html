@@ -80,7 +80,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 <main>
 
 <h1>Parser de texto para JSON: arquitetura da refatoração</h1>
-<p class="meta">Tipo: refatoração · Escopo: <code>deep_agents/agents/parser/</code> · Data: 2026-11-29 · <span class="tag">Concluído em 2026-11-29</span></p>
+<p class="meta">Tipo: refatoração · Escopo: <code>deep_agents/applications/parser/</code> · Data: 2026-11-29 · <span class="tag">Concluído em 2026-11-29</span></p>
 
 <h2 id="resumo">1. Resumo</h2>
 <div class="box">
@@ -161,7 +161,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 <div class="scroll">
 <table>
 <tr><th>Antes</th><th>Depois</th><th>Por quê</th></tr>
-<tr><td><code>python deep_agents/agents/parser/test.py</code></td><td><code>python -m deep_agents.agents.parser</code></td><td><code>test.py</code> não é um teste; <code>__main__.py</code> segue a convenção de <code>deep_agents/cli</code></td></tr>
+<tr><td><code>python deep_agents/applications/parser/test.py</code></td><td><code>python -m deep_agents.applications.parser</code></td><td><code>test.py</code> não é um teste; <code>__main__.py</code> segue a convenção de <code>deep_agents/cli</code></td></tr>
 <tr><td><code>Parser()</code></td><td><code>build_parser(COMMENT_ANALYSIS)</code></td><td>As dependências passam a ser recebidas, não criadas dentro da classe</td></tr>
 <tr><td>Repetição sem teto</td><td>No máximo 3 chamadas ao modelo por texto</td><td>F1, F2, F3</td></tr>
 <tr><td>Timeout e retries do SDK</td><td><code>timeout=60</code>, <code>max_retries=2</code></td><td>F8: o limite fica explícito e configurável</td></tr>
@@ -192,7 +192,7 @@ svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
 </div>
 
 <h2 id="arquitetura">5. Arquitetura</h2>
-<pre><code>deep_agents/agents/parser/
+<pre><code>deep_agents/applications/parser/
 ├── __init__.py              só a docstring do pacote
 ├── __main__.py              ponto de entrada: .env, ParserCli, código de saída
 ├── cli.py                   ParserCli
@@ -531,22 +531,22 @@ def _report(logger: logging.Logger, error: ParserError) -&gt; None:
 
 <h2 id="uso">10. Como usar e expandir</h2>
 <h3>Terminal</h3>
-<pre><code>python -m deep_agents.agents.parser "O app é ótimo, mas a entrega atrasou 5 dias."
-python -m deep_agents.agents.parser "..." --model anthropic:claude-sonnet-5-5 --max-tokens 2048
-python -m deep_agents.agents.parser "..." --log-level INFO</code></pre>
+<pre><code>python -m deep_agents.applications.parser "O app é ótimo, mas a entrega atrasou 5 dias."
+python -m deep_agents.applications.parser "..." --model anthropic:claude-sonnet-5-5 --max-tokens 2048
+python -m deep_agents.applications.parser "..." --log-level INFO</code></pre>
 <h3>Teste do fluxo completo</h3>
 <p>A partir da raiz do repositório, com o ambiente virtual do projeto. O botão Play também funciona neste arquivo.</p>
 <div class="scroll"><table>
 <tr><th>Comando</th><th>Faz</th></tr>
-<tr><td><code>uv run python deep_agents/agents/parser/teste.py --offline</code></td><td>Dez cenários com modelo falso, sem chave e sem custo: sucesso, correção e cada falha, com o código de saída e o número de chamadas. As linhas <code>ERROR</code> são esperadas</td></tr>
-<tr><td><code>uv run python deep_agents/agents/parser/teste.py</code></td><td>Fluxo real com o texto de exemplo e logs <code>INFO</code>; usa a chave do <code>.env</code> e tem custo</td></tr>
-<tr><td><code>uv run python deep_agents/agents/parser/teste.py "seu texto"</code></td><td>Idem, com o seu texto; aceita <code>--model</code> e <code>--max-tokens</code></td></tr>
+<tr><td><code>uv run python deep_agents/applications/parser/teste.py --offline</code></td><td>Dez cenários com modelo falso, sem chave e sem custo: sucesso, correção e cada falha, com o código de saída e o número de chamadas. As linhas <code>ERROR</code> são esperadas</td></tr>
+<tr><td><code>uv run python deep_agents/applications/parser/teste.py</code></td><td>Fluxo real com o texto de exemplo e logs <code>INFO</code>; usa a chave do <code>.env</code> e tem custo</td></tr>
+<tr><td><code>uv run python deep_agents/applications/parser/teste.py "seu texto"</code></td><td>Idem, com o seu texto; aceita <code>--model</code> e <code>--max-tokens</code></td></tr>
 </table></div>
 <h3>Código</h3>
-<pre><code>from deep_agents.agents.parser.errors import ParserError
-from deep_agents.agents.parser.factory import build_parser
-from deep_agents.agents.parser.settings import ParserSettings
-from deep_agents.agents.parser.tasks.comment_analysis.task import COMMENT_ANALYSIS
+<pre><code>from deep_agents.applications.parser.errors import ParserError
+from deep_agents.applications.parser.factory import build_parser
+from deep_agents.applications.parser.settings import ParserSettings
+from deep_agents.applications.parser.tasks.comment_analysis.task import COMMENT_ANALYSIS
 
 parser = build_parser(COMMENT_ANALYSIS, ParserSettings.build(model_spec="openai:gpt-6.1-sol"))
 for text in texts:
@@ -575,7 +575,7 @@ for text in texts:
 <tr><td>Erros</td><td><code>@guarded</code> em todo método e função</td><td>Leitura por <code>ast</code></td></tr>
 <tr><td>Logs</td><td>Só <code>logging</code>, logger sob <code>parsers</code>; <code>print</code> apenas para o resultado e os testes isolados</td><td>Busca</td></tr>
 <tr><td>Acoplamento</td><td>Dependências pelo construtor; concretas só em <code>factory.py</code></td><td>Tabela de importações da seção 5</td></tr>
-<tr><td>Teste isolado</td><td>Cada módulo com classe ou função termina num <code>if __name__ == "__main__":</code> curto, sem rede</td><td><code>python -m deep_agents.agents.parser.&lt;módulo&gt;</code></td></tr>
+<tr><td>Teste isolado</td><td>Cada módulo com classe ou função termina num <code>if __name__ == "__main__":</code> curto, sem rede</td><td><code>python -m deep_agents.applications.parser.&lt;módulo&gt;</code></td></tr>
 </table></div>
 <pre><code>class InputValidator:
     """Decide se um texto pode ser enviado ao modelo.
@@ -675,7 +675,7 @@ if __name__ == "__main__":
 <ol>
 <li><strong>Números:</strong> 3 tentativas, 20.000 caracteres, timeout de 60 s, 2 retries.</li>
 <li><strong><code>max_tokens=1024</code> mantido.</strong> Em modelo de raciocínio o texto de raciocínio também consome o limite; um comentário longo pode ser cortado. Com a mudança, isso vira um erro claro. Subir para 4096 é uma alternativa.</li>
-<li><strong><code>test.py</code> sai</strong> e a entrada passa a ser <code>python -m deep_agents.agents.parser</code> (o Play em <code>__main__.py</code> continua funcionando). Na aprovação foi pedido um <code>teste.py</code> para o fluxo completo.</li>
+<li><strong><code>test.py</code> sai</strong> e a entrada passa a ser <code>python -m deep_agents.applications.parser</code> (o Play em <code>__main__.py</code> continua funcionando). Na aprovação foi pedido um <code>teste.py</code> para o fluxo completo.</li>
 <li><strong>Testes isolados só com <code>python -m</code></strong>, para não repetir ajuste de <code>sys.path</code> em todos os arquivos.</li>
 <li><strong>Erros pelo decorator <code>@guarded</code></strong>, em vez de <code>try/except</code> escrito em cada método.</li>
 <li><strong>Uma chamada real à API</strong> no passo 7, que tem custo.</li>
@@ -684,7 +684,7 @@ if __name__ == "__main__":
 
 <h2 id="convencao">15. Convenção desta pasta</h2>
 <p>Cada implementação ganha uma pasta com um <code>index.html</code> escrito antes do código:</p>
-<pre><code>deep_agents/agents/parser/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/index.html
+<pre><code>deep_agents/applications/parser/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/index.html
 tipo: refatoracao | manutencao | feature</code></pre>
 <div class="scroll"><table>
 <tr><th>Seção</th><th>Refatoração</th><th>Manutenção</th><th>Feature</th></tr>

@@ -64,7 +64,7 @@ pre.solo{margin:10px 0}
 <main>
 
 <h1>JSON para classe Pydantic: guia de uso</h1>
-<p class="meta">Módulo: <code>deep_agents/agents/parser/json_to_model.py</code> · Data: 2026-12-01 · Público: quem escreve os JSONs · <span class="tag">Extra, não altera o parser</span></p>
+<p class="meta">Módulo: <code>deep_agents/applications/parser/json_to_model.py</code> · Data: 2026-12-01 · Público: quem escreve os JSONs · <span class="tag">Extra, não altera o parser</span></p>
 
 <h2 id="visao">1. Visão geral</h2>
 <p>Você entrega um JSON (um <code>dict</code> ou o texto JSON) e recebe uma <strong>classe</strong> Pydantic v2 (<code>type[BaseModel]</code>) criada com <code>pydantic.create_model</code>. Essa classe é passada a <code>TextParser.parse(text, system_prompt, schema)</code> como qualquer schema escrito à mão. O módulo não altera <code>parser.py</code>, <code>errors.py</code>, <code>tasks/</code> nem o fluxo do <code>TextParser.parse</code>.</p>
@@ -128,7 +128,7 @@ def json_to_model(
 <li>Cada chamada cria classes <strong>novas</strong> (sem cache). <code>JsonModelBuilder</code> só guarda <code>max_depth</code>; uma instância pode ser reutilizada.</li>
 <li>Ao terminar com sucesso, <code>build</code> registra no logger <code>JsonModelBuilder</code>: <code>modelo criado: nome=... modo=... classes=...</code>.</li>
 </ul>
-<pre class="solo"><code>from deep_agents.agents.parser.json_to_model import json_to_model
+<pre class="solo"><code>from deep_agents.applications.parser.json_to_model import json_to_model
 
 Pedido = json_to_model({"numero": 1042, "cliente": {"nome": "Ana"}}, "Pedido")
 Contato = json_to_model(spec_json_texto)   # com "$fields": modo spec
@@ -186,7 +186,7 @@ from uuid import UUID
 
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, StringConstraints
 
-from deep_agents.agents.parser.json_to_model import EMAIL_PATTERN
+from deep_agents.applications.parser.json_to_model import EMAIL_PATTERN
 
 Email = Annotated[str, StringConstraints(pattern=EMAIL_PATTERN)]</code></pre>
 
@@ -683,7 +683,7 @@ Ex.: <code>endereco_entrega</code> vira <code>EnderecoEntrega</code>; <code>pont
 <p>Comportamentos verificados nos testes: B01 (round-trip por alias e por nome com a classe de E26), B02 (<code>model_dump(mode="json")</code> da classe de S05 traz <code>"https://exemplo.com/"</code>, <code>"1.50"</code>, <code>"P1D"</code>), B03 (<code>json_to_model({"a": 1}) is not json_to_model({"a": 1})</code>), B04 (com S10, <code>score=2</code> falha com <code>ValidationError</code> do Pydantic, não do pacote), B05 (<code>TextParser.parse</code> com a classe de S17 e um modelo de teste devolve <code>{"first-name": "Ana"}</code>).</p>
 
 <h2 id="erros">6. Erros</h2>
-<p>O módulo só usa a hierarquia de <code>deep_agents/agents/parser/errors.py</code>; nenhuma exceção nova.</p>
+<p>O módulo só usa a hierarquia de <code>deep_agents/applications/parser/errors.py</code>; nenhuma exceção nova.</p>
 <ul>
 <li><code>InvalidInputError</code>: a entrada não pode ser lida como JSON utilizável (forma, tamanho, tipos Python, ciclo). Corrija o JSON.</li>
 <li><code>ConfigurationError</code>: a entrada foi lida, mas descreve um modelo inválido (spec, nomes, parâmetros). Corrija a especificação ou a chamada.</li>
@@ -828,7 +828,7 @@ class Produto(BaseModel):
 <p><strong>Por quê:</strong> <code>autor</code> é <code>null</code> num irmão, então é anulável; <code>nota</code> mistura <code>int</code> e <code>float</code>, vira <code>float</code>, e está presente em todos, então é obrigatório; <code>tags</code> tem uma lista vazia que se funde com <code>list[str]</code>; <code>resposta</code> falta num irmão e é <code>null</code> em outro, vira <code>Resposta | None = None</code>; <code>verificada</code> só aparece num irmão, então é opcional; <code>data</code> fica <code>str</code> (sem inferir data).</p>
 
 <h3>C3: especificação com restrições, <code>json_to_model(C3)</code></h3>
-<p>Reproduz <code>deep_agents/agents/parser/tasks/comment_analysis.py</code>. Critério de aceite: <code>json_to_model(C3).model_json_schema() == AnaliseComentario.model_json_schema()</code> (importado de <code>deep_agents.agents.parser.tasks.comment_analysis</code>). A classe equivalente é a própria <code>AnaliseComentario</code> (com <code>PontoLevantado</code>) desse módulo.</p>
+<p>Reproduz <code>deep_agents/applications/parser/tasks/comment_analysis.py</code>. Critério de aceite: <code>json_to_model(C3).model_json_schema() == AnaliseComentario.model_json_schema()</code> (importado de <code>deep_agents.applications.parser.tasks.comment_analysis</code>). A classe equivalente é a própria <code>AnaliseComentario</code> (com <code>PontoLevantado</code>) desse módulo.</p>
 <div class="pair"><div><pre><code>{
   "$name": "AnaliseComentario",
   "$description": "Análise estruturada de um comentário ou texto de opinião.",
@@ -860,7 +860,7 @@ class Produto(BaseModel):
     "resumo": {"type": "str", "description": "Resumo do comentário em uma frase"},
     "sugestao_resposta": {"type": "str?", "description": "Sugestão curta de resposta à pessoa, ou null se não precisar de resposta"}
   }
-}</code></pre></div><div><pre><code>from deep_agents.agents.parser.tasks.comment_analysis import AnaliseComentario
+}</code></pre></div><div><pre><code>from deep_agents.applications.parser.tasks.comment_analysis import AnaliseComentario
 
 # Equivalente: a própria AnaliseComentario
 # (com a classe aninhada PontoLevantado)

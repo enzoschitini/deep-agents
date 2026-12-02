@@ -1,7 +1,7 @@
 """Casos do contrato de json_to_model: entrada, classe equivalente e erro esperado.
 
 Como testar, na raiz do repositório (sem API):
-    uv run python deep_agents/agents/parser/test/json_to_model_cases.py
+    uv run python deep_agents/applications/parser/test/json_to_model_cases.py
 
 Confere: E01–E31, S01–S21 e C1–C3 (model_json_schema() da classe gerada igual ao da classe escrita à mão),
 X01–X39 (tipo da exceção) e B01–B05 (comportamento, inclusive TextParser.parse com ScriptedModel).
@@ -27,9 +27,9 @@ if str(ROOT) not in sys.path:
 
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
-from deep_agents.agents.parser.errors import ConfigurationError, InvalidInputError, ParserError, guarded
-from deep_agents.agents.parser.json_to_model import EMAIL_PATTERN, JsonModelBuilder, json_to_model
-from deep_agents.agents.parser.tasks.comment_analysis import AnaliseComentario
+from deep_agents.applications.parser.errors import ConfigurationError, InvalidInputError, ParserError, guarded
+from deep_agents.applications.parser.json_to_model import EMAIL_PATTERN, JsonModelBuilder, json_to_model
+from deep_agents.applications.parser.tasks.comment_analysis import AnaliseComentario
 
 Email = Annotated[str, StringConstraints(pattern=EMAIL_PATTERN)]
 
@@ -939,8 +939,8 @@ def b04() -> bool:
 @guarded()
 def b05() -> bool:
     """A classe de S17 funciona em TextParser.parse com o modelo de roteiro."""
-    from deep_agents.agents.parser.parser import ParserConfig, TextParser
-    from deep_agents.agents.parser.test.fakes import ScriptedModel, tool_reply
+    from deep_agents.applications.parser.parser import ParserConfig, TextParser
+    from deep_agents.applications.parser.test.fakes import ScriptedModel, tool_reply
 
     model = json_to_model(S17)
     scripted = ScriptedModel(replies=[tool_reply("Contato", {"first-name": "Ana"})])
