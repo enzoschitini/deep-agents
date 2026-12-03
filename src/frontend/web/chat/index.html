@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles/files.css">
   <link rel="stylesheet" href="styles/applications.css">
   <link rel="stylesheet" href="styles/agents.css">
+  <link rel="stylesheet" href="knowledge/knowledge.css">
   <script src="js/theme_boot.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -73,6 +74,7 @@
         <button type="button" class="side-item" id="newChat" title="New chat (Ctrl+Shift+O)"><span class="new-badge"><svg class="icon"><use href="#i-plus"/></svg></span><span class="side-label">New</span></button>
         <button type="button" class="side-item" id="searchBtn" title="Search (Ctrl+K)"><span class="side-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="side-label">Search</span><kbd class="side-label">Ctrl K</kbd></button>
         <button type="button" class="side-item" id="appsBtn" title="Applications"><span class="side-icon"><svg class="icon"><use href="#i-apps"/></svg></span><span class="side-label">Applications</span></button>
+        <button type="button" class="side-item" id="knowledgeBtn" title="Knowledge"><span class="side-icon"><svg class="icon"><use href="#i-database"/></svg></span><span class="side-label">Knowledge</span></button>
       </nav>
       <div class="side-scroll" id="history"></div>
       <button type="button" class="account" id="accountBtn" aria-haspopup="menu" title="Settings">
@@ -93,6 +95,7 @@
       <button type="button" class="icon-btn settings-side-btn" id="settingsSide" aria-label="Show sidebar"><svg class="icon"><use href="#i-panel"/></svg></button>
       <div class="settings" id="settings" hidden></div>
       <div class="apps" id="apps" hidden></div>
+      <div class="kb" id="knowledge" hidden></div>
       <div class="scroll" id="scroll"><div class="column" id="thread" aria-live="polite"></div></div>
       <div class="dock">
         <button type="button" class="to-bottom" id="toBottom" aria-label="Scroll to bottom" hidden><svg class="icon"><use href="#i-down"/></svg></button>

@@ -48,7 +48,7 @@ export class ApplicationsView {
     this.current = null;
     this.running = false;
     this.leaveWorkspace();
-    delete this.main.dataset.panel;
+    if (this.main.dataset.panel === "applications") delete this.main.dataset.panel;
     this.node.hidden = true;
     this.node.replaceChildren();
   }
