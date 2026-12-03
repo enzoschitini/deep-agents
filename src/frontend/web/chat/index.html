@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles/files.css">
   <link rel="stylesheet" href="styles/applications.css">
   <link rel="stylesheet" href="styles/agents.css">
+  <link rel="stylesheet" href="knowledge/knowledge.css">
   <script src="js/theme_boot.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -52,6 +53,9 @@
       <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5 12 15.5l5-5M5 20h14"/></symbol>
       <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/></symbol>
+      <symbol id="i-wand" viewBox="0 0 24 24"><path d="M5 19 16.500 7.500M14.500 5.500l4 4M18 3v3M16.500 4.500h3M7 4v2.500M5.800 5.200h2.400M20 14v2.500M18.800 15.200h2.400"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4.500v5M7 14.500v5"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c4 0 5 10 9 10h4M4 17h3c1.500 0 2.500-1 3.400-2.300M13.600 9.300C14.500 8 15 7 16 7h4M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
       <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
       <symbol id="i-clock"viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -73,6 +77,7 @@
         <button type="button" class="side-item" id="newChat" title="New chat (Ctrl+Shift+O)"><span class="new-badge"><svg class="icon"><use href="#i-plus"/></svg></span><span class="side-label">New</span></button>
         <button type="button" class="side-item" id="searchBtn" title="Search (Ctrl+K)"><span class="side-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="side-label">Search</span><kbd class="side-label">Ctrl K</kbd></button>
         <button type="button" class="side-item" id="appsBtn" title="Applications"><span class="side-icon"><svg class="icon"><use href="#i-apps"/></svg></span><span class="side-label">Applications</span></button>
+        <button type="button" class="side-item" id="knowledgeBtn" title="Knowledge"><span class="side-icon"><svg class="icon"><use href="#i-database"/></svg></span><span class="side-label">Knowledge</span></button>
       </nav>
       <div class="side-scroll" id="history"></div>
       <button type="button" class="account" id="accountBtn" aria-haspopup="menu" title="Settings">
@@ -93,6 +98,7 @@
       <button type="button" class="icon-btn settings-side-btn" id="settingsSide" aria-label="Show sidebar"><svg class="icon"><use href="#i-panel"/></svg></button>
       <div class="settings" id="settings" hidden></div>
       <div class="apps" id="apps" hidden></div>
+      <div class="kb" id="knowledge" hidden></div>
       <div class="scroll" id="scroll"><div class="column" id="thread" aria-live="polite"></div></div>
       <div class="dock">
         <button type="button" class="to-bottom" id="toBottom" aria-label="Scroll to bottom" hidden><svg class="icon"><use href="#i-down"/></svg></button>

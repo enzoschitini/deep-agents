@@ -1,7 +1,8 @@
 import { logger } from "../core/log.js";
 import { byId, el, icon } from "../ui/dom.js";
 import { appIcon } from "./app_icon.js";
-import { loadWorkspace } from "../../apps/registry.js";
+import { loadShowcase, loadWorkspace } from "../../apps/registry.js";
+import { Carousel } from "./carousel.js";
 
 const log = logger("applications");
 
@@ -48,7 +49,7 @@ export class ApplicationsView {
     this.current = null;
     this.running = false;
     this.leaveWorkspace();
-    delete this.main.dataset.panel;
+    if (this.main.dataset.panel === "applications") delete this.main.dataset.panel;
     this.node.hidden = true;
     this.node.replaceChildren();
   }
@@ -155,7 +156,22 @@ export class ApplicationsView {
     return el("div", { class: "app-meta" }, el("span", { class: "app-meta-label", text: label }), ...value);
   }
 
+  /** Preenche, sem bloquear a página, o carrossel (entre o texto e "Details") e os blocos depois de "Details". */
+  async fillShowcase(id, top, more) {
+    const showcase = await loadShowcase(id);
+    if (!showcase || !top.isConnected) return;
+    try {
+      top.replaceChildren(new Carousel({ slides: showcase.slides, label: "Screens" }).node);
+      more.replaceChildren(...showcase.sections.flatMap(({ title, build }) => [el("h2", { class: "app-block-title app-block-gap", text: title }), build()]));
+    } catch (error) {
+      log.error("vitrine não desenhada", id, error);
+    }
+  }
+
   detail(item) {
+    const top = el("div", { class: "app-showcase" });
+    const more = el("div", { class: "app-more" });
+    this.fillShowcase(item.id, top, more);
     return el("div", {},
       el("header", { class: "apps-header" }, this.menuButton(), this.backLink()),
       el("div", { class: "app-hero" },
@@ -166,12 +182,14 @@ export class ApplicationsView {
         el("button", { type: "button", class: "btn btn-primary app-run", text: "Run", onclick: () => this.onRun(item.id) })),
       el("div", { class: "app-body" },
         el("div", { class: "app-main" },
-          el("p", { class: "app-description", text: item.description }),
+          ...item.description.split("\n\n").map((text) => el("p", { class: "app-description", text })),
+          top,
           el("h2", { class: "app-block-title", text: "Details" }),
           el("dl", { class: "app-card-box" },
             this.fact("Identifier", el("code", { text: item.id })),
             this.fact("Type", KIND),
-            this.fact("Execution", "A single model call for a specific task, with no agent loop"))),
+            this.fact("Execution", "A single model call for a specific task, with no agent loop")),
+          more),
         el("aside", { class: "app-side" },
           this.meta("Developer", el("span", { text: AUTHOR })),
           this.meta("Execution", el("span", { text: "Local, on this computer" })),

@@ -29,6 +29,8 @@ export class Sidebar {
     byId("searchBtn").addEventListener("click", () => { this.closeDrawer(); actions.onSearch(); });
     this.applicationsButton = byId("appsBtn");
     this.applicationsButton.addEventListener("click", () => { this.closeDrawer(); actions.onApplications(); });
+    this.knowledgeButton = byId("knowledgeBtn");
+    this.knowledgeButton.addEventListener("click", () => { this.closeDrawer(); actions.onKnowledge(); });
     this.history.addEventListener("scroll", () => menu.close(), { passive: true });
     this.narrow.addEventListener("change", () => this.closeDrawer());
     this.setCollapsed(prefs.get("sidebarClosed", false));
@@ -50,6 +52,11 @@ export class Sidebar {
   setApplicationsActive(active) {
     if (active) this.applicationsButton.setAttribute("aria-current", "page");
     else this.applicationsButton.removeAttribute("aria-current");
+  }
+
+  setKnowledgeActive(active) {
+    if (active) this.knowledgeButton.setAttribute("aria-current", "page");
+    else this.knowledgeButton.removeAttribute("aria-current");
   }
 
   closeDrawer() {

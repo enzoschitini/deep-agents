@@ -21,8 +21,34 @@ APPLICATIONS: dict[str, Application] = {
         name="Parser",
         summary="Turns a text into JSON validated against a schema.",
         description=(
-            "Reads free-form text and turns it into JSON that follows a previously defined schema, "
-            "following a system prompt. The result is validated: if it does not match the schema, it is not accepted."
+            "Turn messy text into data you can trust. Paste an email, an invoice, a batch of reviews or a transcript, "
+            "describe the fields you want on a visual board, and get back clean JSON that follows your schema.\n\n"
+            "Every result is checked before you see it. If the model gets a value wrong, it is shown the error and "
+            "tries again, so what comes out is valid, typed and ready to plug into your code, spreadsheet or workflow."
+        ),
+    ),
+    # Front-end only for now: the screen simulates the images in the browser; there is no runner in `server/applications.py` yet.
+    "images": Application(
+        name="Image Studio",
+        summary="Chat your way to images, with full control over size, style and model.",
+        description=(
+            "Describe what you imagine and watch it appear. Chat with the studio, get one to four images at a time, "
+            "and keep going: ask for variations, open any picture full size or download it.\n\n"
+            "A side panel puts the controls in your hands: aspect ratio and resolution, style, model and quality, "
+            "temperature, guidance, seed, and the system and negative prompts that steer the result."
+        ),
+    ),
+    # Front-end only for now: the screen simulates the drafts in the browser; there is no runner in `server/applications.py` yet.
+    "content": Application(
+        name="Content Studio",
+        summary="Turns one idea into ready-to-post copy for every social channel.",
+        description=(
+            "Write the idea once and get a draft for each channel you pick: an Instagram caption, a LinkedIn post, "
+            "an X thread, a Reels script, a blog intro, a newsletter or ad copy, each in the shape the channel expects. "
+            "Every channel comes with variations, and you can refine any draft with a click or a sentence.\n\n"
+            "Optionally, ground the writing in your own material: pick a knowledge base, paste a text or add a link, "
+            "and the studio draws its facts from them and shows what it used. A side panel sets the tone, language, "
+            "length, audience, emoji, hashtags and call to action."
         ),
     ),
 }

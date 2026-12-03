@@ -16,6 +16,7 @@ import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
 import { ApplicationsView } from "./views/applications.js";
+import { KnowledgeView } from "../knowledge/view.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
@@ -25,6 +26,7 @@ const BUSY_MESSAGE = "A response is in progress: wait for it to finish.";
 const BRAND = "Deep Agents";
 const SETTINGS_ROUTE = /^#settings(?:\/([a-z]+))?$/;
 const APPLICATIONS_ROUTE = /^#applications(?:\/([\w-]+)(?:\/(run))?)?$/;
+const KNOWLEDGE_ROUTE = /^#knowledge(?:\/([\w-]+))?$/;
 const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
@@ -74,6 +76,7 @@ class App {
         onSelect: (id) => this.openSession(id),
         onSearch: () => this.search.open(this.store.state.sessions),
         onApplications: () => this.openApplications(),
+        onKnowledge: () => this.openKnowledge(),
       },
     });
     this.applications = new ApplicationsView({
@@ -84,6 +87,13 @@ class App {
         options: () => this.api.applicationOptions(id),
         run: (body) => this.api.runApplication(id, body),
       }),
+      onMenu: () => byId("app").classList.add("side-open"),
+    });
+    this.knowledge = new KnowledgeView({
+      onOpen: (id) => this.openKnowledge(id),
+      onNotice: (message) => this.toast.show(message),
+      confirm: (options) => this.dialog.confirm(options),
+      menu: this.menu,
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.settings = new SettingsView({
@@ -196,6 +206,7 @@ class App {
     let page = name.slice(0, 60);
     if (this.settings.isOpen) page = "Settings";
     else if (this.applications.isOpen) page = "Applications";
+    else if (this.knowledge.isOpen) page = "Knowledge";
     document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
@@ -220,7 +231,8 @@ class App {
   route() {
     const match = location.hash.match(SETTINGS_ROUTE);
     const apps = location.hash.match(APPLICATIONS_ROUTE);
-    if (match || apps) {
+    const knowledge = location.hash.match(KNOWLEDGE_ROUTE);
+    if (match || apps || knowledge) {
       this.menu.close();
       this.sidebar.closeDrawer();
       this.files.close();
@@ -229,7 +241,10 @@ class App {
     else this.settings.close();
     if (apps && !match) this.applications.open(apps[1] ?? "", apps[2] === "run");
     else this.applications.close();
+    if (knowledge && !match) this.knowledge.open(knowledge[1] ?? "");
+    else this.knowledge.close();
     this.sidebar.setApplicationsActive(this.applications.isOpen);
+    this.sidebar.setKnowledgeActive(this.knowledge.isOpen);
     this.renderTitle();
   }
 
@@ -240,6 +255,17 @@ class App {
 
   leaveApplications() {
     if (!this.applications.isOpen) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    this.route();
+  }
+
+  openKnowledge(id = "") {
+    history.pushState(null, "", id ? `#knowledge/${id}` : "#knowledge");
+    this.route();
+  }
+
+  leaveKnowledge() {
+    if (!this.knowledge.isOpen) return;
     history.replaceState(null, "", location.pathname + location.search);
     this.route();
   }
@@ -280,6 +306,7 @@ class App {
   async newChat() {
     this.closeSettings();
     this.leaveApplications();
+    this.leaveKnowledge();
     if (!this.guard()) return;
     if (await this.mutate(() => this.api.newSession(), { redraw: true })) this.composer.focus();
   }
@@ -287,6 +314,7 @@ class App {
   async openSession(id) {
     this.closeSettings();
     this.leaveApplications();
+    this.leaveKnowledge();
     if (id === this.store.state.session || !this.guard()) return;
     await this.mutate(() => this.api.resume(id), { redraw: true });
   }
@@ -328,6 +356,7 @@ class App {
     if (!this.guard()) return false;
     this.closeSettings();
     this.leaveApplications();
+    this.leaveKnowledge();
     if (!await this.mutate(() => this.api.setAgent(id), { redraw: true })) return false;
     this.prefs.set("agent", id);
     this.toast.show(`Now using ${this.agents.entry(id).name}. Started a new chat.`);
