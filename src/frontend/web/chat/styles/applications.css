@@ -37,7 +37,8 @@
 .app-run { height: 36px; padding: 0 20px; border-radius: 10px; }
 
 .app-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 48px; align-items: start; }
-.app-description { margin: 0 0 36px; font-size: 16px; line-height: 1.6; color: var(--text); max-width: 68ch; }
+.app-description { margin: 0 0 14px; font-size: 16px; line-height: 1.6; color: var(--text); max-width: 68ch; }
+.app-showcase { margin: 26px 0 40px; }
 .app-block-title { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .app-card-box { margin: 0; padding: 6px 20px; border-radius: 14px; background: var(--side); border: 1px solid var(--line); }
 .app-fact { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 14px 0; }
@@ -71,3 +72,26 @@
 
 .apps[data-mode="workspace"] { display: flex; overflow: hidden; }
 .apps-loading { margin: auto; color: var(--muted); }
+
+.car { outline: 0; }
+.car-view { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--side); }
+.car-track { display: flex; transition: transform .35s ease; touch-action: pan-y; }
+.car-slide { flex: none; width: 100%; }
+.car-arrow { position: absolute; top: 50%; translate: 0 -50%; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--overlay); border: 1px solid var(--line-strong); box-shadow: 0 4px 14px var(--shadow); opacity: 0; transition: opacity .15s; }
+.car-prev { left: 12px; rotate: 90deg; }
+.car-next { right: 12px; rotate: -90deg; }
+.car-view:hover .car-arrow, .car:focus-within .car-arrow { opacity: 1; }
+.car-arrow:hover { background: var(--active); }
+.car:focus-visible .car-view { outline: 2px solid var(--link); outline-offset: 2px; }
+.car-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-top: 16px; }
+.car-caption { min-width: 0; }
+.car-title { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.car-text { margin: 0; color: var(--text-2); line-height: 1.5; max-width: 60ch; }
+.car-dots { display: flex; gap: 8px; padding-top: 7px; }
+.car-dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--line-strong); transition: background .15s, width .15s; }
+.car-dot[aria-current="true"] { width: 22px; border-radius: 4px; background: var(--text); }
+@media (hover: none) { .car-arrow { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .car-track { transition: none; } }
+@media (max-width: 820px) { .car-foot { flex-direction: column-reverse; gap: 12px; } .car-dots { padding-top: 0; } }
+
+.app-more .app-block-title { margin-top: 44px; }

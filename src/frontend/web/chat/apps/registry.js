@@ -7,6 +7,11 @@ const WORKSPACES = {
   parser: { script: () => import("./parser/workspace.js"), style: new URL("./parser/parser.css", import.meta.url).href },
 };
 
+/** Vitrine na página da aplicação (carrossel e blocos de detalhes): `showcase.js` + `showcase.css` na mesma pasta. */
+const SHOWCASES = {
+  parser: { script: () => import("./parser/showcase.js"), style: new URL("./parser/showcase.css", import.meta.url).href },
+};
+
 export const hasWorkspace = (id) => id in WORKSPACES;
 
 function loadStyle(href) {
@@ -27,6 +32,19 @@ export async function loadWorkspace(id) {
     return module.default;
   } catch (error) {
     log.error("tela da aplicação não carregada", id, error);
+    return null;
+  }
+}
+
+/** Carrega a vitrine da aplicação (`{ slides, sections }`); `null` se ela não tiver uma ou se falhar. */
+export async function loadShowcase(id) {
+  const entry = SHOWCASES[id];
+  if (!entry) return null;
+  try {
+    const [module] = await Promise.all([entry.script(), loadStyle(entry.style)]);
+    return module;
+  } catch (error) {
+    log.error("vitrine da aplicação não carregada", id, error);
     return null;
   }
 }

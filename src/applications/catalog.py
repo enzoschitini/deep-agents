@@ -21,8 +21,10 @@ APPLICATIONS: dict[str, Application] = {
         name="Parser",
         summary="Turns a text into JSON validated against a schema.",
         description=(
-            "Reads free-form text and turns it into JSON that follows a previously defined schema, "
-            "following a system prompt. The result is validated: if it does not match the schema, it is not accepted."
+            "Turn messy text into data you can trust. Paste an email, an invoice, a batch of reviews or a transcript, "
+            "describe the fields you want on a visual board, and get back clean JSON that follows your schema.\n\n"
+            "Every result is checked before you see it. If the model gets a value wrong, it is shown the error and "
+            "tries again, so what comes out is valid, typed and ready to plug into your code, spreadsheet or workflow."
         ),
     ),
 }
