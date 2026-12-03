@@ -26,8 +26,6 @@ const GLYPHS = {
 
 const COLORS = { parser: 0, images: 3, content: 2 };
 
-const SQUIGGLES = ["M-2 38q6-8 12 0t12 0 12 0 12 0 12 0", "M-2 11q6-7 12 0t12 0 12 0 12 0 12 0"];
-
 const hashOf = (text) => [...text].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 997, 7);
 
 function node(tag, attrs) {
@@ -36,16 +34,12 @@ function node(tag, attrs) {
   return element;
 }
 
-/** Ícone de uma aplicação: fundo colorido com o rabisco do Claude e um desenho do que ela faz (letra se não houver). */
+/** Ícone de uma aplicação: fundo de cor sólida e um desenho do que ela faz (letra se não houver). */
 export function appIcon(id, name = "") {
   const svg = node("svg", { viewBox: "0 0 48 48", class: "app-glyph", "aria-hidden": "true" });
   const color = id in COLORS ? PALETTE[COLORS[id]] : PALETTE[hashOf(id || name) % PALETTE.length];
-  const clip = node("clipPath", { id: "app-glyph-clip" });
-  clip.append(node("rect", { width: 48, height: 48, rx: 12 }));
-  svg.append(node("defs", {}), node("rect", { width: 48, height: 48, rx: 12, fill: color }));
-  svg.firstChild.append(clip);
-  const art = node("g", { "clip-path": "url(#app-glyph-clip)", fill: "none", stroke: "#fff", "stroke-linecap": "round", "stroke-linejoin": "round" });
-  for (const d of SQUIGGLES) art.append(node("path", { d, "stroke-width": 2.4, opacity: 0.22 }));
+  svg.append(node("rect", { width: 48, height: 48, rx: 12, fill: color }));
+  const art = node("g", { fill: "none", stroke: "#fff", "stroke-linecap": "round", "stroke-linejoin": "round" });
   const glyph = GLYPHS[id];
   if (glyph) {
     for (const { d, w } of glyph) art.append(node("path", { d, "stroke-width": w }));

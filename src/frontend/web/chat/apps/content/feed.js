@@ -1,4 +1,5 @@
 import { el, icon } from "../../js/ui/dom.js";
+import { brandAvatar, logoMark } from "../../js/views/brand_avatar.js";
 import { logger } from "../../js/core/log.js";
 import { DraftCard } from "./card.js";
 import { STARTERS, modelById, money, platformById } from "./state.js";
@@ -41,7 +42,7 @@ export class Feed {
   empty() {
     const steps = [["1", "Write the idea"], ["2", "Pick the channels"], ["3", "Add sources", "optional"]];
     return el("section", { class: "cf-empty" },
-      el("div", { class: "cf-orb", "aria-hidden": "true" }, el("span", { class: "cf-orb-core" })),
+      el("div", { class: "cf-orb", "aria-hidden": "true" }, el("span", { class: "cf-orb-core" }, logoMark("orb-logo"))),
       el("h2", { class: "cf-empty-title", text: "What shall we write?" }),
       el("p", { class: "cf-empty-text", text: "One idea, every channel. Describe it below, choose where it goes and, if you like, ground it in your own documents." }),
       el("ol", { class: "cf-flow", "aria-label": "How it works" }, ...steps.map(([number, text, tag]) => el("li", { class: "cf-flow-step" },
@@ -80,7 +81,7 @@ export class Feed {
     delete batch.fresh;
     const meta = [plural(batch.drafts.length, "draft"), modelById(batch.model).name, `${batch.seconds.toFixed(1)} s`, `~${money(batch.cost)}`].join(" · ");
     return el("article", { class: "cf-msg cf-ai", "data-id": batch.id },
-      el("span", { class: "cf-avatar", "aria-hidden": "true" }, icon("sparkle", "icon-sm")),
+      brandAvatar(),
       el("div", { class: "cf-ai-body" },
         el("p", { class: "cf-reply", text: batch.reply }),
         grid,
@@ -105,7 +106,7 @@ export class Feed {
       return node;
     });
     const node = el("article", { class: "cf-msg cf-ai cf-pending", "aria-busy": "true" },
-      el("span", { class: "cf-avatar is-busy", "aria-hidden": "true" }, icon("sparkle", "icon-sm")),
+      brandAvatar(true),
       el("div", { class: "cf-ai-body" },
         el("ol", { class: "cf-phases", "aria-label": "Progress" }, ...steps),
         el("div", { class: "cf-grid", "data-count": String(skeletons.length) }, ...skeletons),
