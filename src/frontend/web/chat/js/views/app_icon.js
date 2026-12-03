@@ -16,9 +16,15 @@ const GLYPHS = {
     { d: "M21 20.5h.01", w: 3.4 },
     { d: "M38.5 6.5v6M35.5 9.5h6", w: 2.2 },
   ],
+  content: [
+    { d: "M14 15.5h20a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H25.5l-6 5v-5H14a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3z", w: 2.4 },
+    { d: "M17.5 22h13", w: 2.4 },
+    { d: "M17.5 27h7", w: 2.4 },
+    { d: "M39 5.5v6M36 8.5h6", w: 2.2 },
+  ],
 };
 
-const COLORS = { parser: 0, images: 3 };
+const COLORS = { parser: 0, images: 3, content: 2 };
 
 const SQUIGGLES = ["M-2 38q6-8 12 0t12 0 12 0 12 0 12 0", "M-2 11q6-7 12 0t12 0 12 0 12 0 12 0"];
 

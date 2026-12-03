@@ -38,6 +38,19 @@ APPLICATIONS: dict[str, Application] = {
             "temperature, guidance, seed, and the system and negative prompts that steer the result."
         ),
     ),
+    # Front-end only for now: the screen simulates the drafts in the browser; there is no runner in `server/applications.py` yet.
+    "content": Application(
+        name="Content Studio",
+        summary="Turns one idea into ready-to-post copy for every social channel.",
+        description=(
+            "Write the idea once and get a draft for each channel you pick: an Instagram caption, a LinkedIn post, "
+            "an X thread, a Reels script, a blog intro, a newsletter or ad copy, each in the shape the channel expects. "
+            "Every channel comes with variations, and you can refine any draft with a click or a sentence.\n\n"
+            "Optionally, ground the writing in your own material: pick a knowledge base, paste a text or add a link, "
+            "and the studio draws its facts from them and shows what it used. A side panel sets the tone, language, "
+            "length, audience, emoji, hashtags and call to action."
+        ),
+    ),
 }
 
 
