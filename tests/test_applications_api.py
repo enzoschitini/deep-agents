@@ -98,3 +98,20 @@ def test_an_unknown_application_is_a_404(base_url):
         post(f"{base_url}/api/applications/inexistente/run", {})
 
     assert error.value.code == 404
+
+
+@pytest.mark.parametrize("origin, host, allowed", [
+    (None, "localhost:8000", True),
+    ("http://localhost:8000", "localhost:8000", True),
+    ("https://deep-agents-kbba.onrender.com", "deep-agents-kbba.onrender.com", True),
+    ("https://evil.example.com", "deep-agents-kbba.onrender.com", False),
+    ("http://localhost:9999", "localhost:8000", False),
+    ("null", "localhost:8000", False),
+])
+def test_same_origin_accepts_http_and_https_for_the_same_host_only(origin, host, allowed):
+    from types import SimpleNamespace
+    from src.frontend.web.server.app import Handler
+
+    fake = SimpleNamespace(headers={"Origin": origin, "Host": host} if origin else {"Host": host})
+
+    assert Handler._same_origin(fake) is allowed

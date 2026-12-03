@@ -128,7 +128,8 @@ class Handler(SimpleHTTPRequestHandler):
     def _same_origin(self) -> bool:
         """Bloqueia POSTs vindos de outras páginas abertas no navegador (CSRF): o agente tem custo e acesso a arquivos."""
         origin = self.headers.get("Origin")
-        return origin is None or origin == f"http://{self.headers.get('Host')}"
+        host = self.headers.get("Host")
+        return origin is None or origin in (f"http://{host}", f"https://{host}")
 
     # ------------------------------------------------------------------- rotas
     def do_GET(self) -> None:
