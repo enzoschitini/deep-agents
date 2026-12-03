@@ -5,11 +5,13 @@ const log = logger("apps");
 /** Telas das aplicações: uma pasta por aplicação em `apps/<id>/`, com `workspace.js` (classe padrão) e seu `.css`. */
 const WORKSPACES = {
   parser: { script: () => import("./parser/workspace.js"), style: new URL("./parser/parser.css", import.meta.url).href },
+  images: { script: () => import("./images/workspace.js"), style: new URL("./images/images.css", import.meta.url).href },
 };
 
 /** Vitrine na página da aplicação (carrossel e blocos de detalhes): `showcase.js` + `showcase.css` na mesma pasta. */
 const SHOWCASES = {
   parser: { script: () => import("./parser/showcase.js"), style: new URL("./parser/showcase.css", import.meta.url).href },
+  images: { script: () => import("./images/showcase.js"), style: new URL("./images/showcase.css", import.meta.url).href },
 };
 
 export const hasWorkspace = (id) => id in WORKSPACES;

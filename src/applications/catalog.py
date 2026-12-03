@@ -27,6 +27,17 @@ APPLICATIONS: dict[str, Application] = {
             "tries again, so what comes out is valid, typed and ready to plug into your code, spreadsheet or workflow."
         ),
     ),
+    # Front-end only for now: the screen simulates the images in the browser; there is no runner in `server/applications.py` yet.
+    "images": Application(
+        name="Image Studio",
+        summary="Chat your way to images, with full control over size, style and model.",
+        description=(
+            "Describe what you imagine and watch it appear. Chat with the studio, get one to four images at a time, "
+            "and keep going: ask for variations, open any picture full size or download it.\n\n"
+            "A side panel puts the controls in your hands: aspect ratio and resolution, style, model and quality, "
+            "temperature, guidance, seed, and the system and negative prompts that steer the result."
+        ),
+    ),
 }
 
 
