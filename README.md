@@ -1,6 +1,6 @@
 <div align="center">
 
-# Trasumanar
+# Trasumanar · AI Ecosystem
 
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
 
