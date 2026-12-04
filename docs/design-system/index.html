@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Deep Agents · Design System</title>
+<link rel="icon" href="../../src/frontend/web/chat/icon.svg" type="image/svg+xml">
+<!-- CSS REAL do produto: os exemplos abaixo usam as classes verdadeiras e acompanham o código. -->
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/tokens.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/base.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/sidebar.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/composer.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/conversation.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/overlays.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/settings.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/files.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/applications.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/styles/agents.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/knowledge/knowledge.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/apps/parser/parser.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/apps/images/images.css">
+<link rel="stylesheet" href="../../src/frontend/web/chat/apps/content/content.css">
+<style>
+/* ===== Estilos da PÁGINA de documentação (prefixo ds-). Só usam tokens do produto. ===== */
+:root {
+  --warn: light-dark(#9a5b00, #f0b95a); --info: light-dark(#1757ac, #6aabf1);
+  --purple: light-dark(#6d3fc0, #b79cff); --pink: light-dark(#b02a6a, #f48fb8);
+  --k-llm: light-dark(#6d3fc0, #b79cff); --k-tool: light-dark(#1f7fb8, #5fb8e8); --k-chain: light-dark(#7b7b7b, #9a9a9a);
+  --k-subagent: light-dark(#c9731f, #f0a550); --k-skill: light-dark(#b02a6a, #f48fb8); --k-file: light-dark(#17795a, #5fd3a4);
+  --k-todos: light-dark(#4a55c4, #a5b4fc); --k-code: light-dark(#555555, #c8c8c8);
+  --c1: var(--chart); --c2: light-dark(#d97757, #e8916f); --c3: light-dark(#17795a, #5fd3a4); --c4: light-dark(#6d3fc0, #b79cff);
+  --c5: light-dark(#c9931f, #f0c35a); --c6: light-dark(#b02a6a, #f48fb8); --c7: light-dark(#1f9aa8, #5fd0dc); --c8: light-dark(#7b7b7b, #a8a8a8);
+}
+html { scroll-behavior: smooth; scroll-padding-top: 76px; height: auto; }
+body { overflow: auto; height: auto; }
+.ds-top { position: sticky; top: 0; z-index: 40; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ds-top strong { font: 500 18px/1 var(--serif); }
+.ds-top .ds-tag { font-size: 12px; color: var(--muted); padding: 2px 8px; border-radius: 99px; background: var(--hover); }
+.ds-top .ds-grow { flex: 1; }
+.ds-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+.ds-nav { position: sticky; top: 56px; align-self: start; height: calc(100dvh - 56px); overflow-y: auto; padding: 16px 12px 40px 20px; display: flex; flex-direction: column; gap: 1px; }
+.ds-nav h6 { margin: 14px 8px 4px; font-size: 12px; font-weight: 520; color: var(--muted); }
+.ds-nav a { display: block; padding: 5px 8px; border-radius: 8px; color: var(--text-2); text-decoration: none; }
+.ds-nav a:hover { background: var(--hover); color: var(--text); }
+.ds-nav a.on { background: var(--active); color: var(--text); font-weight: 520; }
+.ds-main { min-width: 0; padding: 36px 40px 120px; }
+.ds-sec { margin-bottom: 72px; }
+.ds-sec > h2 { margin: 0 0 6px; font: 400 32px/1.2 var(--serif); }
+.ds-sec > .ds-lead { margin: 0 0 28px; max-width: 70ch; color: var(--text-2); font-size: 16px; line-height: 1.6; }
+.ds-sec h3 { margin: 36px 0 6px; font-size: 18px; font-weight: 600; }
+.ds-sec h3 + .ds-lead { margin-top: 0; }
+.ds-sec h4 { margin: 24px 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ds-p { margin: 0 0 12px; max-width: 72ch; color: var(--text-2); line-height: 1.6; }
+.ds-p code, .ds-table code, .ds-lead code, li code { font: 12.5px var(--mono); padding: 1px 5px; border-radius: 4px; background: var(--hover); color: var(--text); }
+.ds-hero { padding: 24px 0 48px; border-bottom: 1px solid var(--line); margin-bottom: 56px; }
+.ds-hero h1 { margin: 12px 0 10px; font: 400 48px/1.1 var(--serif); }
+.ds-hero p { max-width: 64ch; margin: 0; font-size: 17px; line-height: 1.6; color: var(--text-2); }
+.ds-principles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 28px; counter-reset: p; }
+.ds-principle { counter-increment: p; padding: 16px; border-radius: 14px; background: var(--side); border: 1px solid var(--line); }
+.ds-principle::before { content: counter(p); display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 10px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 12px; font-weight: 600; }
+.ds-principle b { display: block; margin-bottom: 4px; }
+.ds-principle span { color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
+
+/* vitrine de exemplo */
+.ds-demo { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.ds-demo-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); background: var(--side); }
+.ds-demo-head b { font-size: 13px; font-weight: 560; }
+.ds-demo-head small { color: var(--muted); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-code-btn { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 12px; color: var(--muted); }
+.ds-code-btn:hover { background: var(--hover); color: var(--text); }
+.ds-stage { padding: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.ds-stage.col { flex-direction: column; align-items: stretch; }
+.ds-stage.block { display: block; }
+.ds-stage.alt { background: var(--side); }
+.ds-stage.pad0 { padding: 0; }
+.ds-code { display: none; margin: 0; padding: 14px 16px; max-height: 320px; overflow: auto; background: var(--code); border-top: 1px solid var(--line); font: 12.5px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; color: var(--text-2); }
+.ds-demo.show-code .ds-code { display: block; }
+.ds-note { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.ds-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+/* tabelas de documentação */
+.ds-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 18px; }
+.ds-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.ds-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text-2); }
+.ds-table td:first-child { color: var(--text); }
+.ds-scroll { overflow-x: auto; }
+
+/* cores */
+.ds-sw { border-radius: 12px; border: 1px solid var(--line); overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+.ds-sw-chips { display: grid; grid-template-columns: 1fr 1fr; height: 72px; }
+.ds-sw-chips i { display: block; position: relative; }
+.ds-sw-chips i.l { color-scheme: light; background: #fff; }
+.ds-sw-chips i.d { color-scheme: dark; background: #191919; }
+.ds-sw-chips i::after { content: ""; position: absolute; inset: 0; background: var(--tk); }
+.ds-sw-chips i.dark-text::after { content: "Aa"; display: grid; place-items: center; background: none; font: 600 20px var(--sans); color: var(--tk); }
+.ds-sw-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-sw-body code { font: 600 12.5px var(--mono); color: var(--text); background: none; padding: 0; }
+.ds-sw-body span { font-size: 12px; color: var(--muted); }
+.ds-sw-vals { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; font: 11.5px var(--mono); color: var(--text-2); margin-top: 4px; }
+.ds-sw-vals em { font-style: normal; color: var(--faint); }
+.ds-pal { display: flex; gap: 0; border-radius: 14px; overflow: hidden; height: 88px; border: 1px solid var(--line); }
+.ds-pal div { flex: 1; display: flex; align-items: flex-end; padding: 8px 10px; color: #fff; font: 12px var(--mono); }
+.ds-forced { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line-strong); }
+.ds-forced > div { padding: 20px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ds-forced > .f-l { color-scheme: light; }
+.ds-forced > .f-d { color-scheme: dark; }
+
+/* tipografia */
+.ds-type-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ds-type-row:last-child { border-bottom: 0; }
+.ds-type-meta { font: 12px/1.5 var(--mono); color: var(--muted); }
+.ds-type-meta b { color: var(--text); font-weight: 600; display: block; font-family: var(--sans); font-size: 12.5px; }
+.ds-fam { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ds-fam > div { padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--side); }
+.ds-fam .big { font-size: 56px; line-height: 1.05; margin-bottom: 8px; }
+.ds-fam small { display: block; color: var(--muted); font: 12px/1.5 var(--mono); margin-top: 8px; }
+
+/* espaçamento, raios, sombras */
+.ds-space { display: flex; flex-direction: column; gap: 6px; }
+.ds-space-row { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 12px; font: 12px var(--mono); color: var(--muted); }
+.ds-space-row i { display: block; height: 14px; border-radius: 3px; background: var(--accent); opacity: .85; }
+.ds-radii { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 14px; }
+.ds-radius { display: flex; flex-direction: column; gap: 8px; font: 12px var(--mono); color: var(--muted); }
+.ds-radius i { display: block; height: 72px; background: var(--active); border: 1px solid var(--line-strong); }
+.ds-radius b { color: var(--text); font-family: var(--sans); font-weight: 560; }
+.ds-elev { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; padding: 8px 4px; }
+.ds-elev > div { height: 110px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); padding: 14px; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; justify-content: flex-end; }
+.ds-elev b { color: var(--text); font-weight: 560; font-size: 13.5px; }
+.ds-motion { display: flex; flex-wrap: wrap; gap: 14px; }
+.ds-motion button.ds-m { width: 170px; min-height: 130px; padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--side); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 12.5px; color: var(--muted); text-align: center; }
+.ds-motion button.ds-m:hover { background: var(--hover); }
+.ds-motion button.ds-m b { color: var(--text); font-weight: 560; }
+.ds-m .tgt { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); }
+.tgt.a-appear { animation: appear .5s ease both; }
+.tgt.a-spin { animation: spin .8s linear 2; border-radius: 50%; background: none; border: 3px solid var(--line-strong); border-top-color: var(--text-2); }
+.tgt.a-pulse { animation: pulse 1.4s ease-in-out 2; }
+.tgt.a-in { animation: cf-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+.tgt.a-shim { width: 80px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--hover) 30%, var(--active) 50%, var(--hover) 70%); background-size: 250% 100%; animation: cf-shimmer 1.6s linear 2; }
+.ds-bp { display: flex; flex-direction: column; gap: 8px; }
+.ds-bp-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 14px; align-items: center; font-size: 13px; }
+.ds-bp-row code { font: 600 12.5px var(--mono); }
+.ds-bp-bar { height: 8px; border-radius: 4px; background: var(--hover); position: relative; }
+.ds-bp-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--chart); }
+
+/* ícones */
+.ds-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.ds-icon { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); font: 11.5px var(--mono); }
+.ds-icon:hover { background: var(--hover); }
+.ds-icon .icon { width: 26px; height: 26px; }
+.ds-icon.copied { border-color: var(--ok); color: var(--ok); }
+
+/* wireframes de padrões */
+.wf { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--side); border: 1px dashed var(--line-strong); font: 12px var(--mono); color: var(--muted); }
+.wf > * { border-radius: 8px; background: var(--raised); border: 1px solid var(--line-strong); padding: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 40px; }
+.wf .acc { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--raised)); color: var(--text); }
+.wf-shell { grid-template-columns: 88px minmax(0, 1fr) 70px; height: 220px; }
+.wf-shell .main { display: grid; justify-content: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: 28px 1fr 46px; gap: 10px; padding: 0; background: none; border: 0; min-height: 0; }
+.wf-shell .main > * { border-radius: 8px; background: var(--raised); border: 1px solid var(--line-strong); display: grid; place-items: center; }
+.wf-ws { grid-template-columns: minmax(0, 1fr) 110px; grid-template-rows: 34px 150px; }
+.wf-ws .top { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 10px; }
+.wf-detail { grid-template-columns: minmax(0, 1fr) 90px; }
+.wf-detail .full { grid-column: 1 / -1; }
+.ds-do { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ds-do > div { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.ds-do h5 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.ds-do .yes h5 { color: var(--ok); } .ds-do .no h5 { color: var(--err); }
+.ds-do ul { margin: 0; padding-left: 18px; color: var(--text-2); line-height: 1.6; font-size: 13.5px; }
+
+/* adaptações de componentes "fixos" para servirem de exemplo */
+.ds-stage .sidebar { position: static !important; transform: none !important; visibility: visible !important; width: 288px; height: 400px; border: 1px solid var(--line); border-radius: 12px; }
+.ds-stage .menu, .ds-stage .toast { position: static; translate: none; }
+.ds-stage .dialog { position: static; }
+.ds-stage .ip-panel { position: static !important; translate: none !important; box-shadow: none; border: 1px solid var(--line); border-radius: 12px; height: 420px; }
+.ds-stage .pb-node { position: relative; }
+.ds-stage .actions { opacity: 1 !important; }
+.ds-stage .app-tags { align-items: center; }
+.ds-stage .agent-pill, .ds-stage .kb-file-type { align-self: center; }
+.ds-stage .message { width: 100%; }
+.ds-stage .sidebar .side-scroll { overflow: hidden; }
+.ds-stage .search-dialog { margin-top: 0; }
+.t-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-radius: 99px; font-size: 12.5px; font-weight: 500; background: var(--active); color: var(--text-2); white-space: nowrap; }
+.t-badge.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.t-badge.err { background: var(--err-bg); color: var(--err); }
+.t-badge.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.t-badge.info { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); }
+.t-badge.purple { background: color-mix(in srgb, var(--purple) 15%, transparent); color: var(--purple); }
+.t-badge.pink { background: color-mix(in srgb, var(--pink) 15%, transparent); color: var(--pink); }
+.t-badge.accent { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--brand); }
+.t-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.kind-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--kc); display: inline-block; }
+@media (max-width: 980px) { .ds-shell { grid-template-columns: minmax(0, 1fr); } .ds-nav { display: none; } .ds-main { padding: 24px 18px 80px; } .ds-hero h1 { font-size: 36px; } .ds-forced, .ds-do { grid-template-columns: 1fr; } .ds-type-row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 4H7l3-4zM12 14v6"/></symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4H9M9 13v2M15 13v2"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7z"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M3.5 6l1.5 1.5L8 4.5M3.5 17l1.5 1.5 3-3"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.7-2.1-.4-1.3.3-2.4 1.8-2.4H18a3 3 0 0 0 3-3C21 7.7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5 12 15.5l5-5M5 20h14"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3 3 3-3 4 4"/></symbol>
+      <symbol id="i-wand" viewBox="0 0 24 24"><path d="M5 19 16.500 7.500M14.500 5.500l4 4M18 3v3M16.500 4.500h3M7 4v2.500M5.800 5.200h2.400M20 14v2.500M18.800 15.200h2.400"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4.500v5M7 14.500v5"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c4 0 5 10 9 10h4M4 17h3c1.500 0 2.500-1 3.400-2.300M13.600 9.300C14.500 8 15 7 16 7h4M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></symbol>
+      <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
+      <symbol id="i-tidy" viewBox="0 0 24 24"><rect x="3.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="15.5" y="4" width="5" height="5" rx="1.3"/><rect x="15.5" y="15" width="5" height="5" rx="1.3"/><path d="M8.5 12h3c1.5 0 2-1 2-2.500V8.500c0-1 .5-2 2-2M11.500 12c1.500 0 2 1 2 2.500v1c0 1 .5 2 2 2"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/></symbol>
+      <symbol id="i-braces" viewBox="0 0 24 24"><path d="M9 4C6.500 4 6 5.500 6 7v2c0 1.500-1 3-3 3 2 0 3 1.500 3 3v2c0 1.500.5 3 3 3M15 4c2.500 0 3 1.500 3 3v2c0 1.500 1 3 3 3-2 0-3 1.500-3 3v2c0 1.500-.5 3-3 3"/></symbol>
+    </defs>
+  </svg>
+
+<header class="ds-top">
+  <span class="mark" aria-hidden="true"></span>
+  <strong>Deep Agents</strong><span class="ds-tag">Design System</span>
+  <span class="ds-grow"></span>
+  <div class="segmented" role="radiogroup" aria-label="Theme" id="themeSeg">
+    <button type="button" role="radio" data-v="light" aria-checked="false">Light</button>
+    <button type="button" role="radio" data-v="auto" aria-checked="true">Auto</button>
+    <button type="button" role="radio" data-v="dark" aria-checked="false">Dark</button>
+  </div>
+</header>
+
+<div class="ds-shell">
+<nav class="ds-nav" id="nav" aria-label="Sections"></nav>
+<main class="ds-main" id="main">
+
+<!-- ============ INTRO ============ -->
+<section class="ds-hero" id="intro">
+  <span class="mark mark-lg" aria-hidden="true"></span>
+  <h1>Design System</h1>
+  <p>Referência viva do visual e da interação do Deep Agents. Esta página carrega o <b>CSS real</b> de <code>src/frontend/web/chat</code>: cada exemplo é o componente verdadeiro, e muda junto com o código. Use o seletor de tema no topo para ver tudo em claro, escuro ou automático.</p>
+  <div class="ds-principles">
+    <div class="ds-principle"><b>Neutro e silencioso</b><span>Superfícies quase sem cor. A cor é rara e significa algo.</span></div>
+    <div class="ds-principle"><b>Um acento: o laranja</b><span><code>--accent</code> em seleção, foco do compositor, progresso e avatar. Outras cores só distinguem categorias.</span></div>
+    <div class="ds-principle"><b>Hierarquia por peso e cinza</b><span>Texto, texto-2, muted e faint. Divisores são linhas de 1px translúcidas, não blocos.</span></div>
+    <div class="ds-principle"><b>Translúcido, não sólido</b><span>Hover, ativo, borda e sombra são preto/branco com alfa: funcionam em qualquer superfície e tema.</span></div>
+    <div class="ds-principle"><b>Serifa para voz, sans para ferramenta</b><span>Títulos e respostas em Source Serif 4; controles e dados em Inter.</span></div>
+    <div class="ds-principle"><b>Cantos e movimento curtos</b><span>8px nos controles, 12–16px nos cartões, pílula nos chips. Animações de 120–220ms e <code>prefers-reduced-motion</code>.</span></div>
+    <div class="ds-principle"><b>Claro e escuro automáticos</b><span>Nenhuma tela usa cor literal: tudo passa por tokens com <code>light-dark()</code>.</span></div>
+    <div class="ds-principle"><b>Sem build, sem CDN</b><span>CSS e JS puros, CSP <code>script-src 'self'</code>. O design system é CSS + convenções.</span></div>
+  </div>
+</section>
+
+<!-- ============ CORES ============ -->
+<section class="ds-sec" id="colors">
+  <h2>Cores</h2>
+  <p class="ds-lead">Todos os tokens vivem em <code>styles/tokens.css</code> como <code>light-dark(claro, escuro)</code>. Cada amostra mostra o token no tema claro (esquerda) e no escuro (direita), sobre o fundo real de cada tema, para que a translucidez seja visível.</p>
+  <h3>Superfícies</h3>
+  <div class="ds-grid" id="sw-surface"></div>
+  <h3>Texto</h3>
+  <div class="ds-grid" id="sw-text"></div>
+  <h3>Interação e divisores</h3>
+  <p class="ds-lead">Sempre translúcidos: o mesmo token serve sobre <code>--bg</code>, <code>--side</code> ou <code>--raised</code>.</p>
+  <div class="ds-grid" id="sw-ui"></div>
+  <h3>Marca, links e semântica</h3>
+  <div class="ds-grid" id="sw-brand"></div>
+  <h3>Paleta de categorias</h3>
+  <p class="ds-lead">Não são tokens: vivem em <code>js/views/app_icon.js</code>. Identificam aplicações, canais e tipos de nó. Nunca decoram.</p>
+  <div class="ds-pal">
+    <div style="background:#d97757">#d97757</div><div style="background:#7c8f6a">#7c8f6a</div><div style="background:#6a9bcc">#6a9bcc</div><div style="background:#a3689b">#a3689b</div><div style="background:#c9a14a">#c9a14a</div>
+  </div>
+  <h3>Tema lado a lado</h3>
+  <p class="ds-lead">Os mesmos componentes, forçados em cada tema (via <code>color-scheme</code>), independente do seletor do topo.</p>
+  <div class="ds-forced">
+    <div class="f-l" id="forced-l"></div><div class="f-d" id="forced-d"></div>
+  </div>
+  <h3>Contraste</h3>
+  <p class="ds-p"><code>--muted</code> ≈ 4,7:1 no claro. <code>--faint</code> (alfa 40%) ≈ 2,8:1 no claro e ≈ 4:1 no escuro: <b>abaixo de AA</b>. Use só em informação redundante (atalho, contador, placeholder, rodapé); texto essencial nunca em <code>--faint</code>.</p>
+  <h4>Tokens de estado, como se aplicam</h4>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Estados semânticos</b><small>texto cheio + fundo suave (color-mix)</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <span class="po-status is-ok">Success</span><span class="po-status is-bad">Failed</span>
+      <span class="kb-status is-done"><svg class="icon icon-sm"><use href="#i-check"/></svg>Done</span>
+      <span class="kb-status is-busy"><span class="kb-spinner"></span>Processing</span>
+      <div class="error" style="flex:1;min-width:260px"><span>Something went wrong. Try again.</span><button class="btn btn-outline-danger" type="button">Retry</button></div>
+    </div><pre class="ds-code"></pre></div>
+</section>
+
+<!-- ============ TIPOGRAFIA ============ -->
+<section class="ds-sec" id="type">
+  <h2>Tipografia</h2>
+  <p class="ds-lead">Duas famílias carregadas localmente (sem CDN) e uma mono do sistema. Serifa dá voz ao produto; sans organiza a ferramenta.</p>
+  <div class="ds-fam">
+    <div><div class="big" style="font-family:var(--serif)">Aa</div><b>Source Serif 4</b><small>--serif · 200–900 + itálico<br>H1, saudação, respostas, rascunhos</small></div>
+    <div><div class="big" style="font-family:var(--sans)">Aa</div><b>Inter Variable</b><small>--sans · 100–900<br>Controles, rótulos, tabelas, metadados</small></div>
+    <div><div class="big" style="font-family:var(--mono);font-size:48px">Aa</div><b>Mono do sistema</b><small>--mono · ui-monospace, Cascadia, Consolas<br>Código, tempos, JSON, métricas</small></div>
+  </div>
+  <h3>Escala e papéis</h3>
+  <div id="type-scale"></div>
+  <h3>Pesos</h3>
+  <p class="ds-lead">Inter é variável, então o produto usa pesos intermediários de propósito.</p>
+  <div class="ds-demo"><div class="ds-stage col" id="weights"></div></div>
+  <h3>Preferências do usuário</h3>
+  <p class="ds-p">Fonte das respostas (<code>data-font</code>: serif · sans · system) e tamanho (<code>data-size</code>: small 14/13.5 · normal 15.5/15 · large 18/17) mudam <code>--answer-font</code>, <code>--answer-size</code> e <code>--message-size</code>.</p>
+  <div class="ds-demo"><div class="ds-stage col">
+    <div class="answer" style="max-width:640px"><p>Respostas do assistente usam <b>serifa 15.5px</b> por padrão, com <a href="#type">links</a>, <code>código inline</code> e <em>ênfase</em>. A medida de leitura é limitada (68ch) para manter o conforto.</p></div>
+  </div></div>
+</section>
+
+<!-- ============ FORMA ============ -->
+<section class="ds-sec" id="shape">
+  <h2>Espaçamento, forma e elevação</h2>
+  <h3>Escala de espaçamento</h3>
+  <p class="ds-lead">Não há tokens de espaçamento: o código usa esta escala implícita. Padrão de <code>gap</code>: 8px; entre seções: 36–40px.</p>
+  <div class="ds-space" id="space"></div>
+  <h3>Raios</h3>
+  <p class="ds-lead">Regra: raio externo = raio interno + padding.</p>
+  <div class="ds-radii" id="radii"></div>
+  <h3>Bordas e seleção</h3>
+  <div class="ds-demo"><div class="ds-stage">
+    <div class="ds-elev" style="width:100%">
+      <div style="border-color:var(--line)"><b>--line</b>borda padrão</div>
+      <div style="border-color:var(--line-strong)"><b>--line-strong</b>campo, botão, cartão elevado</div>
+      <div style="border-style:dashed;border-color:var(--line-strong);background:none"><b>dashed</b>vazio / dropzone</div>
+      <div style="border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--raised))"><b>selecionado</b>borda + anel + fundo accent 10%</div>
+    </div>
+  </div></div>
+  <h3>Elevação</h3>
+  <p class="ds-lead">Toda sombra usa <code>var(--shadow)</code>. Quatro degraus.</p>
+  <div class="ds-elev">
+    <div style="box-shadow:none"><b>0 · plano</b>só borda: listas, tabelas</div>
+    <div style="box-shadow:0 2px 10px var(--shadow)"><b>1 · repouso</b>0 2px 10px: cartões, nós</div>
+    <div style="box-shadow:0 4px 20px var(--shadow)"><b>2 · destaque</b>0 4px 20px: compositor, hover de cartão</div>
+    <div style="box-shadow:0 8px 28px var(--shadow);background:var(--overlay)"><b>3 · flutuante</b>0 8px 28px: menu, toast, popover</div>
+  </div>
+  <h3>Camadas (z-index)</h3>
+  <div class="ds-scroll"><table class="ds-table"><thead><tr><th>z</th><th>Quem</th></tr></thead><tbody>
+    <tr><td>1–5</td><td>Dentro de componente: tooltip de gráfico, “ir para o fim”, nó arrastado</td></tr>
+    <tr><td>10 · 12 · 20</td><td>Controles do quadro · gaveta de resultado · popover</td></tr>
+    <tr><td>25 · 30</td><td>Scrim da sidebar móvel · sidebar móvel e painéis off-canvas</td></tr>
+    <tr><td>40</td><td>Painel de arquivo em tela cheia (&lt; 1100px)</td></tr>
+    <tr><td>50</td><td>Menu suspenso</td></tr>
+    <tr><td>60</td><td>Toast e lightbox</td></tr>
+    <tr><td>100</td><td>“Fantasma” de arrastar da paleta</td></tr>
+    <tr><td>1000 / 1100</td><td>Tooltip e toasts do tracing</td></tr>
+  </tbody></table></div>
+  <p class="ds-p">Diálogos usam <code>&lt;dialog&gt;.showModal()</code> (top layer do navegador), sem z-index.</p>
+</section>
+
+<!-- ============ MOVIMENTO ============ -->
+<section class="ds-sec" id="motion">
+  <h2>Movimento</h2>
+  <p class="ds-lead">Curto e funcional: revelar, selecionar ou indicar trabalho. 120ms em hover, 150–220ms em painéis, 350ms no carrossel. Curva padrão <code>ease</code>; para entrar com personalidade, <code>cubic-bezier(.2,.7,.2,1)</code>. Clique nos cartões para tocar a animação.</p>
+  <div class="ds-motion" id="motion-list"></div>
+  <p class="ds-p" style="margin-top:14px">Toda animação nova precisa de <code>@media (prefers-reduced-motion: reduce)</code>. O <code>base.css</code> já zera as animações globalmente; telas de aplicação repetem com escopo. Em dispositivos <code>(hover: none)</code>, ações escondidas ficam sempre visíveis.</p>
+</section>
+
+<!-- ============ ÍCONES ============ -->
+<section class="ds-sec" id="icons">
+  <h2>Ícones e marca</h2>
+  <p class="ds-lead">Sprite SVG inline no <code>index.html</code>, estilo de traço (<code>stroke: currentColor</code>, 1.6px, pontas redondas), grade de 24. Herdam a cor do texto. Clique para copiar o nome.</p>
+  <div class="ds-icons" id="icon-grid"></div>
+  <h3>Tamanhos</h3>
+  <div class="ds-demo"><div class="ds-stage">
+    <span style="display:inline-flex;align-items:center;gap:8px"><svg class="icon icon-sm"><use href="#i-sparkle"/></svg><code>.icon-sm 14</code></span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><svg class="icon"><use href="#i-sparkle"/></svg><code>.icon 18</code></span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><svg class="icon" style="width:24px;height:24px"><use href="#i-sparkle"/></svg><code>24 · badges</code></span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><svg class="icon" style="width:32px;height:32px"><use href="#i-sparkle"/></svg><code>32 · página</code></span>
+  </div><pre class="ds-code"></pre></div>
+  <p class="ds-p">Setas: existe um só <code>i-chevron</code> (aponta para baixo). Voltar = <code>rotate: 90deg</code>; próximo = <code>-90deg</code>. Não crie <code>i-arrow-left</code>.</p>
+  <h3>Marca</h3>
+  <div class="ds-demo"><div class="ds-stage">
+    <svg class="brand-mark" style="width:64px;height:64px" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="9" fill="#d97757"/><ellipse cx="11" cy="16" rx="2.6" ry="3.4" fill="#14100e"/><ellipse cx="21" cy="16" rx="2.6" ry="3.4" fill="#14100e"/></svg>
+    <span class="mark mark-lg"></span><span class="mark"></span><span class="mark working"></span>
+    <span class="brand-avatar is-busy"><svg class="brand-avatar-logo" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="9" fill="#d97757"/><ellipse cx="11" cy="16" rx="2.6" ry="3.4" fill="#14100e"/><ellipse cx="21" cy="16" rx="2.6" ry="3.4" fill="#14100e"/></svg><svg class="icon brand-avatar-spark"><use href="#i-sparkle"/></svg></span>
+  </div><p class="ds-note">Logo SVG · <code>.mark</code> 32 / 22 · <code>.mark.working</code> (pulsa e pisca) · avatar da IA com brilho que pulsa quando ocupado.</p></div>
+  <h3>Glifos de aplicação</h3>
+  <div class="ds-demo"><div class="ds-stage">
+    <span class="app-badge" data-glyph="parser"></span><span class="app-badge" data-glyph="images"></span><span class="app-badge" data-glyph="content"></span><span class="app-badge" data-glyph="novo" data-name="Novo App"></span>
+    <span class="app-badge app-badge-lg" data-glyph="images"></span><span class="app-badge" style="width:32px;height:32px;border-radius:9px" data-glyph="content"></span>
+  </div><p class="ds-note">48×48, <code>rx 12</code>, cor da paleta de categorias + desenho de traço branco. 46px na lista, 64px no hero, 32px na barra de topo. Sem glifo: inicial em serifa sobre cor por hash.</p></div>
+</section>
+
+<!-- ============ COMPONENTES ============ -->
+<section class="ds-sec" id="components">
+  <h2>Componentes</h2>
+  <p class="ds-lead">Cada bloco é HTML vivo com as classes reais. “{ } código” mostra o markup. Estados padrão: hover <code>--hover</code>; atual <code>--active</code>; selecionado = anel <code>--accent</code>; desabilitado <code>opacity .4</code>; foco <code>2px --link</code>.</p>
+
+  <h3 id="c-actions">Ações</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Botão</b><small>.btn · 32px · raio 8 · peso 500</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <button class="btn" type="button">Secondary</button>
+      <button class="btn btn-primary" type="button">Primary</button>
+      <button class="btn btn-danger" type="button">Delete</button>
+      <button class="btn btn-outline-danger" type="button">Outline danger</button>
+      <button class="btn" type="button" style="border-color:transparent">Ghost</button>
+      <button class="btn" type="button" disabled>Disabled</button>
+      <button class="btn btn-primary" type="button" disabled>Disabled</button>
+      <button class="btn btn-primary app-run" type="button">CTA · Run</button>
+      <button class="btn" type="button" style="display:inline-flex;align-items:center;gap:6px"><svg class="icon icon-sm"><use href="#i-download"/></svg>With icon</button>
+    </div><pre class="ds-code"></pre><p class="ds-note">Um único primário por região. Texto em inglês, verbo + objeto curto. Destrutivo sempre com confirmação.</p></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Botão de ícone</b><small>.icon-btn 28×28 · sempre com aria-label e title</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <button class="icon-btn" type="button" aria-label="Copy" title="Copy"><svg class="icon"><use href="#i-copy"/></svg></button>
+      <button class="icon-btn" type="button" aria-label="Edit" title="Edit"><svg class="icon"><use href="#i-pencil"/></svg></button>
+      <button class="icon-btn" type="button" aria-label="More" title="More" aria-expanded="true"><svg class="icon"><use href="#i-dots"/></svg></button>
+      <button class="icon-btn action" type="button" aria-label="Retry"><svg class="icon"><use href="#i-retry"/></svg></button>
+      <button class="send" type="button" aria-label="Send"><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+      <button class="send busy" type="button" aria-label="Stop"><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+      <button class="send" type="button" aria-label="Send" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+      <button class="cw-send" type="button" aria-label="Send"><svg class="icon cw-send-go"><use href="#i-send"/></svg></button>
+      <button class="cw-send is-running" type="button" aria-label="Stop"><svg class="icon cw-send-go"><use href="#i-send"/></svg><svg class="icon cw-send-stop"><use href="#i-stop"/></svg></button>
+    </div><pre class="ds-code"></pre><p class="ds-note">Do 1º ao 4º: normal, hover/aberto (aria-expanded), ação 24px. Depois o enviar do chat (normal, executando, desabilitado) e o circular dos apps (normal, executando com anel de acento).</p></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Chips e pílulas</b><small>filtros, canais, sugestões</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <button class="chip" type="button">Suggestion chip</button>
+      <button class="cw-chip" type="button" aria-pressed="false">Instagram</button>
+      <button class="cw-chip" type="button" aria-pressed="true">LinkedIn</button>
+      <button class="cw-chip cw-sources-chip" type="button" aria-pressed="false">+ Sources</button>
+      <button class="cf-chip" type="button" aria-pressed="false">Shorter</button>
+      <button class="ip-chip" type="button">Add style</button>
+      <button class="cw-ghost-btn" type="button"><svg class="icon icon-sm"><use href="#i-sliders"/></svg>Options</button>
+      <button class="model-btn" type="button"><span>Model name</span><svg class="icon icon-sm"><use href="#i-chevron"/></svg></button>
+    </div><pre class="ds-code"></pre><p class="ds-note">Clique nos chips de canal: <code>[aria-pressed="true"]</code> = borda accent + fundo accent 11%.</p></div>
+
+  <h3 id="c-forms">Campos e controles</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Input, select, textarea</b><small>.set-input · .set-select · .set-textarea · foco = borda --link</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <input class="set-input" placeholder="Text input" aria-label="Text input">
+      <select class="set-select" aria-label="Select"><option>Select option</option><option>Second</option></select>
+      <textarea class="set-textarea" style="min-height:70px;flex:1;min-width:240px" placeholder="Textarea" aria-label="Textarea"></textarea>
+      <label class="apps-search" style="flex:1;min-width:240px"><svg class="icon"><use href="#i-search"/></svg><input class="apps-search-input" type="search" placeholder="Search (filled)" aria-label="Search"></label>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Switch, segmented, slider, checkbox</b><small>interativos</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <span class="switch"><input type="checkbox" role="switch" aria-label="Switch" checked><span class="switch-track" aria-hidden="true"></span></span>
+      <span class="switch"><input type="checkbox" role="switch" aria-label="Switch off"><span class="switch-track" aria-hidden="true"></span></span>
+      <div class="segmented" role="radiogroup" aria-label="Segmented" data-seg><button type="button" role="radio" aria-checked="true">First</button><button type="button" role="radio" aria-checked="false">Second</button><button type="button" role="radio" aria-checked="false">Third</button></div>
+      <div class="cp-range-row" style="width:240px"><input class="cp-range" type="range" min="0" max="100" value="60" aria-label="Range"><span class="cp-value">60</span></div>
+      <label style="display:inline-flex;gap:8px;align-items:center"><input class="cp-check" type="checkbox" checked> Checkbox</label>
+    </div><pre class="ds-code"></pre><p class="ds-note">Switch: <code>role="switch"</code> nativo por baixo. Segmented: <code>role="radiogroup"</code>/<code>radio</code> + <code>aria-checked</code>. Slider e checkbox usam <code>accent-color: var(--accent)</code>.</p></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Linha de configuração</b><small>.set-group > .set-row · aplicada na hora, sem “Save”</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block" style="padding:8px 24px">
+      <section class="set-group" style="margin:0"><div class="set-row"><div class="set-text"><div class="set-label">Send with the Enter key</div><p class="set-hint">When off, send with Ctrl + Enter.</p></div><div class="set-control"><span class="switch"><input type="checkbox" role="switch" aria-label="Enter sends" checked><span class="switch-track"></span></span></div></div>
+      <div class="set-row"><div class="set-text"><div class="set-label">Language</div><p class="set-hint">Used for the interface.</p></div><div class="set-control"><select class="set-select" aria-label="Language"><option>English</option></select></div></div>
+      <div class="set-row"><div class="set-text"><div class="set-label">Theme</div></div><div class="set-control"><div class="segmented" data-seg role="radiogroup"><button type="button" role="radio" aria-checked="true">Light</button><button type="button" role="radio" aria-checked="false">Auto</button><button type="button" role="radio" aria-checked="false">Dark</button></div></div></div></section>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Cartões de escolha</b><small>.choices — tema e fonte</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block"><div class="choices" style="max-width:520px">
+      <button class="choice" type="button" role="radio" aria-checked="true"><span class="theme-preview light"><i></i><i></i><i></i></span><span class="choice-name">Light</span></button>
+      <button class="choice" type="button" role="radio" aria-checked="false"><span class="theme-preview auto"><i></i><i></i><i></i></span><span class="choice-name">Auto</span></button>
+      <button class="choice" type="button" role="radio" aria-checked="false"><span class="theme-preview dark"><i></i><i></i><i></i></span><span class="choice-name">Dark</span></button>
+    </div></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Opções de painel selecionáveis</b><small>razão, estilo, modelo, tom (radio visual)</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block" style="max-width:420px">
+      <div class="ip-ratios" data-opts>
+        <button class="ip-ratio" type="button" role="radio" aria-checked="true"><span class="ip-ratio-shape" style="width:22px;height:22px"></span>1:1</button>
+        <button class="ip-ratio" type="button" role="radio" aria-checked="false"><span class="ip-ratio-shape" style="width:28px;height:16px"></span>16:9</button>
+        <button class="ip-ratio" type="button" role="radio" aria-checked="false"><span class="ip-ratio-shape" style="width:16px;height:28px"></span>9:16</button>
+      </div>
+      <div class="ip-models" style="margin-top:12px" data-opts>
+        <button class="ip-model" type="button" role="radio" aria-checked="true"><span class="ip-model-top"><b>Model A</b><span class="ip-model-price">~$0.04</span></span><span class="ip-model-hint">Fast and cheap, good for drafts.</span></button>
+        <button class="ip-model" type="button" role="radio" aria-checked="false"><span class="ip-model-top"><b>Model B</b><span class="ip-model-price">~$0.12</span></span><span class="ip-model-hint">Higher quality, slower.</span></button>
+      </div>
+    </div><pre class="ds-code"></pre><p class="ds-note">Selecionado: borda <code>--accent</code> + anel 1px + fundo accent 10%. Clique para alternar.</p></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Dropzone</b><small>.kb-drop</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block"><div class="kb-drop"><svg class="icon kb-drop-icon"><use href="#i-download"/></svg><div class="kb-drop-text"><span>Drag files here or <button class="kb-link" type="button">browse</button></span><span class="kb-drop-hint">PDF, DOCX, TXT up to 10 MB</span></div></div><br><div class="kb-drop is-over"><svg class="icon kb-drop-icon"><use href="#i-download"/></svg><div class="kb-drop-text"><span>Drop to upload</span><span class="kb-drop-hint">estado .is-over</span></div></div></div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-nav">Navegação</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Sidebar</b><small>288px · recolhe a 52px · gaveta ≤ 820px</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt">
+      <aside class="sidebar">
+        <div class="side-top"><span class="side-brand"><svg class="brand-mark" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="9" fill="#d97757"/><ellipse cx="11" cy="16" rx="2.6" ry="3.4" fill="#14100e"/><ellipse cx="21" cy="16" rx="2.6" ry="3.4" fill="#14100e"/></svg>Deep Agents</span><button type="button" class="icon-btn" aria-label="Close sidebar"><svg class="icon"><use href="#i-panel"/></svg></button></div>
+        <nav class="side-nav">
+          <button type="button" class="side-item"><span class="new-badge"><svg class="icon"><use href="#i-plus"/></svg></span><span class="side-label">New</span></button>
+          <button type="button" class="side-item"><span class="side-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="side-label">Search</span><kbd class="side-label" style="opacity:1">Ctrl K</kbd></button>
+          <button type="button" class="side-item" aria-current="page"><span class="side-icon"><svg class="icon"><use href="#i-apps"/></svg></span><span class="side-label">Applications</span></button>
+          <button type="button" class="side-item"><span class="side-icon"><svg class="icon"><use href="#i-database"/></svg></span><span class="side-label">Knowledge</span></button>
+        </nav>
+        <div class="side-scroll"><h2 class="side-heading">Recents</h2>
+          <div class="chat-row current"><button class="chat-link" type="button">Quarterly report summary</button></div>
+          <div class="chat-row"><button class="chat-link" type="button">Draft launch posts</button></div>
+        </div>
+        <button type="button" class="account"><span class="account-badge">D</span><span class="account-text"><span class="account-name">Settings</span><span class="account-sub">Only on this computer</span></span></button>
+      </aside>
+      <div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:14px">
+        <div class="set-tab" style="width:200px"><svg class="icon"><use href="#i-user"/></svg>General</div>
+        <div class="set-tab" aria-current="page" style="width:200px"><svg class="icon"><use href="#i-palette"/></svg>Appearance</div>
+        <div class="set-tab" style="width:200px"><svg class="icon"><use href="#i-chart"/></svg>Usage</div>
+        <p class="ds-p" style="margin:0">Navegação atual: <code>aria-current="page"</code> → fundo <code>--active</code>.</p>
+      </div>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Abas, topo de app, voltar</b><small>sublinhadas · topbar 56px</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block pad0">
+      <div class="cw-top"><button class="cw-back" type="button" aria-label="Back"><svg class="icon cw-back-icon"><use href="#i-chevron"/></svg></button><span class="cw-badge app-badge" data-glyph="content"></span><span class="cw-title"><span class="cw-name">Content Studio</span><span class="cw-sub">Preview · drafts simulated in your browser</span></span><span class="cw-spacer"></span><button class="btn cw-ghost" type="button">Clear chat</button><button class="btn btn-primary" type="button">Run</button></div>
+      <div class="cp-tabs" role="tablist" data-tabs><button class="cp-tab" type="button" role="tab" aria-selected="true">Settings</button><button class="cp-tab" type="button" role="tab" aria-selected="false">Sources</button><button class="cp-tab" type="button" role="tab" aria-selected="false">Advanced</button></div>
+      <div style="padding:18px 20px"><button class="apps-back" type="button"><svg class="icon apps-back-icon"><use href="#i-chevron"/></svg>Applications</button></div>
+    </div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-overlays">Overlays</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Menu, toast, diálogo</b><small>.menu · .toast · .dialog</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt" style="align-items:flex-start;gap:24px">
+      <div class="menu"><div class="menu-title">Chat</div>
+        <button class="menu-item" type="button"><svg class="icon"><use href="#i-pencil"/></svg><span class="menu-item-text"><span>Rename</span></span></button>
+        <button class="menu-item" type="button"><svg class="icon"><use href="#i-pin"/></svg><span class="menu-item-text"><span>Pin</span><span class="menu-item-hint">Keep at the top</span></span></button>
+        <button class="menu-item" type="button"><svg class="icon"><use href="#i-sparkle"/></svg><span class="menu-item-text"><span>Show details</span></span><svg class="icon menu-check"><use href="#i-check"/></svg></button>
+        <hr>
+        <button class="menu-item danger" type="button"><svg class="icon"><use href="#i-trash"/></svg><span class="menu-item-text"><span>Delete</span></span></button>
+      </div>
+      <div class="dialog" style="margin:0"><h2>Delete chat?</h2><p>This removes the conversation from this computer.</p><div class="dialog-actions"><button class="btn" type="button">Cancel</button><button class="btn btn-danger" type="button">Delete</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:14px"><div class="toast">Chat cleared.</div><span class="ds-p" style="margin:0">Toast: topo central, 4s, um por vez, <code>role="status"</code>.</span></div>
+    </div><pre class="ds-code"></pre><p class="ds-note">No produto o menu é <code>position: fixed</code> (z 50), ancorado ao gatilho, com ↑/↓, Esc (devolve o foco) e clique fora. Diálogo = <code>&lt;dialog&gt;</code> nativo com <code>showModal()</code>.</p></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Busca (diálogo)</b><small>.search-dialog · Ctrl/⌘ K</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt"><div class="dialog search-dialog" style="margin:0 auto"><div class="search-head"><svg class="icon"><use href="#i-search"/></svg><input placeholder="Search chats" aria-label="Search"></div><div class="search-results" role="listbox"><button class="search-result" type="button" role="option" aria-selected="true"><span class="search-result-title">Quarterly report summary</span><span class="search-result-date">Today</span></button><button class="search-result" type="button" role="option" aria-selected="false"><span class="search-result-title">Draft launch posts</span><span class="search-result-date">Yesterday</span></button></div></div></div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-surfaces">Superfícies e conteúdo</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Três famílias de cartão</b><small>escolha pela função</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage" style="align-items:stretch">
+      <div style="flex:1;min-width:210px;padding:16px;border-radius:14px;background:var(--side);border:1px solid var(--line)"><b>Embutido</b><p class="ds-p" style="margin:6px 0 0">--side + --line. Blocos de informação dentro da página.</p></div>
+      <div class="cf-starter" style="flex:1;min-width:210px;box-shadow:0 2px 10px var(--shadow);border-color:var(--line-strong)"><b>Elevado</b><span class="cf-starter-text">--raised + sombra. Itens manipuláveis; no hover sobe 3px.</span></div>
+      <div class="tile" style="flex:1;min-width:210px"><b>Contorno</b><span class="tile-detail">Só borda --line. Itens de lista densa.</span></div>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Tiles de métrica</b><small>.tiles > .tile</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block"><div class="tiles" style="margin:0"><div class="tile"><span class="tile-label">Input tokens</span><span class="tile-value">1.24M</span><span class="tile-detail">Last 30 days</span></div><div class="tile"><span class="tile-label">Cost</span><span class="tile-value">$18.40</span><span class="tile-detail">Estimate</span></div></div></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Lista de entidades, fatos e tags</b><small>.app-row · .app-fact · .app-tag</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block" style="padding:12px 24px 24px">
+      <h3 class="apps-section-title" style="margin:8px 0 10px">Featured</h3>
+      <div class="apps-list" style="margin:0 12px 0 12px">
+        <button class="app-row" type="button"><span class="app-badge" data-glyph="parser"></span><span class="app-row-body"><span class="app-row-name">Parser</span><span class="app-row-summary">Turn messy text into structured JSON.</span><span class="app-row-meta">Visual board · Preview</span></span></button>
+        <button class="app-row" type="button"><span class="app-badge" data-glyph="images"></span><span class="app-row-body"><span class="app-row-name">Image Studio</span><span class="app-row-summary">Describe an image and get variations.</span><span class="app-row-meta">Chat · Preview</span></span></button>
+      </div>
+      <dl class="app-card-box" style="margin-top:18px"><div class="app-fact"><dt>Identifier</dt><dd><code>images</code></dd></div><div class="app-fact"><dt>Output</dt><dd>PNG images, up to 4 variations.</dd></div></dl>
+      <div class="app-tags" style="margin-top:14px"><span class="app-tag">Images</span><span class="app-tag">Simulated</span><span class="agent-pill">Beta</span><span class="cf-label">Instagram</span><span class="kb-file-type">PDF</span></div>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Avatares, fontes e arquivos</b><small>.account-badge · .agent-badge · .source · .file-card</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage">
+      <span class="account-badge">D</span><span class="set-avatar">E</span>
+      <span class="agent-badge">R</span><span class="agent-badge agent-badge-lg">R</span>
+      <a class="source" href="#c-surfaces"><span class="source-badge">w</span><span class="source-domain">wikipedia.org</span></a>
+      <div class="file-card"><button class="file-open" type="button"><span class="file-badge"><svg class="icon"><use href="#i-file"/></svg></span><span class="file-info"><span class="file-name">report-q3.pdf</span><span class="file-meta">PDF · 1.2 MB</span></span></button><button class="icon-btn" type="button" aria-label="Download"><svg class="icon"><use href="#i-download"/></svg></button></div>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Estados vazios e avisos</b><small>.apps-empty · .apps-notice</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage col"><div class="apps-empty">No applications match your search.</div><div class="apps-notice"><h2>Nothing here yet</h2><p>Create your first item to get started.</p></div><p class="note" style="margin:0">.note · 13px muted</p><p class="disclaimer" style="margin:0">.disclaimer · Deep Agents can make mistakes. Check the sources.</p></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Tabela e código</b><small>.set-table · .code-block</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage col">
+      <div class="set-table"><table><thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cost</th></tr></thead><tbody><tr><td>Model A</td><td>1,204,330</td><td>88,120</td><td>$12.40</td></tr><tr><td>Model B</td><td>402,100</td><td>31,900</td><td>$6.00</td></tr></tbody></table></div>
+      <div class="code-block"><div class="code-head"><span>python</span><button class="action" type="button" aria-label="Copy"><svg class="icon"><use href="#i-copy"/></svg></button></div><pre><code>def greet(name: str) -> str:
+    return f"Hello, {name}"</code></pre></div>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Conversa</b><small>balão do usuário, resposta, ações, fontes, timeline</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage col" style="max-width:752px;margin:0 auto">
+      <div class="message user"><div class="bubble">Summarize the main risks in this report.</div></div>
+      <div class="message assistant">
+        <div class="timeline open"><button class="timeline-head" type="button" aria-expanded="true"><svg class="icon icon-sm"><use href="#i-chevron"/></svg><span class="timeline-title">Used 2 tools</span></button>
+          <div class="timeline-body">
+            <div class="step"><span class="step-icon"><svg class="icon"><use href="#i-search"/></svg></span><span class="step-name">search</span><span class="step-label">risks in Q3 report</span><span class="step-time">1.2s</span><span class="step-state"><svg class="icon ok"><use href="#i-check"/></svg></span></div>
+            <div class="step"><span class="step-icon"><svg class="icon"><use href="#i-file"/></svg></span><span class="step-name">read_file</span><span class="step-label">report-q3.pdf</span><span class="step-time">0.4s</span><span class="step-state"><svg class="icon bad"><use href="#i-x"/></svg></span></div>
+            <div class="step"><span class="step-icon"><svg class="icon"><use href="#i-wrench"/></svg></span><span class="step-name">summarize</span><span class="step-label">running…</span><span class="step-time"></span><span class="step-state"><span class="spinner"></span></span></div>
+          </div></div>
+        <div class="answer"><h3>Main risks</h3><p>Three themes stand out in the report:</p><ul><li>Supplier concentration in <code>APAC</code></li><li>Currency exposure on <a href="#c-surfaces">long contracts</a></li></ul><blockquote>Revenue guidance assumes no further delays.</blockquote></div>
+        <div class="sources"><a class="source" href="#c-surfaces"><span class="source-badge">r</span><span class="source-domain">reuters.com</span></a><a class="source" href="#c-surfaces"><span class="source-badge">s</span><span class="source-domain">sec.gov</span></a></div>
+        <div class="actions"><button class="action" type="button" aria-label="Copy"><svg class="icon"><use href="#i-copy"/></svg></button><button class="action" type="button" aria-label="Retry"><svg class="icon"><use href="#i-retry"/></svg></button><span class="metrics">2.1s · 1,204 tokens</span></div>
+        <span class="mark" aria-hidden="true"></span>
+      </div>
+    </div><pre class="ds-code"></pre><p class="ds-note">A resposta do assistente não tem balão: texto direto na coluna, com a marca (que pulsa ao trabalhar). Ações aparecem no hover da mensagem (aqui forçadas visíveis).</p></div>
+
+  <h3 id="c-feedback">Feedback de carregamento</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Spinner, shimmer, esqueleto, progresso, fases</b><small>sempre ofereça uma saída (Stop/Esc) acima de ~1s</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage col">
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span class="spinner"></span><span class="kb-spinner"></span><span class="mark working"></span><span class="timeline running" style="margin:0"><span class="timeline-title">Thinking…</span></span></div>
+      <div class="cf-skeleton"><div class="cf-skeleton-head"><span class="cf-dot" style="background:#c13584"></span>Writing Instagram caption…</div><span class="cf-line" style="--i:0;width:92%"></span><span class="cf-line" style="--i:1;width:78%"></span><span class="cf-line" style="--i:2;width:55%"></span></div>
+      <div class="cf-bar-row"><div class="cf-bar"><span class="cf-bar-fill" style="transform:scaleX(.62)"></span></div><span class="cf-percent">62%</span></div>
+      <ul class="cf-phases"><li class="cf-phase" data-state="done">Reading sources</li><li class="cf-phase" data-state="now">Drafting</li><li class="cf-phase" data-state="todo">Polishing</li></ul>
+    </div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-data">Dados</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Gráfico de barras e medidor</b><small>HTML/CSS puro · --chart</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage block"><figure class="chart" id="demo-chart"></figure><div class="model-cell" style="max-width:260px;margin-top:20px"><span>Model A · 72%</span><span class="meter"><i style="width:72%"></i></span></div></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Carrossel (indicadores)</b><small>.car-dots</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage"><div class="car-dots"><button class="car-dot" type="button" aria-current="true" aria-label="Slide 1"></button><button class="car-dot" type="button" aria-label="Slide 2"></button><button class="car-dot" type="button" aria-label="Slide 3"></button></div><button class="car-arrow" type="button" aria-label="Next" style="position:static;opacity:1;rotate:-90deg;translate:none"><svg class="icon"><use href="#i-chevron"/></svg></button></div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-app">Telas de aplicação</h3>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Compositor de aplicação</b><small>.cw-composer · raio 22 · foco com anel de acento</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt block"><div class="cw-composer" style="max-width:720px">
+      <div class="cw-channels"><button class="cw-chip" type="button" aria-pressed="true">Instagram</button><button class="cw-chip" type="button" aria-pressed="false">LinkedIn</button><button class="cw-chip" type="button" aria-pressed="false">X</button></div>
+      <textarea class="cw-input" rows="2" placeholder="Describe your idea…" aria-label="Idea"></textarea>
+      <div class="cw-composer-row"><button class="cw-ghost-btn" type="button"><svg class="icon icon-sm"><use href="#i-sliders"/></svg>Options</button><span style="flex:1"></span><span class="cw-estimate">~3s · ~$0.01</span><button class="cw-send" type="button" aria-label="Send"><svg class="icon cw-send-go"><use href="#i-send"/></svg></button></div>
+    </div><p class="ds-p" style="margin:12px auto 0;max-width:720px">Clique no campo: o contorno vira laranja suave.</p></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Cartão de rascunho</b><small>.cf-card · elevado, com variações e rodapé</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt block"><div class="cf-card" style="max-width:460px">
+      <div class="cf-head"><span class="cf-dot" style="background:#c13584"></span><span class="cf-name">Instagram caption</span><span style="flex:1"></span><div class="cf-variants" data-opts2><button class="cf-variant" type="button" aria-selected="true">A</button><button class="cf-variant" type="button" aria-selected="false">B</button></div><span class="cf-count">412/2200</span></div>
+      <div class="cf-body"><div class="cf-text"><p class="cf-p">New season, new routines. Here are three small habits that actually stick. <span class="cf-tag">#habits #wellness</span></p></div></div>
+      <div class="cf-refine"><button class="cf-chip" type="button" aria-pressed="false">Shorter</button><button class="cf-chip" type="button" aria-pressed="true">Friendlier</button></div>
+      <div class="cf-foot"><label class="cf-ask"><input class="cf-ask-input" placeholder="Ask for a change…" aria-label="Ask"><button class="cf-ask-go" type="button" aria-label="Send"><svg class="icon icon-sm"><use href="#i-send"/></svg></button></label><div class="cf-tools"><button class="cf-tool" type="button" aria-label="Copy"><svg class="icon"><use href="#i-copy"/></svg></button><button class="cf-tool" type="button" aria-label="Edit"><svg class="icon"><use href="#i-pencil"/></svg></button></div></div>
+    </div></div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Painel de configurações (direita)</b><small>.ip-panel · 340px · off-canvas ≤ 900px</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt">
+      <aside class="ip-panel" style="width:340px">
+        <div class="ip-tabs" role="tablist" data-tabs><button class="ip-tab" type="button" role="tab" aria-selected="true">Settings</button><button class="ip-tab" type="button" role="tab" aria-selected="false">Prompt</button></div>
+        <div class="ip-body"><div class="ip-section">
+          <div class="ip-field"><div class="ip-label-row"><span class="ip-label">Quality</span></div><div class="segmented" data-seg role="radiogroup"><button type="button" role="radio" aria-checked="false">Draft</button><button type="button" role="radio" aria-checked="true">Standard</button><button type="button" role="radio" aria-checked="false">High</button></div></div>
+          <div class="ip-field"><span class="ip-label">Creativity</span><div class="ip-range-row"><input class="ip-range" type="range" aria-label="Creativity" value="40"><span class="ip-value">0.4</span></div><div class="ip-ends"><span>Precise</span><span>Creative</span></div></div>
+          <div class="ip-switch"><span class="ip-switch-text"><span class="ip-label">Enhance prompt</span><span class="ip-hint">Let the model rewrite it.</span></span><span class="switch"><input type="checkbox" role="switch" aria-label="Enhance" checked><span class="switch-track"></span></span></div>
+        </div></div>
+        <div class="ip-foot"><button class="btn" type="button">Reset</button></div>
+      </aside>
+    </div><pre class="ds-code"></pre></div>
+
+  <div class="ds-demo"><div class="ds-demo-head"><b>Nó do quadro (Parser)</b><small>.pb-node · só para editores de grafo</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage alt"><div class="pb-node" style="--tone:#6a9bcc"><span class="pb-glyph">{ }</span><span class="pb-text"><span class="pb-name">Extract fields</span><span class="pb-meta">JSON · 4 fields</span></span></div>
+      <div class="pb-node is-selected" style="--tone:#d97757"><span class="pb-glyph">Aa</span><span class="pb-text"><span class="pb-name">Input text</span><span class="pb-meta">selected</span></span></div>
+      <div class="pb-node is-target" style="--tone:#7c8f6a"><span class="pb-glyph">✓</span><span class="pb-text"><span class="pb-name">Validate</span><span class="pb-meta">drop target</span></span></div></div><pre class="ds-code"></pre></div>
+
+  <h3 id="c-tracing">Extensões do tracing</h3>
+  <p class="ds-lead">O painel de rastreamento usa os mesmos tokens e acrescenta semânticos extras, cores por tipo de span e séries de gráfico.</p>
+  <div class="ds-demo"><div class="ds-demo-head"><b>Badges semânticos</b><small>texto cheio + fundo suave</small><button class="ds-code-btn" type="button">{ } código</button></div>
+    <div class="ds-stage"><span class="t-badge">default</span><span class="t-badge ok"><i></i>ok</span><span class="t-badge err"><i></i>error</span><span class="t-badge warn"><i></i>warn</span><span class="t-badge info"><i></i>info</span><span class="t-badge purple">purple</span><span class="t-badge pink">pink</span><span class="t-badge accent">accent</span></div><pre class="ds-code"></pre></div>
+  <h4>Tipos de span</h4>
+  <div class="ds-grid" id="sw-kinds"></div>
+  <h4>Séries de gráfico (c1 → c8)</h4>
+  <div class="ds-pal" id="series"></div>
+</section>
+
+<!-- ============ PADRÕES ============ -->
+<section class="ds-sec" id="patterns">
+  <h2>Padrões de tela</h2>
+  <p class="ds-lead">Quase toda tela nova é variação de um destes. Cada esquema usa as medidas reais.</p>
+
+  <h3>Shell do app</h3>
+  <div class="wf wf-shell"><div>sidebar<br>288 / 52px</div><div class="main"><div>topbar 44px</div><div>scroll &gt; column 752px</div><div class="acc">dock · compositor</div></div><div>file panel<br>(opcional)</div></div>
+  <p class="ds-p" style="margin-top:12px">A navegação troca <code>data-view</code> e <code>data-panel</code> em <code>.main</code>; o CSS de cada painel esconde topbar, scroll e dock. A rolagem é da página (<code>body { overflow: hidden }</code>). Altura: <code>100dvh</code>. Rotas por hash: <code>#applications</code>, <code>#settings</code>, <code>#knowledge</code>.</p>
+
+  <h3>Catálogo e detalhe</h3>
+  <div class="wf wf-detail"><div class="full">header · h1 serif 32 + ações</div><div class="full">toolbar · busca preenchida (flex 1) + ação primária 40px</div><div class="full">section · título 17/600 → linhas (badge 46 + corpo)</div>
+    <div class="acc full">— detalhe —</div><div class="full">voltar</div><div class="full">hero · badge 64 + h1 sans 500 28 + CTA 36px</div><div>conteúdo (1fr)<br>descrição 68ch · vitrine · fatos</div><div>lateral 240px<br>meta · tags</div></div>
+  <p class="ds-p" style="margin-top:12px">Página: <code>max-width 1040px</code>, padding <code>28px 32px 72px</code> (≤ 820px: <code>12px 16px 48px</code>). Gap entre conteúdo e lateral: 48px. Linhas de lista “vazam” 12px para os lados (margem negativa) para o hover ter cantos arredondados.</p>
+
+  <h3>Tela de aplicação (workspace)</h3>
+  <div class="wf wf-ws"><div class="top">← · badge 32 · nome + “Preview · … simulated in your browser” · [Clear] [Run]</div><div>conversa (coluna 820–980)<br>+ compositor raio 22</div><div class="acc">painel 340px<br>abas sublinhadas</div></div>
+  <p class="ds-p" style="margin-top:12px">Topo 56px com borda inferior. Painel direito vira <em>off-canvas</em> em ≤ 900px (<code>translate: 100% 0</code> → <code>0</code> com <code>.is-panel-open</code>). Prefixo próprio de 2 letras por app e <code>.xx [hidden]{display:none!important}</code>. Copie <code>apps/images/</code> como base e use a skill <code>simulated-app</code>.</p>
+
+  <h3>Estados</h3>
+  <div class="ds-scroll"><table class="ds-table"><thead><tr><th>Estado</th><th>Padrão</th></tr></thead><tbody>
+    <tr><td>Vazio</td><td>Caixa tracejada (<code>1px dashed --line-strong</code>, raio 12) com texto <code>--muted</code> + uma ação.</td></tr>
+    <tr><td>Carregando</td><td>Spinner (curto), esqueleto (estrutura previsível) ou fases + progresso. <code>aria-busy="true"</code>.</td></tr>
+    <tr><td>Erro</td><td><code>--err-bg</code> + <code>--err</code> com ação de repetir; erro de campo em 14px; pontual em toast. Diz o que houve e o que fazer.</td></tr>
+    <tr><td>Sucesso</td><td>Discreto: check <code>--ok</code> por 1,5s, pílula, toast curto. Sem modal de sucesso.</td></tr>
+    <tr><td>Confirmação</td><td>Global: <code>dialog.confirm({danger:true})</code>. Local e repetida: dois cliques no botão (“Click again to clear”) com timer de reset.</td></tr>
+  </tbody></table></div>
+
+  <h3>Breakpoints e larguras</h3>
+  <div class="ds-bp" id="bp"></div>
+  <div class="ds-scroll"><table class="ds-table" style="margin-top:18px"><thead><tr><th>Medida</th><th>Valor</th><th>Token</th></tr></thead><tbody>
+    <tr><td>Sidebar / rail</td><td>288px / 52px</td><td><code>--side-width</code> · <code>--rail-width</code></td></tr>
+    <tr><td>Coluna do chat / home</td><td>752px / 672px</td><td><code>--column</code> · <code>--home-column</code></td></tr>
+    <tr><td>Página de catálogo / detalhe</td><td>1040px</td><td>—</td></tr>
+    <tr><td>Configurações</td><td>900px · grade 180px | 1fr</td><td>—</td></tr>
+    <tr><td>Topbar chat / app</td><td>44px / 56px</td><td>—</td></tr>
+    <tr><td>Painel direito de app</td><td>340px</td><td>—</td></tr>
+    <tr><td>Painel de arquivo</td><td><code>clamp(360px, 46vw, 820px)</code></td><td>—</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ============ REGRAS ============ -->
+<section class="ds-sec" id="rules">
+  <h2>Regras e acessibilidade</h2>
+  <div class="ds-do">
+    <div class="yes"><h5>✓ Faça</h5><ul>
+      <li>Use tokens (<code>var(--…)</code>) para toda cor e sombra.</li>
+      <li>Reuse <code>.btn</code>, <code>.icon-btn</code>, <code>.set-*</code>, <code>Menu</code>, <code>Dialog</code>, <code>Toast</code>.</li>
+      <li>Um primário por região; confirme ações destrutivas.</li>
+      <li>Dê prefixo de 2 letras às classes da tela nova.</li>
+      <li>Ofereça vazio, carregando, erro e saída (Stop/Esc).</li>
+      <li>Teste claro, escuro e automático, a 900/820/640/560px.</li>
+      <li>Texto da UI em inglês, curto, sem ponto em rótulos.</li>
+    </ul></div>
+    <div class="no"><h5>✕ Não faça</h5><ul>
+      <li>Cor literal (<code>#hex</code>, <code>black</code>) em CSS de tela.</li>
+      <li>Botão primário laranja: o primário é <code>--text</code> sobre <code>--bg</code>.</li>
+      <li>Novos tamanhos de fonte, raios ou espaçamentos fora das escalas.</li>
+      <li><code>innerHTML</code> com dado dinâmico, script inline, CDN ou dependência nova.</li>
+      <li>Algo que só aparece no hover (precisa de foco e <code>hover: none</code>).</li>
+      <li>Texto essencial em <code>--faint</code>.</li>
+      <li>Criar <code>i-arrow-left</code>: gire o <code>i-chevron</code>.</li>
+    </ul></div>
+  </div>
+  <h3>Acessibilidade</h3>
+  <div class="ds-scroll"><table class="ds-table"><thead><tr><th>Tema</th><th>Regra</th></tr></thead><tbody>
+    <tr><td>Foco</td><td><code>:focus-visible { outline: 2px solid var(--link); outline-offset: 1px }</code>. Campos de texto trocam por <code>border-color: var(--link)</code>.</td></tr>
+    <tr><td>Semântica</td><td><code>role="switch"</code>, <code>radiogroup/radio</code> + <code>aria-checked</code>, abas com <code>aria-selected</code>, nav com <code>aria-current="page"</code>, menu com <code>aria-haspopup/expanded</code>, <code>listbox</code>, <code>aria-live="polite"</code> no chat, toast <code>role="status"</code>.</td></tr>
+    <tr><td>Nomes</td><td>Botão só com ícone leva <code>aria-label</code> e <code>title</code>; ícones decorativos <code>aria-hidden</code>.</td></tr>
+    <tr><td>Teclado</td><td>Menus: ↑/↓, Esc devolve o foco ao gatilho, Tab fecha. Carrossel e lightbox: ←/→. Ctrl/⌘+K busca; Ctrl/⌘+Shift+O nova conversa.</td></tr>
+    <tr><td>Movimento</td><td><code>prefers-reduced-motion</code> obrigatório.</td></tr>
+    <tr><td>Alvos de toque</td><td>Controles compactos têm 24–28px (abaixo dos 44px recomendados): em controles novos prefira ≥ 32px.</td></tr>
+  </tbody></table></div>
+  <h3>Dívidas conhecidas</h3>
+  <ul class="ds-p">
+    <li>Barras de topo (<code>pw/iw/cw</code>), painéis direitos (<code>pp/ip/cp</code>) e catálogos (<code>apps-*</code>/<code>kb-*</code>) têm CSS duplicado: candidatos a um CSS compartilhado.</li>
+    <li>Tokens do tracing são copiados à mão de <code>tokens.css</code>.</li>
+    <li>Cores literais que poderiam virar token: <code>#c4372f</code> (<code>.btn-danger</code>), paleta de categorias, gradiente da marca.</li>
+    <li>Não existem tokens de espaçamento, raio, duração ou z-index.</li>
+    <li><code>i-clock</code> no sprite está sem espaço antes de <code>viewBox</code>.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---- tema ---- */
+const root = document.documentElement;
+$$('#themeSeg button').forEach(b => b.addEventListener('click', () => {
+  const v = b.dataset.v;
+  if (v === 'auto') delete root.dataset.theme; else root.dataset.theme = v;
+  $$('#themeSeg button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  try { localStorage.setItem('ds-theme', v); } catch {}
+}));
+try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('ds-theme'); if (t) $(`#themeSeg [data-v="${t}"]`)?.click(); } catch {}
+
+/* ---- ?y=NNN rola direto (usado para conferir capturas) ---- */
+const qy = new URLSearchParams(location.search).get('y'); if (qy) window.addEventListener('load', () => { $('.ds-shell').style.marginTop = -qy + 'px'; $('.ds-nav').style.display = 'none'; $('.ds-shell').style.display = 'block'; });
+/* ---- navegação lateral ---- */
+const navDef = [
+  ['Fundamentos', [['intro', 'Introdução'], ['colors', 'Cores'], ['type', 'Tipografia'], ['shape', 'Espaço, forma, elevação'], ['motion', 'Movimento'], ['icons', 'Ícones e marca']]],
+  ['Componentes', [['c-actions', 'Ações'], ['c-forms', 'Campos e controles'], ['c-nav', 'Navegação'], ['c-overlays', 'Overlays'], ['c-surfaces', 'Superfícies e conteúdo'], ['c-feedback', 'Carregamento'], ['c-data', 'Dados'], ['c-app', 'Telas de aplicação'], ['c-tracing', 'Tracing']]],
+  ['Guia', [['patterns', 'Padrões de tela'], ['rules', 'Regras e a11y']]],
+];
+$('#nav').innerHTML = navDef.map(([h, items]) => `<h6>${h}</h6>` + items.map(([id, t]) => `<a href="#${id}" data-id="${id}">${t}</a>`).join('')).join('');
+const links = $$('#nav a');
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.dataset.id === e.target.id));
+}), { rootMargin: '-80px 0px -70% 0px' });
+links.forEach(a => { const t = document.getElementById(a.dataset.id); if (t) io.observe(t); });
+
+/* ---- sprite de ícones ---- */
+const icons = $$('symbol[id^="i-"]').map(s => s.id.slice(2));
+$('#icon-grid').innerHTML = icons.map(n => `<button class="ds-icon" type="button" data-n="${n}"><svg class="icon"><use href="#i-${n}"/></svg>${n}</button>`).join('');
+$$('.ds-icon').forEach(b => b.addEventListener('click', () => {
+  navigator.clipboard?.writeText(b.dataset.n).catch(() => {});
+  b.classList.add('copied'); setTimeout(() => b.classList.remove('copied'), 900);
+}));
+
+/* ---- amostras de cor ---- */
+function swatches(target, list, textStyle) {
+  $(target).innerHTML = list.map(([tk, use, l, d, isText]) => `
+    <div class="ds-sw"><div class="ds-sw-chips" style="--tk:var(${tk})"><i class="l ${isText ? 'dark-text' : ''}"></i><i class="d ${isText ? 'dark-text' : ''}"></i></div>
+    <div class="ds-sw-body"><code>${tk}</code><span>${use}</span><div class="ds-sw-vals"><em>claro</em><span>${l}</span><em>escuro</em><span>${d}</span></div></div></div>`).join('');
+}
+swatches('#sw-surface', [
+  ['--bg', 'Fundo da página, painéis direitos', '#ffffff', '#191919'],
+  ['--side', 'Sidebar, quadro, cartões embutidos', '#f9f9f9', '#1f1f1f'],
+  ['--raised', 'Compositor, cartões, inputs, nós', '#ffffff', '#303030'],
+  ['--overlay', 'Menu, diálogo, toast, tooltip', '#ffffff', '#2a2a2a'],
+  ['--code', 'Blocos de código, prompts', '#f7f7f7', '#141414'],
+]);
+swatches('#sw-text', [
+  ['--text', 'Principal, títulos', '#131313', '#ffffffed', 1],
+  ['--text-2', 'Secundário, descrições', '#383838', '#c2c2c2', 1],
+  ['--muted', 'Metadados, ícones inativos', '#0000008c', '#ffffff91', 1],
+  ['--faint', 'Placeholder, atalhos (não essencial)', '#00000066', '#ffffff66', 1],
+]);
+swatches('#sw-ui', [
+  ['--hover', 'Hover; fundo neutro de chips', '#0000000d', '#ffffff13'],
+  ['--active', 'Item atual, tags', '#00000014', '#ffffff21'],
+  ['--line', 'Borda e divisor padrão', '#0000001a', '#ffffff14'],
+  ['--line-strong', 'Borda de campo, botão, cartão', '#00000029', '#ffffff29'],
+  ['--user', 'Balão do usuário', '#0000000d', '#ffffff0d'],
+  ['--shadow', 'Cor de toda sombra', '#00000013', '#00000033'],
+]);
+swatches('#sw-brand', [
+  ['--accent', 'Laranja da marca: seleção, foco, progresso', '#d97757', '#d97757'],
+  ['--brand', 'Preenchimento com texto branco (enviar, badges)', '#c6613f', '#c6613f'],
+  ['--link', 'Links e anel de foco', '#1757ac', '#6aabf1'],
+  ['--chart', 'Séries, switch ligado, medidores', '#2a78d6', '#3987e5'],
+  ['--ok', 'Sucesso', '#17795a', '#5fd3a4'],
+  ['--err', 'Erro, destrutivo', '#b42318', '#ff8a80'],
+  ['--err-bg', 'Fundo suave de erro', '#b4231814', '#ff8a801a'],
+]);
+swatches('#sw-kinds', [
+  ['--k-llm', 'Chamada ao modelo', '#6d3fc0', '#b79cff'], ['--k-tool', 'Ferramenta', '#1f7fb8', '#5fb8e8'],
+  ['--k-chain', 'Cadeia / sumarização', '#7b7b7b', '#9a9a9a'], ['--k-subagent', 'Subagente / async', '#c9731f', '#f0a550'],
+  ['--k-skill', 'Skill', '#b02a6a', '#f48fb8'], ['--k-file', 'Arquivo', '#17795a', '#5fd3a4'],
+  ['--k-todos', 'Lista de tarefas', '#4a55c4', '#a5b4fc'], ['--k-code', 'Execução de código', '#555555', '#c8c8c8'],
+]);
+$('#series').innerHTML = [1,2,3,4,5,6,7,8].map(i => `<div style="background:var(--c${i})">c${i}</div>`).join('');
+
+/* ---- tema lado a lado ---- */
+const forcedHTML = `
+  <div style="display:flex;gap:10px;align-items:center"><span class="mark"></span><b style="font:500 18px var(--serif)">Deep Agents</b></div>
+  <div class="composer" style="margin:0"><div style="padding:8px;color:var(--faint)">How can I help you today?</div><div class="composer-row"><button class="tool-btn" type="button" aria-label="Add"><svg class="icon"><use href="#i-plus"/></svg></button><button class="send" type="button" aria-label="Send"><svg class="icon"><use href="#i-send"/></svg></button></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Secondary</button><button class="btn btn-primary">Primary</button><button class="btn btn-danger">Delete</button></div>
+  <div class="message user"><div class="bubble">User message</div></div>
+  <div class="tile" style="margin:0"><span class="tile-label">Cost</span><span class="tile-value">$18.40</span><span class="tile-detail">Estimate</span></div>`;
+$('#forced-l').innerHTML = forcedHTML; $('#forced-d').innerHTML = forcedHTML;
+
+/* ---- escala tipográfica ---- */
+const sample = 'Agents that plan, delegate and write';
+const typeRows = [
+  ['H1 catálogo / home', '32 · 400 · serif', 'font:400 32px/1.2 var(--serif)', sample],
+  ['H1 configurações', '28 · 400 · serif', 'font:400 28px/1.2 var(--serif)', 'Appearance settings'],
+  ['H1 detalhe (hero)', '28 · 500 · sans', 'font:500 28px/1.2 var(--sans)', 'Image Studio'],
+  ['Título de bloco', '18 · 600', 'font-size:18px;font-weight:600', 'Details'],
+  ['Título de seção', '17 · 600', 'font-size:17px;font-weight:600', 'Featured applications'],
+  ['Nome de item', '16 · 500', 'font-size:16px;font-weight:500', 'Content Studio'],
+  ['Descrição longa', '16 / 1.6 · 68ch', 'font-size:16px;line-height:1.6;max-width:68ch', 'Describe what you want to write and get ready-to-post drafts for every channel, with sources and variations you can refine.'],
+  ['Resposta do assistente', '15.5 · serif', 'font:400 15.5px/1.5 var(--serif)', 'Here is the answer, written in the product voice with comfortable leading.'],
+  ['Corpo da UI', '14 · 400 · sans', 'font:400 14px/1.5 var(--sans)', 'Body text for controls, menus and dialogs.'],
+  ['Texto secundário', '13 · --muted', 'font-size:13px;color:var(--muted)', 'Hints, labels in panels and table cells.'],
+  ['Metadado', '12–12.5 · --muted', 'font-size:12px;color:var(--muted)', 'Subtitle · Preview · simulated in your browser'],
+  ['Eyebrow', '12 · 600 · caps', 'font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)', 'Section heading'],
+  ['Mono pequeno', '11 · mono · --faint', 'font:11px var(--mono);color:var(--faint)', '1.2s · 1,204 tokens'],
+  ['Números tabulares', 'tabular-nums', 'font-variant-numeric:tabular-nums;font-size:20px;font-weight:600', '1,204,330 · 88,120 · $12.40'],
+];
+$('#type-scale').innerHTML = typeRows.map(([n, m, css, t]) => `<div class="ds-type-row"><div class="ds-type-meta"><b>${n}</b>${m}</div><div style="${css};margin:0">${t}</div></div>`).join('');
+$('#weights').innerHTML = [[400,'Texto corrido'],[440,'Navegação e rótulos de sidebar'],[500,'Rótulos de campo, botões'],[520,'Cabeçalhos pequenos, aba atual'],[560,'Nomes de entidades'],[600,'Títulos, cabeçalho de tabela, KPI'],[650,'Badges e iniciais']]
+  .map(([w, t]) => `<div style="display:flex;gap:16px;align-items:baseline"><code style="width:44px;font:12px var(--mono);color:var(--muted)">${w}</code><span style="font-weight:${w};font-size:18px">${t}</span></div>`).join('');
+
+/* ---- espaçamento / raios ---- */
+$('#space').innerHTML = [2,4,6,8,10,12,14,16,18,20,24,28,32,36,40,48,56,72].map(n => `<div class="ds-space-row"><span>${n}px</span><i style="width:${n}px"></i></div>`).join('');
+$('#radii').innerHTML = [['4px','gráficos, code inline',4],['8px','controles',8],['10px','campos, opções',10],['12px','menu, lista, bloco',12],['14px','cartões, compositor home',14],['16px','diálogo, carrossel',16],['22px','compositor de app',22],['99px','pílulas, chips',99],['50%','avatares, círculos','50%']]
+  .map(([n, u, r]) => `<div class="ds-radius"><i style="border-radius:${typeof r === 'number' ? r + 'px' : r}"></i><b>${n}</b>${u}</div>`).join('');
+
+/* ---- movimento ---- */
+const mo = [['appear','tgt a-appear','menu, diálogo, toast · .12–.18s'],['spin','tgt a-spin','spinner · .8s linear'],['pulse','tgt a-pulse','marca trabalhando · 1.4s'],['cf-in','tgt a-in','cartões novos · .5s (.2,.7,.2,1)'],['shimmer','tgt a-shim','esqueleto · 1.6s linear']];
+$('#motion-list').innerHTML = mo.map(([n, c, d]) => `<button type="button" class="ds-m"><span class="${c}"></span><b>${n}</b>${d}</button>`).join('');
+$$('.ds-m').forEach(b => b.addEventListener('click', () => { const t = $('.tgt', b); const c = t.className; t.className = 'tgt'; void t.offsetWidth; t.className = c; }));
+
+/* ---- breakpoints ---- */
+const bps = [[1099,'≤ 1099','painel de arquivo em tela cheia'],[900,'≤ 900','painel de app off-canvas; paleta em linha'],[820,'≤ 820','sidebar vira gaveta; padding menor; 1 coluna'],[640,'≤ 640','diálogo de agente empilha; compositor compacto'],[560,'≤ 560','linhas de configuração empilham; tiles em 1 col']];
+$('#bp').innerHTML = bps.map(([w, l, d]) => `<div class="ds-bp-row"><code>${l}</code><div><div class="ds-bp-bar"><i style="width:${w / 1100 * 100}%"></i></div><span style="font-size:12.5px;color:var(--muted)">${d}</span></div></div>`).join('') + `<div class="ds-bp-row"><code>≥ 821</code><span style="font-size:12.5px;color:var(--muted)">sidebar pode recolher para o rail de 52px · <code>(hover: none)</code>: ações de hover sempre visíveis</span></div>`;
+
+/* ---- glifos de aplicação (mesma lógica de js/views/app_icon.js) ---- */
+const PAL = ['#d97757', '#7c8f6a', '#6a9bcc', '#a3689b', '#c9a14a'];
+const GL = {
+  parser: ['M20 12.5c-3.2 0-4.5 1.3-4.5 4.5v2.5c0 2.2-1 3.8-3 4.5 2 .7 3 2.3 3 4.5V31c0 3.2 1.3 4.5 4.5 4.5', 'M28 12.5c3.2 0 4.5 1.3 4.5 4.5v2.5c0 2.2 1 3.8 3 4.5-2 .7-3 2.3-3 4.5V31c0 3.2-1.3 4.5-4.5 4.5', 'M21.5 19h5', 'M21.5 24h5', 'M21.5 29h3'],
+  images: ['M16 14.5h16a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3v-13a3 3 0 0 1 3-3z', 'M13.5 29.5l6-6 5 5 3.5-3.5 6.5 6.5', 'M21 20.5h.01', 'M38.5 6.5v6M35.5 9.5h6'],
+  content: ['M14 15.5h20a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H25.5l-6 5v-5H14a3 3 0 0 1-3-3v-10a3 3 0 0 1 3-3z', 'M17.5 22h13', 'M17.5 27h7', 'M39 5.5v6M36 8.5h6'],
+};
+const COL = { parser: 0, images: 3, content: 2 };
+$$('[data-glyph]').forEach(el => {
+  const id = el.dataset.glyph, name = el.dataset.name || id;
+  const color = id in COL ? PAL[COL[id]] : PAL[4];
+  const art = GL[id] ? GL[id].map((d, i) => `<path d="${d}" stroke-width="${i > 2 && id !== 'images' ? 2.2 : 2.4}"/>`).join('')
+    : `<text x="24" y="32" text-anchor="middle" fill="#fff" stroke="none" font-size="24" font-family="var(--serif)" font-weight="500">${name[0].toUpperCase()}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 48 48" class="app-glyph" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${color}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`;
+});
+
+/* ---- gráfico de barras ---- */
+(() => {
+  const vals = [12, 30, 22, 48, 36, 60, 44, 70, 52, 66, 40, 58], top = 80, fmt = v => v + 'k';
+  const grid = [top, top / 2, 0].map(v => `<div class="chart-line"><span>${fmt(v)}</span></div>`).join('');
+  const cols = vals.map(v => `<button class="chart-column" type="button" aria-label="${fmt(v)}"><span class="chart-bar" style="height:${v / top * 100}%"></span></button>`).join('');
+  $('#demo-chart').innerHTML = `<div class="chart-plot"><div class="chart-grid" aria-hidden="true">${grid}</div><div class="chart-columns">${cols}</div></div><div class="chart-axis"><span>Nov 4</span><span>Nov 30</span></div>`;
+})();
+
+/* ---- interatividade dos exemplos ---- */
+$$('[data-seg]').forEach(g => $$('button', g).forEach(b => b.addEventListener('click', () => $$('button', g).forEach(x => x.setAttribute('aria-checked', String(x === b))))));
+$$('[data-opts]').forEach(g => $$('[role=radio]', g).forEach(b => b.addEventListener('click', () => $$('[role=radio]', g).forEach(x => x.setAttribute('aria-checked', String(x === b))))));
+$$('[data-tabs]').forEach(g => $$('[role=tab]', g).forEach(b => b.addEventListener('click', () => $$('[role=tab]', g).forEach(x => x.setAttribute('aria-selected', String(x === b))))));
+$$('[data-opts2]').forEach(g => $$('button', g).forEach(b => b.addEventListener('click', () => $$('button', g).forEach(x => x.setAttribute('aria-selected', String(x === b))))));
+$$('.cw-chip, .cf-chip').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+$$('.choice').forEach(b => b.addEventListener('click', () => { const g = b.parentElement; $$('.choice', g).forEach(x => x.setAttribute('aria-checked', String(x === b))); }));
+$$('.car-dot').forEach(b => b.addEventListener('click', () => $$('.car-dot').forEach(x => x === b ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'))));
+$$('.cp-range, .ip-range').forEach(r => r.addEventListener('input', () => { const v = r.parentElement.querySelector('.cp-value, .ip-value'); if (v) v.textContent = r.classList.contains('ip-range') ? (r.value / 100).toFixed(1) : r.value; }));
+
+/* ---- botões "{ } código": mostra o markup do palco ---- */
+function tidy(html) {
+  return html.replace(/\sstyle="[^"]*"/g, m => m.length > 60 ? '' : m).replace(/<svg class="icon([^"]*)"><use href="(#i-[a-z-]+)"\/><\/svg>/g, '<svg class="icon$1"><use href="$2"/></svg>')
+    .replace(/<span class="app-badge([^"]*)"[^>]*>.*?<\/svg><\/span>/g, '<span class="app-badge$1" data-glyph="…"></span>')
+    .replace(/></g, '>\n<').replace(/\n{2,}/g, '\n');
+}
+$$('.ds-demo').forEach(d => {
+  const btn = $('.ds-code-btn', d), pre = $('.ds-code', d), stage = $('.ds-stage', d);
+  if (!btn || !pre || !stage) return;
+  btn.addEventListener('click', () => {
+    if (!pre.textContent) pre.textContent = tidy(stage.innerHTML).split('\n').reduce((acc, l) => { const t = l.trim(); if (!t) return acc; const close = /^<\//.test(t); if (close) acc.d--; acc.out.push('  '.repeat(Math.max(acc.d, 0)) + t); if (!close && /^<[a-z]/i.test(t) && !/\/>$/.test(t) && !/<\/[a-z0-9]+>$/i.test(t) && !/^<(input|hr|br|img|use|path|rect|circle|ellipse)/i.test(t)) acc.d++; return acc; }, { d: 0, out: [] }).out.join('\n');
+    d.classList.toggle('show-code');
+    btn.textContent = d.classList.contains('show-code') ? 'ocultar' : '{ } código';
+  });
+});
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ import { KnowledgeView } from "../knowledge/view.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
+import { WelcomeDialog } from "./views/welcome.js";
 
 const log = logger("app");
 const BUSY_MESSAGE = "A response is in progress: wait for it to finish.";
@@ -67,6 +68,7 @@ class App {
       instructions: () => this.prefs.get("instructions", "").trim(),
       onSettled: (result) => this.onTurnSettled(result),
     });
+    this.welcome = new WelcomeDialog({ node: byId("welcomeDialog"), onStart: () => this.composer.focus() });
     this.search = new SearchDialog({ onSelect: (id) => this.openSession(id) });
     this.sidebar = new Sidebar({
       menu: this.menu, prefs: this.prefs,
@@ -171,6 +173,7 @@ class App {
       this.showSession();
       this.route();
       if (!this.settings.isOpen) this.composer.focus();
+      this.welcome.showOnEntry();
     } catch (error) {
       log.error("backend non raggiungibile", error);
       byId("greetingText").textContent = "Backend unreachable";
@@ -272,6 +275,8 @@ class App {
 
   openSettings(section = "general", { replace = false } = {}) {
     const hash = `#settings/${section}`;
+    // Guarda de onde veio (Applications, Knowledge...) para voltar ao fechar; trocar de seção não sobrescreve.
+    if (!SETTINGS_ROUTE.test(location.hash)) this.settingsReturnHash = location.hash;
     if (replace) history.replaceState(null, "", hash);
     else history.pushState(null, "", hash);
     this.route();
@@ -279,10 +284,14 @@ class App {
 
   closeSettings() {
     if (!this.settings.isOpen) return;
-    history.replaceState(null, "", location.pathname + location.search);
+    const back = this.settingsReturnHash || "";
+    this.settingsReturnHash = "";
+    history.replaceState(null, "", location.pathname + location.search + back);
     this.route();
-    this.conversation.toBottom();
-    this.composer.focus();
+    if (!back) {
+      this.conversation.toBottom();
+      this.composer.focus();
+    }
   }
 
   guard() {
