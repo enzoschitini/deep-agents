@@ -16,7 +16,7 @@ Chat in the terminal or in the browser, and inspect every run in a local tracing
 
 <br>
 
-<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle" width="720">
+<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle">
 
 </div>
 
