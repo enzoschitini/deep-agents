@@ -20,6 +20,7 @@ import { KnowledgeView } from "../knowledge/view.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
+import { WelcomeDialog } from "./views/welcome.js";
 
 const log = logger("app");
 const BUSY_MESSAGE = "A response is in progress: wait for it to finish.";
@@ -67,6 +68,7 @@ class App {
       instructions: () => this.prefs.get("instructions", "").trim(),
       onSettled: (result) => this.onTurnSettled(result),
     });
+    this.welcome = new WelcomeDialog({ node: byId("welcomeDialog"), onStart: () => this.composer.focus() });
     this.search = new SearchDialog({ onSelect: (id) => this.openSession(id) });
     this.sidebar = new Sidebar({
       menu: this.menu, prefs: this.prefs,
@@ -171,6 +173,7 @@ class App {
       this.showSession();
       this.route();
       if (!this.settings.isOpen) this.composer.focus();
+      this.welcome.showOnEntry();
     } catch (error) {
       log.error("backend non raggiungibile", error);
       byId("greetingText").textContent = "Backend unreachable";
