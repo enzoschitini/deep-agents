@@ -98,3 +98,11 @@ body:not(.show-details) .act[data-vis="secondary"] > .children { margin-left: 0;
 
 .note { margin: 10px 4px 0; font-size: 13px; color: var(--muted); }
 .error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--err-bg); color: var(--err); overflow-wrap: anywhere; }
+
+.brand-avatar { position: relative; width: 30px; height: 30px; flex: none; display: block; }
+.brand-avatar-logo { display: block; width: 100%; height: 100%; }
+.brand-avatar-spark { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; color: var(--accent); stroke-width: 2.2; filter: drop-shadow(0 0 3px var(--accent)); }
+.brand-avatar.is-busy .brand-avatar-spark { animation: brand-twinkle 1.1s ease-in-out infinite; }
+@keyframes brand-twinkle { 50% { scale: 1.35; rotate: 45deg; opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .brand-avatar.is-busy .brand-avatar-spark { animation: none; } }
+.orb-logo { display: block; width: 100%; height: 100%; }

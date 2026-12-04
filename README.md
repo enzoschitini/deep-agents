@@ -1,6 +1,6 @@
 <div align="center">
 
-# LangChain Deep Agents
+# Trasumanar · AI Ecosystem
 
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
 
@@ -13,6 +13,12 @@ Chat in the terminal or in the browser, and inspect every run in a local tracing
 [![License](https://img.shields.io/badge/License-Apache_2.0-D22128?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
 
 [Getting Started](#getting-started-guide) · [Running the Agents](#running-the-agents) · [Environment Variables](#5-set-up-environment-variables) · [Tests](#tests)
+
+<br>
+
+<img src="image/Dante%20e%20Virgilio%20nella%20nebbia.png" alt="Dante e Virgilio nella nebbia">
+
+<sub><i>«Trasumanar significar per verba non si poria»</i><br>Dante coined <b>trasumanar</b> in the Paradiso (I, 70) for going beyond the human: passing the limits of what we can understand, something words cannot describe.</sub>
 
 </div>
 

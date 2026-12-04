@@ -1,4 +1,5 @@
 import { el, icon } from "../../js/ui/dom.js";
+import { brandAvatar, logoMark } from "../../js/views/brand_avatar.js";
 import { logger } from "../../js/core/log.js";
 import { artUrl } from "./art.js";
 import { artOptions } from "./simulate.js";
@@ -55,7 +56,7 @@ export class Thread {
 
   empty() {
     return el("section", { class: "ic-empty" },
-      el("div", { class: "ic-orb", "aria-hidden": "true" }, el("span", { class: "ic-orb-core" }), ...twinkles(6)),
+      el("div", { class: "ic-orb", "aria-hidden": "true" }, el("span", { class: "ic-orb-core" }, logoMark("orb-logo")), ...twinkles(6)),
       el("h2", { class: "ic-empty-title", text: "What shall we create?" }),
       el("p", { class: "ic-empty-text", text: "Describe an image and watch it appear. Tune the size, style and model on the right." }),
       el("div", { class: "ic-suggest" }, ...SUGGESTIONS.map((text, index) => el("button", { type: "button", class: "ic-suggestion", onclick: () => this.onPick(text) },
@@ -78,7 +79,7 @@ export class Thread {
     const { config } = message;
     const meta = [plural(message.images.length, "image"), `${first.width} × ${first.height}`, modelById(config.model).name, `${message.seconds.toFixed(1)} s`, money(message.cost)].join(" · ");
     const node = el("article", { class: "ic-msg ic-ai", "data-id": message.id },
-      el("span", { class: "ic-avatar", "aria-hidden": "true" }, icon("sparkle", "icon-sm")),
+      brandAvatar(),
       el("div", { class: "ic-ai-body" },
         el("p", { class: "ic-reply", text: message.reply }),
         grid,
@@ -132,7 +133,7 @@ export class Thread {
     const grid = el("div", { class: "ic-grid", "data-count": String(count) }, ...frames);
     grid.style.setProperty("--ar", String(width / height));
     const node = el("article", { class: "ic-msg ic-ai ic-pending", "aria-busy": "true" },
-      el("span", { class: "ic-avatar is-busy", "aria-hidden": "true" }, icon("sparkle", "icon-sm")),
+      brandAvatar(true),
       el("div", { class: "ic-ai-body" },
         el("p", { class: "ic-working" }, status, percent),
         grid,
