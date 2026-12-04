@@ -11,7 +11,7 @@
 .agent-badge-lg { width: 40px; height: 40px; border-radius: 12px; font-size: 18px; }
 .agent-pill { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: var(--hover); color: var(--muted); font-size: 11px; font-weight: 560; white-space: nowrap; }
 
-.dialog.agent-dialog { width: min(860px, calc(100vw - 24px)); height: min(640px, calc(100vh - 24px)); padding: 0; overflow: hidden; }
+.dialog.agent-dialog { width: min(860px, calc(100vw - 24px)); height: min(640px, calc(100vh - 24px)); height: min(640px, calc(100dvh - 24px)); padding: 0; overflow: hidden; }
 .agent-dialog[open] { display: flex; flex-direction: column; }
 .agent-dialog[data-mode="details"] { width: min(620px, calc(100vw - 24px)); }
 .agent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 10px 20px; border-bottom: 1px solid var(--line); flex: none; }

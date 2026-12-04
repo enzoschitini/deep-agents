@@ -37,9 +37,9 @@ export default class ParserWorkspace {
       if (change !== "move") this.panel.refreshNode();
     });
     this.run = el("button", { type: "button", class: "btn btn-primary pw-run", onclick: () => this.execute() }, icon("play", "icon-sm"), el("span", { text: "Run" }));
-    this.schemaBtn = el("button", { type: "button", class: "btn pw-ghost", title: "Show the JSON Schema", onclick: () => this.dock.toggleSchema() }, icon("braces", "icon-sm"), el("span", { text: "Schema" }));
+    this.schemaBtn = el("button", { type: "button", class: "btn pw-ghost", title: "Show the JSON Schema", onclick: () => this.dock.toggleSchema() }, icon("braces", "icon-sm"), el("span", { class: "pw-label", text: "Schema" }));
     this.templatesBtn = el("button", { type: "button", class: "btn pw-ghost", title: "Load a ready-made example", "aria-haspopup": "menu", onclick: () => this.openTemplates() },
-      el("span", { text: "Templates" }), icon("chevron", "icon-sm"));
+      icon("list", "icon-sm pw-icon-narrow"), el("span", { class: "pw-label", text: "Templates" }), icon("chevron", "icon-sm pw-chevron"));
     this.templatesMenu = new Menu(document.body.appendChild(el("div", { class: "menu", role: "menu", hidden: true })));
     this.panelBtn = el("button", { type: "button", class: "icon-btn pw-panel-btn", title: "Configuration", "aria-label": "Configuration", onclick: () => this.node.classList.toggle("is-panel-open") }, icon("panel"));
     this.node = el("div", { class: "pw" },
@@ -51,7 +51,8 @@ export default class ParserWorkspace {
           el("span", { class: "pw-name", text: this.name }),
           el("span", { class: "pw-sub", text: "Uses the selected model · calls have a cost" })),
         el("span", { class: "pw-spacer" }),
-        el("button", { type: "button", class: "btn pw-ghost", text: "Reset", title: "Back to the initial example", onclick: () => this.resetAll() }),
+        el("button", { type: "button", class: "btn pw-ghost", title: "Back to the initial example", onclick: () => this.resetAll() },
+          icon("retry", "icon-sm pw-icon-narrow"), el("span", { class: "pw-label", text: "Reset" })),
         this.templatesBtn, this.schemaBtn, this.panelBtn, this.run),
       el("div", { class: "pw-main" },
         el("div", { class: "pw-stage" }, this.board.node, buildPalette(this.board), buildZoomBar(this.board, schema), this.dock.node),

@@ -1,5 +1,6 @@
 import { logger } from "../../core/log.js";
 import { group, row, toggle } from "../../ui/controls.js";
+import { developerCard } from "../../ui/developer.js";
 import { el } from "../../ui/dom.js";
 import { shortModel } from "../composer.js";
 
@@ -23,7 +24,7 @@ export class GeneralSection {
       this.removeButton = el("button", { type: "button", class: "btn", text: "Remove", onclick: () => this.actions.removePhoto() });
       this.pickButton = el("button", { type: "button", class: "btn", onclick: () => this.actions.pickPhoto() });
       this.model = el("select", { id: "setModel", class: "set-select", onchange: () => this.actions.changeModel(this.model.value) });
-      container.append(this.profileGroup(), this.instructionsGroup(), this.chatGroup(), this.shortcutsGroup());
+      container.append(this.profileGroup(), this.instructionsGroup(), this.chatGroup(), this.shortcutsGroup(), this.aboutGroup());
       this.profileChanged();
       this.update(this.store.state, this.store.busy);
     } catch (error) {
@@ -83,6 +84,11 @@ export class GeneralSection {
   shortcutsGroup() {
     return group("Keyboard shortcuts",
       ...SHORTCUTS.map(([label, keys]) => row(label, null, el("kbd", { class: "set-kbd", text: keys }))));
+  }
+
+  aboutGroup() {
+    return group("About",
+      row("Developed by", "Design and development of this project.", developerCard()));
   }
 
   profileChanged() {

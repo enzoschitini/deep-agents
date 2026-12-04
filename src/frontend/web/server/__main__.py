@@ -1,12 +1,13 @@
 """Interface web local.
 
-Rodar (as perguntas chamam o modelo, com custo): `uv run python -m src.frontend.web.server [--port 8000] [--agent laura]`
-ou o botão Play; abrir o endereço impresso. Teste sem custo: acrescentar `--help`.
+Rodar (as perguntas chamam o modelo, com custo): `uv run python -m src.frontend.web.server [--port 8000] [--agent laura] [--no-browser]`
+ou o botão Play; a página abre sozinha no navegador. Teste sem custo: acrescentar `--help`.
 """
 
 import argparse
 import logging
 import sys
+import webbrowser
 from pathlib import Path
 
 # Permite rodar direto (botão Play / `python arquivo.py`): coloca a raiz do repo no sys.path.
@@ -32,6 +33,15 @@ def configure_logging() -> None:
     logger.propagate = False
 
 
+def open_browser(url: str) -> None:
+    """Abre a página no navegador padrão; se não der, o endereço impresso continua valendo."""
+    try:
+        if not webbrowser.open(url):
+            logging.getLogger(__name__).warning("nenhum navegador foi aberto; use o endereço impresso: %s", url)
+    except Exception:
+        logging.getLogger(__name__).exception("falha ao abrir o navegador em %s", url)
+
+
 def main(argv: list[str] | None = None) -> None:
     """Sobe o agente pedido e serve a interface até Ctrl+C."""
     parser = argparse.ArgumentParser(prog="python -m src.frontend.web.server",
@@ -39,6 +49,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--host", default="127.0.0.1", help="default: this computer only")
     parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
+    parser.add_argument("--no-browser", action="store_true", help="não abre a página no navegador")
     args = parser.parse_args(argv)
     configure_logging()
 
@@ -51,7 +62,10 @@ def main(argv: list[str] | None = None) -> None:
     except Exception as e:
         sys.exit(f"Error creating the agent with {spec.model.spec}: {type(e).__name__}: {e}")
     server = make_server(ChatService(runtime), args.host, args.port)
-    print(f"Agent ready ({runtime.gateway.config.spec}). Open http://{args.host}:{args.port}  (Ctrl+C to quit)")
+    url = f"http://{args.host}:{args.port}"
+    print(f"Agent ready ({runtime.gateway.config.spec}). Open {url}  (Ctrl+C to quit)")
+    if not args.no_browser:
+        open_browser(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
