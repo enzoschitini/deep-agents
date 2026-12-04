@@ -1,0 +1,6 @@
+ruff==0.17.6
+mypy
+pytest
+pytest-cov
+pre-commit
+pip-audit

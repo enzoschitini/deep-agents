@@ -1,0 +1,70 @@
+# Se o projeto já tem pyproject.toml, copie apenas as seções [tool.*].
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"  # ajuste para a versão do projeto
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # estilo
+    "F",        # import/variável sem uso, nome indefinido
+    "I",        # ordem dos imports
+    "N",        # nomenclatura
+    "UP",       # sintaxe antiga
+    "B",        # armadilhas comuns
+    "S",        # segurança
+    "A",        # nome que esconde builtin
+    "C4",       # comprehensions
+    "C90",      # complexidade
+    "SIM",      # simplificações
+    "RET",      # retornos confusos
+    "ARG",      # argumento sem uso
+    "PTH",      # pathlib
+    "T20",      # print esquecido
+    "ERA",      # código comentado
+    "BLE",      # except genérico
+    "TRY",      # tratamento de exceção
+    "LOG", "G", # uso de logging
+    "DTZ",      # data sem fuso
+    "ASYNC",    # bloqueio em código async
+    "PT",       # estilo de pytest
+    "PL",       # regras do pylint
+    "RUF",      # regras do próprio Ruff
+]
+ignore = [
+    "E501",    # tamanho da linha fica com o formatador
+    "TRY003",  # permite mensagem na própria exceção
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]  # assert e valores literais em testes
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_return_any = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config"
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+# fail_under = 80  # ative quando a cobertura atual já passar disso
