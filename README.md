@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle" width="720">
-
 # Trasumanar
 
-<sub><i>«Trasumanar significar per verba non si poria»</i> · Dante, Paradiso I, 70</sub>
+<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle" width="720">
 
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
 
