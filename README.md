@@ -2,8 +2,6 @@
 
 # Trasumanar
 
-<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle" width="720">
-
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
 
 Chat in the terminal or in the browser, and inspect every run in a local tracing dashboard.
@@ -15,6 +13,10 @@ Chat in the terminal or in the browser, and inspect every run in a local tracing
 [![License](https://img.shields.io/badge/License-Apache_2.0-D22128?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
 
 [Getting Started](#getting-started-guide) · [Running the Agents](#running-the-agents) · [Environment Variables](#5-set-up-environment-variables) · [Tests](#tests)
+
+<br>
+
+<img src="image/Ritratto%20sommerso%20tra%20ricci%20e%20bolle.png" alt="Ritratto sommerso tra ricci e bolle" width="720">
 
 </div>
 
