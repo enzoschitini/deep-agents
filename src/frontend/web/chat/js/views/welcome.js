@@ -1,4 +1,5 @@
 import { logger } from "../core/log.js";
+import { developerCard } from "../ui/developer.js";
 import { el, icon } from "../ui/dom.js";
 
 const log = logger("welcome");
@@ -81,6 +82,7 @@ export class WelcomeDialog {
           ),
         )),
       ),
+      el("div", { class: "welcome-developer" }, developerCard()),
       el("div", { class: "welcome-actions" },
         el("button", { type: "button", class: "welcome-btn", text: "Close", onclick: close }),
         el("button", { type: "button", class: "welcome-btn welcome-start", text: "Start a conversation", onclick: start }),
