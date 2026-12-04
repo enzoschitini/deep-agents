@@ -272,6 +272,8 @@ class App {
 
   openSettings(section = "general", { replace = false } = {}) {
     const hash = `#settings/${section}`;
+    // Guarda de onde veio (Applications, Knowledge...) para voltar ao fechar; trocar de seção não sobrescreve.
+    if (!SETTINGS_ROUTE.test(location.hash)) this.settingsReturnHash = location.hash;
     if (replace) history.replaceState(null, "", hash);
     else history.pushState(null, "", hash);
     this.route();
@@ -279,10 +281,14 @@ class App {
 
   closeSettings() {
     if (!this.settings.isOpen) return;
-    history.replaceState(null, "", location.pathname + location.search);
+    const back = this.settingsReturnHash || "";
+    this.settingsReturnHash = "";
+    history.replaceState(null, "", location.pathname + location.search + back);
     this.route();
-    this.conversation.toBottom();
-    this.composer.focus();
+    if (!back) {
+      this.conversation.toBottom();
+      this.composer.focus();
+    }
   }
 
   guard() {
