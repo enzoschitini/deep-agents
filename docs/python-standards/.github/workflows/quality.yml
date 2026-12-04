@@ -1,4 +1,4 @@
-name: qualidade
+name: quality
 
 on:
   pull_request:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  qualidade:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-      # Usa Poetry ou uv? Troque os dois passos acima.
+      # Using Poetry or uv? Replace the two steps above.
       - run: ruff format --check .
       - run: ruff check .
       - run: mypy .

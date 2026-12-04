@@ -247,6 +247,9 @@
   .cw-ghost span:not(:first-child) { display: none; }
   .cf-langs { margin-left: 0; }
 }
+@media (max-width: 420px) {
+  .cw-badge { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cw *, .cw *::before, .cw *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

@@ -1,8 +1,8 @@
-# Git e PR
+# Git and PR
 
-- **GIT-1** Uma PR resolve um assunto. Limpeza ou refatoração vai em PR separada.
-- **GIT-2** Commits seguem `tipo: o que muda` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
-- **GIT-3** A descrição diz o motivo, o que mudou, como testar e os riscos.
-- **GIT-4** Variável, migração ou dependência nova aparece na descrição.
-- **GIT-5** A documentação muda na mesma PR que o comportamento.
-- **GIT-6** Arquivos gerados, dados locais e `.env` ficam fora do repositório.
+- **GIT-1** A PR solves one subject. Cleanup or refactoring goes in a separate PR.
+- **GIT-2** Commits follow `type: what changes` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`).
+- **GIT-3** The description gives the reason, what changed, how to test and the risks.
+- **GIT-4** A new variable, migration or dependency appears in the description.
+- **GIT-5** Documentation changes in the same PR as the behavior.
+- **GIT-6** Generated files, local data and `.env` stay out of the repository.

@@ -131,4 +131,15 @@
   .pb-palette { width: auto; flex-direction: row; flex-wrap: wrap; max-width: calc(100% - 32px); }
   .pb-palette-title, .pb-tool-label { display: none; }
 }
+.pw-icon-narrow { display: none; }
+@media (max-width: 640px) {
+  .pw-top { gap: 4px; padding: 0 8px; }
+  .pw-badge, .pw-spacer, .pw-label, .pw-chevron { display: none; }
+  .pw-icon-narrow { display: block; }
+  .pw-title { flex: 1 1 auto; }
+  .pw-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pw-ghost { padding: 0 8px; }
+  .pw-run { padding: 0 12px; }
+  .po-dock { left: 8px; right: 8px; }
+}
 .po-error { margin: 0; color: var(--text-2); line-height: 1.5; }

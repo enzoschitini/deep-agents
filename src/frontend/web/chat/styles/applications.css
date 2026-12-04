@@ -5,7 +5,7 @@
 .apps-header h1 { margin: 0; font: 400 32px/1.2 var(--serif); }
 
 .apps-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
-.apps-search { flex: 1; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 10px; background: var(--hover); color: var(--muted); }
+.apps-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 10px; background: var(--hover); color: var(--muted); }
 .apps-search:focus-within { background: var(--active); color: var(--text); }
 .apps-search-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
 .apps-search-input::placeholder { color: var(--muted); }

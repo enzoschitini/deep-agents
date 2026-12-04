@@ -1,10 +1,10 @@
 # AGENTS.md
 
-<!-- Preencha o que está entre <> e apague o que não se aplica ao projeto. -->
+<!-- Fill in what is between <> and delete what does not apply to the project. -->
 
-<O que o projeto faz, para quem, e quais são os pontos de entrada.>
+<What the project does, for whom, and what its entry points are.>
 
-## Antes de concluir uma alteração
+## Before finishing a change
 
 ```bash
 pre-commit run --all-files
@@ -12,24 +12,24 @@ mypy .
 pytest
 ```
 
-Formatação, lint, tipos e cobertura são definidos em `pyproject.toml`.
+Formatting, lint, types and coverage are defined in `pyproject.toml`.
 
-## Sempre
+## Always
 
-- Altere apenas o que a tarefa pede.
-- Segredos vêm de variáveis de ambiente.
-- Comportamento novo ou corrigido vem com teste.
-- Mudança em contrato público, banco ou variável de ambiente é avisada na PR.
+- Change only what the task asks for.
+- Secrets come from environment variables.
+- New or fixed behavior comes with a test.
+- A change to a public contract, database or environment variable is flagged in the PR.
 
-## Leia conforme a alteração
+## Read according to the change
 
-| Se mexer em | Leia |
+| If you touch | Read |
 |---|---|
-| qualquer código Python | `docs/padroes/codigo.md` |
-| exceções, logs ou monitoramento | `docs/padroes/erros-e-logs.md` |
-| entrada de usuário, autenticação, segredos, arquivos ou dependências | `docs/padroes/seguranca.md` |
-| banco, HTTP, filas, cron, async ou configuração | `docs/padroes/dados-e-integracoes.md` |
-| testes ou comportamento | `docs/padroes/testes.md` |
-| commits e PRs | `docs/padroes/git-e-pr.md` |
+| any Python code | `docs/standards/code.md` |
+| exceptions, logs or monitoring | `docs/standards/errors-and-logs.md` |
+| user input, authentication, secrets, files or dependencies | `docs/standards/security.md` |
+| database, HTTP, queues, cron, async or configuration | `docs/standards/data-and-integrations.md` |
+| tests or behavior | `docs/standards/testing.md` |
+| commits and PRs | `docs/standards/git-and-pr.md` |
 
-Para revisar uma alteração, siga `docs/revisao.md`.
+To review a change, follow `docs/review.md`.

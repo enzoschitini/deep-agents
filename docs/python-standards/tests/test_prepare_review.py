@@ -3,75 +3,77 @@ from pathlib import Path
 
 import pytest
 
-from scripts.preparar_revisao import main
+from scripts.prepare_review import main
 
 
-def git(raiz: Path, *argumentos: str) -> None:
-    subprocess.run(["git", *argumentos], cwd=raiz, check=True)  # noqa: S603, S607
+def git(root: Path, *arguments: str) -> None:
+    subprocess.run(["git", *arguments], cwd=root, check=True)  # noqa: S603, S607
 
 
 @pytest.fixture
-def repositorio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    (tmp_path / "docs" / "padroes").mkdir(parents=True)
-    (tmp_path / "AGENTS.md").write_text("REGRAS-GERAIS", encoding="utf-8")
-    (tmp_path / "docs" / "revisao.md").write_text("COMO-REVISAR", encoding="utf-8")
-    (tmp_path / "docs" / "padroes" / "a.md").write_text("TEMA-A", encoding="utf-8")
-    (tmp_path / "app.py").write_text("VALOR = 1\n", encoding="utf-8")
+def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    (tmp_path / "docs" / "standards").mkdir(parents=True)
+    (tmp_path / "AGENTS.md").write_text("GENERAL-RULES", encoding="utf-8")
+    (tmp_path / "docs" / "review.md").write_text("HOW-TO-REVIEW", encoding="utf-8")
+    (tmp_path / "docs" / "standards" / "a.md").write_text("TOPIC-A", encoding="utf-8")
+    (tmp_path / "app.py").write_text("VALUE = 1\n", encoding="utf-8")
     git(tmp_path, "init", "-q", "-b", "main")
-    git(tmp_path, "config", "user.email", "teste@example.com")
-    git(tmp_path, "config", "user.name", "Teste")
+    git(tmp_path, "config", "user.email", "test@example.com")
+    git(tmp_path, "config", "user.name", "Test")
     git(tmp_path, "add", ".")
-    git(tmp_path, "commit", "-qm", "inicial")
-    git(tmp_path, "switch", "-qc", "tarefa")
+    git(tmp_path, "commit", "-qm", "initial")
+    git(tmp_path, "switch", "-qc", "task")
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
 
-def gerado(raiz: Path) -> str:
-    return (raiz / "revisao.md").read_text(encoding="utf-8")
+def generated(root: Path) -> str:
+    return (root / "review.md").read_text(encoding="utf-8")
 
 
-def test_inclui_padrao_commits_mudancas_locais_e_arquivos_novos(
-    repositorio: Path,
+def test_includes_standard_commits_local_changes_and_new_files(
+    repository: Path,
 ) -> None:
-    (repositorio / "app.py").write_text("VALOR = 2\n", encoding="utf-8")
-    git(repositorio, "commit", "-qam", "muda valor")
-    (repositorio / "app.py").write_text("VALOR = 3\n", encoding="utf-8")
-    (repositorio / "novo.py").write_text("NOVO = True\n", encoding="utf-8")
+    (repository / "app.py").write_text("VALUE = 2\n", encoding="utf-8")
+    git(repository, "commit", "-qam", "change value")
+    (repository / "app.py").write_text("VALUE = 3\n", encoding="utf-8")
+    (repository / "new.py").write_text("NEW = True\n", encoding="utf-8")
 
     assert main([]) == 0
 
-    texto = gerado(repositorio)
-    for esperado in ("REGRAS-GERAIS", "COMO-REVISAR", "TEMA-A"):
-        assert esperado in texto
-    assert "+VALOR = 3" in texto
-    assert "+NOVO = True" in texto
+    text = generated(repository)
+    for expected in ("GENERAL-RULES", "HOW-TO-REVIEW", "TOPIC-A"):
+        assert expected in text
+    assert "+VALUE = 3" in text
+    assert "+NEW = True" in text
 
 
-def test_arquivos_sensiveis_ficam_de_fora(repositorio: Path) -> None:
-    (repositorio / ".env").write_text("TOKEN=nao-vazar\n", encoding="utf-8")
-    (repositorio / "chave.pem").write_text("nao-vazar\n", encoding="utf-8")
-    git(repositorio, "add", "chave.pem")
-    (repositorio / "app.py").write_text("VALOR = 2\n", encoding="utf-8")
+def test_sensitive_files_are_left_out(repository: Path) -> None:
+    (repository / ".env").write_text("TOKEN=do-not-leak\n", encoding="utf-8")
+    (repository / "key.pem").write_text("do-not-leak\n", encoding="utf-8")
+    git(repository, "add", "key.pem")
+    (repository / "app.py").write_text("VALUE = 2\n", encoding="utf-8")
 
     assert main([]) == 0
 
-    assert "nao-vazar" not in gerado(repositorio)
+    assert "do-not-leak" not in generated(repository)
 
 
-def test_sem_alteracao_nao_gera_arquivo(repositorio: Path) -> None:
+def test_no_change_generates_no_file(repository: Path) -> None:
     assert main([]) == 1
-    assert not (repositorio / "revisao.md").exists()
+    assert not (repository / "review.md").exists()
 
 
-def test_rodar_de_novo_nao_inclui_a_saida_anterior(repositorio: Path) -> None:
-    (repositorio / "app.py").write_text("VALOR = 2\n", encoding="utf-8")
+def test_running_again_does_not_include_the_previous_output(
+    repository: Path,
+) -> None:
+    (repository / "app.py").write_text("VALUE = 2\n", encoding="utf-8")
     main([])
     main([])
 
-    assert gerado(repositorio).count("REGRAS-GERAIS") == 1
+    assert generated(repository).count("GENERAL-RULES") == 1
 
 
-def test_base_inexistente_avisa_sem_gerar_arquivo(repositorio: Path) -> None:
-    assert main(["--base", "nao-existe"]) == 2
-    assert not (repositorio / "revisao.md").exists()
+def test_missing_base_warns_without_generating_file(repository: Path) -> None:
+    assert main(["--base", "does-not-exist"]) == 2
+    assert not (repository / "review.md").exists()

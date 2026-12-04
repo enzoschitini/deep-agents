@@ -1,22 +1,22 @@
-# Segurança
+# Security
 
-## Segredos
-- **SEG-1** Segredos vêm do ambiente ou de um cofre, nunca do código, dos testes ou do histórico.
-- **SEG-2** Variável nova entra no `.env.example`, sem o valor real.
+## Secrets
+- **SEC-1** Secrets come from the environment or a vault, never from the code, tests or history.
+- **SEC-2** A new variable goes into `.env.example`, without the real value.
 
-## Entrada de dados
-- **SEG-3** Todo dado externo é validado na entrada: tipo, tamanho, formato e valores aceitos.
-- **SEG-4** SQL e consultas NoSQL são parametrizados.
-- **SEG-5** Comandos do sistema recebem lista de argumentos, sem `shell=True`.
-- **SEG-6** Caminhos vindos de fora são resolvidos e conferidos contra a pasta permitida.
-- **SEG-7** Dados não confiáveis não passam por `eval`, `exec`, `pickle` ou `yaml.load`.
-- **SEG-8** URL fornecida pelo usuário é conferida contra uma lista permitida antes da requisição.
+## Input data
+- **SEC-3** All external data is validated on entry: type, size, format and accepted values.
+- **SEC-4** SQL and NoSQL queries are parameterized.
+- **SEC-5** System commands receive an argument list, without `shell=True`.
+- **SEC-6** Paths coming from outside are resolved and checked against the allowed folder.
+- **SEC-7** Untrusted data does not go through `eval`, `exec`, `pickle` or `yaml.load`.
+- **SEC-8** A user-supplied URL is checked against an allowlist before the request.
 
-## Acesso
-- **SEG-9** Toda rota protegida verifica autenticação **e** se o usuário pode acessar aquele registro.
-- **SEG-10** Senhas são guardadas com hash próprio para senha (argon2 ou bcrypt).
-- **SEG-11** Tokens aleatórios usam `secrets`.
+## Access
+- **SEC-9** Every protected route checks authentication **and** whether the user can access that record.
+- **SEC-10** Passwords are stored with a password-specific hash (argon2 or bcrypt).
+- **SEC-11** Random tokens use `secrets`.
 
-## Dependências
-- **SEG-12** Dependência nova tem justificativa na PR e é mantida ativamente.
-- **SEG-13** Versões são travadas em arquivo de lock ou `requirements.txt` fixado.
+## Dependencies
+- **SEC-12** A new dependency has a justification in the PR and is actively maintained.
+- **SEC-13** Versions are pinned in a lock file or a pinned `requirements.txt`.

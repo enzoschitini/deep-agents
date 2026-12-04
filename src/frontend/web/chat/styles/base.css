@@ -24,6 +24,15 @@ textarea:focus-visible, input:focus-visible { outline: 0; }
 @keyframes pulse { 50% { transform: scale(.82) rotate(8deg); } }
 @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.15); } }
 
+/* Touch screens: larger hit areas for the small icon controls of the chat shell (layout unchanged on mouse). */
+@media (pointer: coarse) {
+  .topbar .icon-btn, .side-top .icon-btn, .settings-side-btn { width: 40px; height: 40px; }
+  .composer .tool-btn, .composer .send { width: 36px; height: 36px; }
+  .chat-more { width: 32px; height: 32px; }
+  .action { width: 32px; height: 32px; }
+  .model-btn { height: 36px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }

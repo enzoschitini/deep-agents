@@ -1,49 +1,49 @@
-# Se o projeto já tem pyproject.toml, copie apenas as seções [tool.*].
+# If the project already has a pyproject.toml, copy only the [tool.*] sections.
 
 [tool.ruff]
 line-length = 88
-target-version = "py312"  # ajuste para a versão do projeto
+target-version = "py312"  # adjust to the project's version
 
 [tool.ruff.format]
 quote-style = "double"
 
 [tool.ruff.lint]
 select = [
-    "E", "W",   # estilo
-    "F",        # import/variável sem uso, nome indefinido
-    "I",        # ordem dos imports
-    "N",        # nomenclatura
-    "UP",       # sintaxe antiga
-    "B",        # armadilhas comuns
-    "S",        # segurança
-    "A",        # nome que esconde builtin
+    "E", "W",   # style
+    "F",        # unused import/variable, undefined name
+    "I",        # import order
+    "N",        # naming
+    "UP",       # outdated syntax
+    "B",        # common pitfalls
+    "S",        # security
+    "A",        # name that shadows a builtin
     "C4",       # comprehensions
-    "C90",      # complexidade
-    "SIM",      # simplificações
-    "RET",      # retornos confusos
-    "ARG",      # argumento sem uso
+    "C90",      # complexity
+    "SIM",      # simplifications
+    "RET",      # confusing returns
+    "ARG",      # unused argument
     "PTH",      # pathlib
-    "T20",      # print esquecido
-    "ERA",      # código comentado
-    "BLE",      # except genérico
-    "TRY",      # tratamento de exceção
-    "LOG", "G", # uso de logging
-    "DTZ",      # data sem fuso
-    "ASYNC",    # bloqueio em código async
-    "PT",       # estilo de pytest
-    "PL",       # regras do pylint
-    "RUF",      # regras do próprio Ruff
+    "T20",      # forgotten print
+    "ERA",      # commented-out code
+    "BLE",      # generic except
+    "TRY",      # exception handling
+    "LOG", "G", # logging usage
+    "DTZ",      # date without time zone
+    "ASYNC",    # blocking in async code
+    "PT",       # pytest style
+    "PL",       # pylint rules
+    "RUF",      # Ruff's own rules
 ]
 ignore = [
-    "E501",    # tamanho da linha fica com o formatador
-    "TRY003",  # permite mensagem na própria exceção
+    "E501",    # line length is left to the formatter
+    "TRY003",  # allows a message in the exception itself
 ]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004"]  # assert e valores literais em testes
+"tests/**" = ["S101", "PLR2004"]  # assert and literal values in tests
 
 [tool.mypy]
 python_version = "3.12"
@@ -67,4 +67,4 @@ omit = ["tests/*"]
 
 [tool.coverage.report]
 show_missing = true
-# fail_under = 80  # ative quando a cobertura atual já passar disso
+# fail_under = 80  # enable when the current coverage already exceeds this

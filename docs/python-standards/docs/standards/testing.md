@@ -1,9 +1,9 @@
-# Testes
+# Testing
 
-- **TES-1** Correção de bug inclui um teste que falhava antes.
-- **TES-2** Regra nova testa o caso normal, os limites e o caso de erro.
-- **TES-3** Teste verifica comportamento observável, não detalhes internos.
-- **TES-4** O nome diz o cenário e o resultado: `test_pedido_sem_itens_e_recusado`.
-- **TES-5** Testes são independentes de ordem, rede real, relógio e dados de produção.
-- **TES-6** Substitua só as fronteiras (rede, banco, relógio), não a lógica testada.
-- **TES-7** Teste ignorado (`skip`) vem com o motivo.
+- **TST-1** A bug fix includes a test that failed before.
+- **TST-2** A new rule tests the normal case, the limits and the error case.
+- **TST-3** A test checks observable behavior, not internal details.
+- **TST-4** The name states the scenario and the result: `test_order_without_items_is_rejected`.
+- **TST-5** Tests are independent of order, real network, clock and production data.
+- **TST-6** Replace only the boundaries (network, database, clock), not the logic under test.
+- **TST-7** A skipped test (`skip`) comes with the reason.

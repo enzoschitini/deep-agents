@@ -1,14 +1,14 @@
-## Por quê
+## Why
 
-## O que mudou
+## What changed
 
-## Como testar
+## How to test
 
-## Riscos e como desfazer
+## Risks and how to undo
 
-## Conferência
-- [ ] Testes do comportamento alterado
-- [ ] `pre-commit`, `mypy` e `pytest` passaram
-- [ ] Variável, migração ou dependência nova está descrita acima
-- [ ] Documentação atualizada
-- [ ] Revisão com o Claude feita e apontamentos **BLOQUEIA** resolvidos
+## Checklist
+- [ ] Tests for the changed behavior
+- [ ] `pre-commit`, `mypy` and `pytest` passed
+- [ ] New variable, migration or dependency is described above
+- [ ] Documentation updated
+- [ ] Review with Claude done and **BLOCKER** findings resolved

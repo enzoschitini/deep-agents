@@ -1,31 +1,31 @@
-# Dados e integrações
+# Data and integrations
 
-## Banco de dados
-- **BD-1** Operações que precisam acontecer juntas ficam na mesma transação.
-- **BD-2** Mudança de schema é feita por migração versionada, com caminho de volta.
-- **BD-3** Migração funciona com a versão anterior do código ainda em execução.
-- **BD-4** Sem consulta dentro de laço (N+1); busque em lote.
-- **BD-5** Listagens têm paginação ou limite.
-- **BD-6** Colunas usadas em filtro frequente têm índice.
+## Database
+- **DB-1** Operations that must happen together go in the same transaction.
+- **DB-2** A schema change is made by a versioned migration, with a way back.
+- **DB-3** A migration works with the previous version of the code still running.
+- **DB-4** No query inside a loop (N+1); fetch in batches.
+- **DB-5** Listings have pagination or a limit.
+- **DB-6** Columns used in frequent filters have an index.
 
-## HTTP e serviços externos
-- **INT-1** Toda chamada de rede tem timeout.
-- **INT-2** Repetição tem limite e espera crescente, só em operações seguras de repetir.
-- **INT-3** Respostas externas são validadas antes do uso, inclusive o status.
-- **INT-4** Operações que podem chegar duas vezes (webhook, fila, cron) são idempotentes.
-- **INT-5** O serviço externo fica atrás de um módulo próprio, que os testes substituem.
+## HTTP and external services
+- **INT-1** Every network call has a timeout.
+- **INT-2** Retries have a limit and increasing wait, only on operations that are safe to repeat.
+- **INT-3** External responses are validated before use, including the status.
+- **INT-4** Operations that can arrive twice (webhook, queue, cron) are idempotent.
+- **INT-5** The external service sits behind a module of its own, which tests replace.
 
-## API própria
-- **API-1** Mudança incompatível exige nova versão ou aviso na PR.
-- **API-2** Códigos de status e formato de erro são consistentes entre as rotas.
+## Own API
+- **API-1** An incompatible change requires a new version or a notice in the PR.
+- **API-2** Status codes and error format are consistent across routes.
 
-## Async e concorrência
-- **ASY-1** Código `async` não chama funções bloqueantes.
-- **ASY-2** Toda tarefa criada é aguardada ou guardada, com o erro tratado.
-- **ASY-3** Estado compartilhado é protegido ou evitado.
+## Async and concurrency
+- **ASY-1** `async` code does not call blocking functions.
+- **ASY-2** Every created task is awaited or kept, with the error handled.
+- **ASY-3** Shared state is protected or avoided.
 
-## Configuração e recursos
-- **CFG-1** Configuração é lida em um só lugar e validada na inicialização.
-- **CFG-2** Arquivos, conexões e sessões são abertos com `with`.
-- **CFG-3** Datas têm fuso; armazene em UTC.
-- **CFG-4** Dinheiro usa `Decimal` ou inteiros em centavos.
+## Configuration and resources
+- **CFG-1** Configuration is read in one place and validated at startup.
+- **CFG-2** Files, connections and sessions are opened with `with`.
+- **CFG-3** Dates have a time zone; store in UTC.
+- **CFG-4** Money uses `Decimal` or integers in cents.

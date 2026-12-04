@@ -1,30 +1,30 @@
-# Código
+# Code
 
-Aspas, espaçamento, imports e quebras de linha são do formatador. Aqui fica o que exige julgamento.
+Quotes, spacing, imports and line breaks belong to the formatter. What is here is what requires judgment.
 
-## Nomes
-- **NOM-1** Nomes dizem a intenção do negócio: `pedidos_pendentes`, em vez de `data` ou `lista2`.
-- **NOM-2** Funções começam com verbo; booleanos com `esta_`, `tem_` ou `pode_`.
-- **NOM-3** Um conceito tem um único nome no projeto inteiro.
-- **NOM-4** Um só idioma para nomes: <português ou inglês>.
+## Names
+- **NAM-1** Names state the business intent: `pending_orders`, instead of `data` or `list2`.
+- **NAM-2** Functions start with a verb; booleans with `is_`, `has_` or `can_`.
+- **NAM-3** One concept has a single name across the whole project.
+- **NAM-4** A single language for names: <Portuguese or English>.
 
-## Funções e módulos
-- **FUN-1** Uma função faz uma coisa. Se o nome pede um "e", divida.
-- **FUN-2** Com mais de 4 parâmetros, agrupe em um objeto ou use argumentos nomeados.
-- **FUN-3** Trate os casos inválidos primeiro e retorne cedo.
-- **FUN-4** Valores com significado de negócio viram constantes nomeadas ou `Enum`.
-- **FUN-5** Importar um módulo não executa trabalho: sem conexão, rede ou leitura de arquivo.
-- **FUN-6** Regra repetida em três lugares vira uma função.
+## Functions and modules
+- **FUN-1** A function does one thing. If its name needs an "and", split it.
+- **FUN-2** With more than 4 parameters, group them in an object or use named arguments.
+- **FUN-3** Handle invalid cases first and return early.
+- **FUN-4** Values with business meaning become named constants or an `Enum`.
+- **FUN-5** Importing a module does no work: no connection, network or file read.
+- **FUN-6** A rule repeated in three places becomes a function.
 
-## Tipos e contratos
-- **TIP-1** Funções têm type hints nos parâmetros e no retorno.
-- **TIP-2** Dados estruturados usam `dataclass`, `TypedDict` ou modelo validado, em vez de `dict` solto.
-- **TIP-3** `Any` e `# type: ignore` vêm com o motivo no comentário.
-- **TIP-4** Retorno opcional é declarado (`Pedido | None`) e tratado por quem chama.
+## Types and contracts
+- **TYP-1** Functions have type hints on parameters and return.
+- **TYP-2** Structured data uses `dataclass`, `TypedDict` or a validated model, instead of a loose `dict`.
+- **TYP-3** `Any` and `# type: ignore` come with the reason in a comment.
+- **TYP-4** An optional return is declared (`Order | None`) and handled by the caller.
 
-## Comentários e limpeza
-- **COM-1** Comentários explicam o motivo; o código mostra o que é feito.
-- **COM-2** Módulos e funções públicas com comportamento não óbvio têm docstring.
-- **COM-3** Código morto e comentado é removido; o Git guarda o histórico.
-- **COM-4** `TODO` cita a tarefa ou issue correspondente.
-- **COM-5** `# noqa` indica a regra específica e o motivo.
+## Comments and cleanup
+- **CMT-1** Comments explain the reason; the code shows what is done.
+- **CMT-2** Modules and public functions with non-obvious behavior have a docstring.
+- **CMT-3** Dead and commented-out code is removed; Git keeps the history.
+- **CMT-4** A `TODO` cites the corresponding task or issue.
+- **CMT-5** `# noqa` names the specific rule and the reason.

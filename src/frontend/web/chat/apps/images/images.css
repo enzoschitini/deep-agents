@@ -209,12 +209,18 @@
   .il-foot { flex-direction: column; align-items: stretch; }
 }
 @media (max-width: 640px) {
+  .iw-top { gap: 8px; padding: 0 10px; }
+  .iw-title { flex: 1 1 auto; }
+  .iw-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iw-ghost { padding: 0 8px; white-space: nowrap; }
+  .iw-spacer { display: none; }
   .ic-col { padding: 16px 14px 8px; }
   .iw-dock { padding: 6px 12px 14px; }
   .ic-grid[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .iw-estimate { display: none; }
   .ic-tools { opacity: 1; translate: 0 0; }
 }
+@media (max-width: 420px) { .iw-badge { display: none; } }
 @media (hover: none) { .ic-tools { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .iw *, .iw *::before, .iw *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
