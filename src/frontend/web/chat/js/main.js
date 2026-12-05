@@ -17,6 +17,7 @@ import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
 import { ApplicationsView } from "./views/applications.js";
 import { KnowledgeView } from "../knowledge/view.js";
+import { BlogView } from "../blog/view.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
 import { Sidebar, sessionItems } from "./views/sidebar.js";
@@ -28,6 +29,7 @@ const BRAND = "Deep Agents";
 const SETTINGS_ROUTE = /^#settings(?:\/([a-z]+))?$/;
 const APPLICATIONS_ROUTE = /^#applications(?:\/([\w-]+)(?:\/(run))?)?$/;
 const KNOWLEDGE_ROUTE = /^#knowledge(?:\/([\w-]+))?$/;
+const BLOG_ROUTE = /^#blog(?:\/([\w\/-]+))?$/;
 const SIDE_BY_SIDE = "(min-width: 1100px)";
 
 /** Crea le parti dell'interfaccia e le collega: nessuna vista conosce le altre né chiama il server. */
@@ -79,6 +81,7 @@ class App {
         onSearch: () => this.search.open(this.store.state.sessions),
         onApplications: () => this.openApplications(),
         onKnowledge: () => this.openKnowledge(),
+        onBlog: () => this.openBlog(),
       },
     });
     this.applications = new ApplicationsView({
@@ -96,6 +99,14 @@ class App {
       onNotice: (message) => this.toast.show(message),
       confirm: (options) => this.dialog.confirm(options),
       menu: this.menu,
+      onMenu: () => byId("app").classList.add("side-open"),
+    });
+    this.blog = new BlogView({
+      onNavigate: (route) => this.openBlog(route),
+      onNotice: (message) => this.toast.show(message),
+      confirm: (options) => this.dialog.confirm(options),
+      menu: this.menu,
+      loadImages: () => this.api.images(),
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.settings = new SettingsView({
@@ -210,6 +221,7 @@ class App {
     if (this.settings.isOpen) page = "Settings";
     else if (this.applications.isOpen) page = "Applications";
     else if (this.knowledge.isOpen) page = "Knowledge";
+    else if (this.blog.isOpen) page = "Blog";
     document.title = page ? `${page} - ${BRAND}` : BRAND;
   }
 
@@ -235,7 +247,8 @@ class App {
     const match = location.hash.match(SETTINGS_ROUTE);
     const apps = location.hash.match(APPLICATIONS_ROUTE);
     const knowledge = location.hash.match(KNOWLEDGE_ROUTE);
-    if (match || apps || knowledge) {
+    const blog = location.hash.match(BLOG_ROUTE);
+    if (match || apps || knowledge || blog) {
       this.menu.close();
       this.sidebar.closeDrawer();
       this.files.close();
@@ -246,8 +259,11 @@ class App {
     else this.applications.close();
     if (knowledge && !match) this.knowledge.open(knowledge[1] ?? "");
     else this.knowledge.close();
+    if (blog && !match) this.blog.open(blog[1] ?? "");
+    else this.blog.close();
     this.sidebar.setApplicationsActive(this.applications.isOpen);
     this.sidebar.setKnowledgeActive(this.knowledge.isOpen);
+    this.sidebar.setBlogActive(this.blog.isOpen);
     this.renderTitle();
   }
 
@@ -269,6 +285,17 @@ class App {
 
   leaveKnowledge() {
     if (!this.knowledge.isOpen) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    this.route();
+  }
+
+  openBlog(route = "") {
+    history.pushState(null, "", route ? `#blog/${route}` : "#blog");
+    this.route();
+  }
+
+  leaveBlog() {
+    if (!this.blog.isOpen) return;
     history.replaceState(null, "", location.pathname + location.search);
     this.route();
   }
@@ -316,6 +343,7 @@ class App {
     this.closeSettings();
     this.leaveApplications();
     this.leaveKnowledge();
+    this.leaveBlog();
     if (!this.guard()) return;
     if (await this.mutate(() => this.api.newSession(), { redraw: true })) this.composer.focus();
   }
@@ -324,6 +352,7 @@ class App {
     this.closeSettings();
     this.leaveApplications();
     this.leaveKnowledge();
+    this.leaveBlog();
     if (id === this.store.state.session || !this.guard()) return;
     await this.mutate(() => this.api.resume(id), { redraw: true });
   }
@@ -366,6 +395,7 @@ class App {
     this.closeSettings();
     this.leaveApplications();
     this.leaveKnowledge();
+    this.leaveBlog();
     if (!await this.mutate(() => this.api.setAgent(id), { redraw: true })) return false;
     this.prefs.set("agent", id);
     this.toast.show(`Now using ${this.agents.entry(id).name}. Started a new chat.`);

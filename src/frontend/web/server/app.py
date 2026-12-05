@@ -11,6 +11,7 @@
                            chats); 409 while a reply is running. POST /api/chat may carry "agent_id": a mismatch is a 409
   POST /api/model          {"model": "provider:modello"} cambia il modello (come /modello nella CLI)
   GET  /api/usage?period=7d|30d|all   resumo de uso (do rastreamento)
+  GET  /api/images         nomes dos arquivos da pasta `image/` (servidos em /image/<nome>; capas do blog)
   GET  /api/export         baixa todas as conversas em JSON
   GET  /api/applications/<id>/options   o que a tela da aplicação precisa (modelos, padrões)
   POST /api/applications/<id>/run        executa a aplicação: corpo e resposta em `applications/<id>/service.py`;
@@ -37,7 +38,7 @@ import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from src.harness.attachments.docx import docx_to_html
 from src.applications.base import ApplicationError
@@ -46,6 +47,8 @@ from src.frontend.web.server.applications import application_options, list_appli
 from src.frontend.web.server.chat_service import ChatService
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
+IMAGE_DIR = Path(__file__).resolve().parents[4] / "image"
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 MAX_BODY = 64 * 1024
 MAX_APP_BODY = 1024 * 1024
 CONTENT_SECURITY_POLICY = (
@@ -82,6 +85,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, directory=str(FRONTEND_DIR), **kwargs)
+
+    def translate_path(self, path: str) -> str:
+        """`/image/<arquivo>` vem da pasta `image/` da raiz do repo (só imagens, sem subpastas); o resto, do front."""
+        route = unquote(urlsplit(path).path)
+        if route.startswith("/image/"):
+            name = route.removeprefix("/image/")
+            if name and "/" not in name and "\\" not in name and not name.startswith(".") and name.lower().endswith(IMAGE_SUFFIXES):
+                return str(IMAGE_DIR / name)
+            return str(FRONTEND_DIR / "__not_found__")
+        return super().translate_path(path)
 
     policy = CONTENT_SECURITY_POLICY
 
@@ -144,6 +157,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._applications()
         if url.path == "/api/agents":
             return self._agents(list_agents)
+        if url.path == "/api/images":
+            return self._images()
         parts = url.path.strip("/").split("/")
         if len(parts) == 3 and parts[:2] == ["api", "agents"]:
             return self._agents(lambda: get_agent(parts[2]))
@@ -235,6 +250,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         logger.info("%s -> 200 em %.1fs", self.path, time.perf_counter() - started)
         self._json(result)
+
+    def _images(self) -> None:
+        """Lista as imagens da pasta `image/` (o blog escolhe capas entre elas); pasta ausente = lista vazia."""
+        try:
+            names = sorted(f.name for f in IMAGE_DIR.iterdir()
+                           if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES and not f.name.startswith((".", "profile"))) if IMAGE_DIR.is_dir() else []
+            self._json({"images": names})
+        except Exception:
+            logger.exception("falha ao listar as imagens")
+            self._json({"error": "images unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _export(self) -> None:
         """Envia as conversas como arquivo para baixar."""

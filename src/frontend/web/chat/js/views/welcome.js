@@ -43,10 +43,24 @@ export class WelcomeDialog {
       this.node.onclose = () => this.markSeen();
       this.node.onclick = (event) => { if (event.target === this.node) this.node.close(); };
       this.node.showModal();
+      this.trackScroll(this.node.querySelector(".welcome-list"));
       this.node.querySelector(".welcome")?.focus();  // foco no painel: Tab chega aos botões sem anel ao abrir
     } catch (error) {
       log.error("finestra di benvenuto non aperta", error);
     }
+  }
+
+  /** Esmaece a borda da lista quando há mais itens além dela (sem barra de rolagem). */
+  trackScroll(list) {
+    if (!list) return;
+    const update = () => {
+      const hidden = list.scrollHeight - list.clientHeight;
+      list.classList.toggle("more-above", hidden > 1 && list.scrollTop > 1);
+      list.classList.toggle("more-below", hidden > 1 && list.scrollTop < hidden - 1);
+    };
+    list.addEventListener("scroll", update, { passive: true });
+    new ResizeObserver(update).observe(list);
+    update();
   }
 
   markSeen() {
