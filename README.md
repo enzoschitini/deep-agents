@@ -16,7 +16,7 @@ Chat in the terminal or in the browser, and inspect every run in a local tracing
 
 <br>
 
-<img src="image/Dante%20e%20Virgilio%20nella%20nebbia.png" alt="Dante e Virgilio nella nebbia">
+<img src="image/dante_e_virgilio_nella_nebbia.png" alt="Dante e Virgilio nella nebbia">
 
 <sub><i>«Trasumanar significar per verba non si poria»</i><br>Dante coined <b>trasumanar</b> in the Paradiso (I, 70) for going beyond the human: passing the limits of what we can understand, something words cannot describe.</sub>
 
