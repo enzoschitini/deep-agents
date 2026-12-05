@@ -347,6 +347,6 @@ Inventário atual (39): `panel plus search send stop copy check x chevron dots p
 
 ### 9.1 Marca e glifos de aplicação
 
-- **Marca**: quadrado arredondado laranja (`#d97757`, raio 9/32) com dois olhos ovais `#14100e` (`ellipse cx 11/21, cy 16, rx 2.6, ry 3.4`). Versões: SVG (`icon.svg`, `logoMark()`), CSS (`.mark`, 22px / `.mark-lg` 32px, raio 30%) e avatar com estrela (`brandAvatar()`, 30px, estrela `--accent` no canto superior direito que pulsa quando ocupado).
+- **Marca**: quadrado arredondado laranja (`#d97757`, raio 9/32) com dois olhos ovais `#14100e` (`ellipse cx 11/21, cy 18.5, rx 2.6, ry 3.2`) e uma coroa de louros (allori) verde sobre a borda do topo; as variantes estudadas estão em `logo-variants.html`. Versões: SVG (`icon.svg`, `logoMark()`), CSS (`.mark`, 22px / `.mark-lg` 32px, raio 30%) e avatar com estrela (`brandAvatar()`, 30px, estrela `--accent` no canto superior direito que pulsa quando ocupado).
 - **Glifo de aplicação** (`appIcon(id, name)`): SVG 48×48, `rx 12`, fundo de cor da paleta de categorias e **desenho de traço branco** (`stroke-width` 2.2–2.6, pontas redondas) do que a aplicação faz, com um "brilho" (+) no canto superior direito para as de IA. Sem glifo definido: inicial do nome em serifa 24px sobre a cor por hash.
 - Tamanhos do badge de app: 46px (lista, raio 12), 64px (hero, raio 16), 32px (barra de topo, raio 9).
