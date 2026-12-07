@@ -17,6 +17,7 @@ from deepagents import HarnessProfile
 
 from src.harness.attachments.tool import FileTools
 from src.harness.model.model_config import ModelConfig
+from src.harness.storage.factory import StorageSettings
 from src.harness.subagents.base import SubagentDef
 from src.harness.toolkit.base import ToolGroup
 from src.harness.toolkit.side_channel import SideChannel
@@ -60,7 +61,7 @@ class PromptSpec:
 class MemorySettings:
     """Banco da memória e números do resumo de contexto (disparo, corte e mensagens preservadas)."""
 
-    database: str = "local_csv"
+    database: str = "storage"
     trigger_tokens: int = 100_000
     trim_tokens: int | None = None
     keep_messages: int = 2
@@ -77,7 +78,7 @@ class AgentSpec:
     id: str
     model: ModelConfig
     workspace: Path
-    data_dir: Path
+    storage: StorageSettings
     prompts: PromptSpec
     profile: HarnessProfile
     tool_groups: Mapping[str, ToolFactory]

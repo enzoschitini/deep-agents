@@ -4,7 +4,7 @@
 
 Roda de verdade o agente REAL (create_deep_agent + middlewares) offline, com modelos falsos (`tests/fakes*.py`) e o
 `Tracer` ligado; depois reescreve os horários e as durações dos JSONs (espalha os runs em ~10 dias e infla as latências)
-mantendo a coerência entre os arquivos. Nada é gravado em `src/data/tracing/`.
+mantendo a coerência entre os arquivos. Nada é gravado em `local_database/tracing/`.
 
 Conteúdo (25 runs em 4 sessões): run simples, com várias tools, com 1 e 2 subagents `pesquisador`, com o `redator`,
 com erro (do modelo e de tool), cancelado, com chamada de resumo de contexto; 3 configs (modelos, prompts, regras e
@@ -41,6 +41,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
 from src.harness.builder import AgentBuilder  # noqa: E402
 from src.harness.memory.build_memory import MemoryBuilder  # noqa: E402
+from src.harness.storage.factory import Storage, StorageSettings  # noqa: E402
 from src.harness.model.llm_gateway import LLMGateway  # noqa: E402
 from src.harness.model.model_config import ModelConfig  # noqa: E402
 from src.harness.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402
@@ -522,7 +523,7 @@ def generate(out: Path, *, runs: int = 25, seed: int = 7, running: bool = True, 
     """Gera os dados em `out` (recria `runs/`, `configs/`, `index.json`, `sessions.json`). Devolve um resumo."""
     out = Path(out).resolve()
     if out == DEFAULT_DIR.resolve() or DEFAULT_DIR.resolve() in out.parents:
-        raise SystemExit("recuso gravar nos dados reais de src/data/tracing")
+        raise SystemExit("recuso gravar nos dados reais de local_database/tracing")
     if out.exists() and any(out.iterdir()) and not ((out / "NOTES.txt").exists() or (out / "index.json").exists()):
         raise SystemExit(f"{out} não está vazia e não parece uma pasta de dados do tracing")
     out.mkdir(parents=True, exist_ok=True)
@@ -583,7 +584,7 @@ def generate(out: Path, *, runs: int = 25, seed: int = 7, running: bool = True, 
             memory=replace(SPEC.memory, database="fake_vectorial", trigger_tokens=trigger),
         )
         with contextlib.redirect_stdout(sink):
-            builder = AgentBuilder(run_spec, cfg, memory=MemoryBuilder(run_spec.memory, out),
+            builder = AgentBuilder(run_spec, cfg, memory=MemoryBuilder(run_spec.memory, Storage.open(StorageSettings(root=out)).database),
                                    # só o Tavily, que tem versão falsa: o seed roda offline (sem Pinecone)
                                    toolkit=ToolkitBuilder({"tavily": {"enabled": True, "tools": None}},
                                                           channel=channels[s.session], groups={"tavily": group}))

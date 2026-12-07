@@ -15,6 +15,7 @@ from src.harness.memory.build_memory import MemoryBuilder
 from src.harness.model.llm_gateway import LLMGateway
 from src.harness.model.model_config import ModelConfig
 from src.harness.spec import AgentSpec
+from src.harness.storage.factory import Storage
 from src.harness.streaming.options import StreamOptions
 from src.harness.toolkit.build_toolkit import ToolkitBuilder
 from src.harness.toolkit.side_channel import SideChannel
@@ -49,16 +50,17 @@ class AgentRuntime:
         """Cria memória (sessão nova), toolkit, rastreamento, anexos e o agente de `spec`.
         Sem credenciais do modelo o runtime sobe sem agente (`agent=None`) e guarda o motivo em `startup_error`."""
         try:
-            memory = MemoryBuilder(spec.memory, spec.data_dir)
+            storage = Storage.open(spec.storage)
+            memory = MemoryBuilder(spec.memory, storage.database)
             channel = SideChannel(session_provider=lambda: memory.session_id)
             toolkit = ToolkitBuilder(spec.toolkit_config(), channel, groups=spec.group_factories())
             stream_options = cls.stream_options_for(spec)
             tracer = Tracer(
-                TraceOptions(base_dir=spec.data_dir / "tracing", summary_marker=stream_options.summary_marker),
+                TraceOptions(base_dir=storage.tracing_dir, summary_marker=stream_options.summary_marker),
                 config_snapshot=lambda config: build_config_snapshot(config, spec, streaming=stream_options),
                 session_provider=lambda: memory.session_id,
             )
-            attachments = AttachmentStore(spec.data_dir / "attachments", spec.workspace)
+            attachments = AttachmentStore(storage.database.collection("attachments"), storage.files, spec.workspace)
             runtime = cls(spec, memory, toolkit, tracer, attachments, stream_options)
             runtime.start_agent()
             return runtime

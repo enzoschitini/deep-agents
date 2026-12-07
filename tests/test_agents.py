@@ -15,6 +15,7 @@ from src.harness.prompts.profile_scope import harness_profile_scope
 from src.harness.prompts.workspace import WorkspaceAccess
 from src.harness.runtime import AgentRuntime
 from src.harness.spec import AgentSpec, AgentSpecError, MemorySettings, PromptSpec
+from src.harness.storage.factory import StorageSettings
 from src.harness.subagents.base import SubagentDef
 from tests.fakes import FakeTavily, ScriptedChat
 
@@ -38,7 +39,8 @@ def make_prompts(root: Path, **changes) -> PromptSpec:
 def make_spec(tmp_path: Path, name: str = "teste", **changes) -> AgentSpec:
     workspace = tmp_path / name / "workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    values = {"id": name, "model": MODEL, "workspace": workspace, "data_dir": tmp_path / name / "data",
+    values = {"id": name, "model": MODEL, "workspace": workspace,
+              "storage": StorageSettings(root=tmp_path / name / "data"),
               "prompts": make_prompts(tmp_path / name / "prompts"), "profile": HarnessProfile(),
               "tool_groups": {"tavily": FakeTavily}, "memory": MemorySettings(database="fake_vectorial"), **changes}
     return AgentSpec(**values)
@@ -189,17 +191,16 @@ def test_a_workspace_inside_a_code_layer_stays_writable():
 
 
 # ------------------------------------------------------------------ runtime
-def test_runtime_keeps_everything_under_the_agent_data_dir(tmp_path, monkeypatch):
+def test_runtime_keeps_everything_under_the_agent_storage_root(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "teste-sem-rede")
     spec = make_spec(tmp_path, memory=MemorySettings())
 
     runtime = AgentRuntime.start(spec)
     runtime.memory.record_turn("oi", "olá")
 
-    assert (spec.data_dir / "local_database.csv").is_file()
-    assert runtime.attachments.directory == spec.data_dir / "attachments"
+    assert (spec.storage.root / "collections" / "messages.json").is_file()
     assert runtime.attachments.workspace == spec.workspace
-    assert runtime.tracer.options.base_dir == spec.data_dir / "tracing"
+    assert runtime.tracer.options.base_dir == spec.storage.root / "tracing"
     assert runtime.stream_options.summary_marker == "Condense isto: {messages}"[:40]
     assert runtime.tracer.options.summary_marker == runtime.stream_options.summary_marker
     assert runtime.agent is not None and runtime.gateway.config.spec == MODEL.spec
@@ -252,10 +253,11 @@ def test_laura_declares_todays_agent():
     assert spec.model.spec == "openai:gpt-6.1-sol"
     assert (spec.model.timeout, spec.model.max_retries) == (120, 2)
     assert spec.workspace == paths.WORKSPACE_DIR
-    assert spec.data_dir == paths.DATA_DIR
+    assert spec.storage == StorageSettings()
+    assert spec.storage.root == paths.LOCAL_DATABASE_DIR
     assert list(spec.group_factories()) == ["tavily", "vector_db", "files"]
     assert [s.name for s in spec.subagents] == ["pesquisador", "redator"]
     assert (spec.model_call_limit, spec.subagent_call_limit, spec.dynamic_concurrency) == (10, 6, 6)
     assert spec.dynamic_subagents
-    assert spec.memory == MemorySettings("local_csv", 100_000, None, 2)
+    assert spec.memory == MemorySettings("storage", 100_000, None, 2)
     assert [label for label, _ in spec.suggestions] == ["Latest news", "Write a post", "Explain", "Compare"]

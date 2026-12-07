@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from deepagents.middleware import SummarizationMiddleware
 
 from src.harness.memory.storage.fake_vectorial import FakeVectorialDatabase
-from src.harness.memory.storage.local_csv import LocalCSV
+from src.harness.memory.storage.collection_messages import CollectionMemoryRepository
 from src.harness.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
 from src.harness.spec import MemorySettings
+from src.harness.storage.base import Database, StorageError
 
 logger = logging.getLogger(__name__)
 
-CSV_NAME = "local_database.csv"
 _CHAT_ROLE = {"human": "user", "ai": "assistant"}  # papéis no formato de mensagens do chat
 
 
@@ -30,36 +29,29 @@ class MemoryBuilder:
     A memória é o histórico de mensagens de conversas (uma linha por mensagem, com o papel de quem
     falou: `human` ou `ai`), agrupadas por sessão. Uma instância tem uma sessão atual (`session_id`):
     começa nova e vazia, e pode ser trocada por `new_session()` ou `resume()`.
-      - storage → `StorageMemory` (CSV ou vetorial fake, hoje; bancos reais depois)
+      - storage → `StorageMemory` (coleção `messages` ou vetorial fake; nomes e estrelas na coleção `sessions`)
       - sessão  → `session_id`, `message_count()`, `sessions()`, `history()`, `record_turn()`
       - resumo  → `summarization(model, backend, prompt)`, o único ponto em que o agente usa a memória
 
-    Parâmetros: `settings` (banco e números do resumo), `data_dir` (pasta do CSV, dos nomes e das fixadas do agente)
+    Parâmetros: `settings` (banco e números do resumo), `database` (onde ficam as coleções, vindo de `Storage.open`)
     e `session_id` (omitido = sessão nova).
     """
 
-    def __init__(self, settings: MemorySettings, data_dir: Path | str, session_id: str | None = None) -> None:
+    def __init__(self, settings: MemorySettings, database: Database, session_id: str | None = None) -> None:
         self.settings = settings
-        csv_path = Path(data_dir) / CSV_NAME
-        self.storage = StorageMemory(self._resolve_database(settings.database, csv_path),
-                                     self._beside(settings.database, csv_path, "session_titles.json"),
-                                     self._beside(settings.database, csv_path, "session_stars.json"))
+        self.storage = StorageMemory(self._resolve_database(settings.database, database),
+                                     database.collection("sessions"))
         self.session_id = session_id or self._unique_session_id()
 
     @staticmethod
-    def _beside(database: str, csv_path: Path, name: str) -> Path | None:
-        """Arquivo ao lado do CSV (nomes e fixadas); o vetorial fake vive em RAM, então eles também."""
-        return csv_path.with_name(name) if database == "local_csv" else None
-
-    @staticmethod
-    def _resolve_database(database: str, csv_path: Path) -> MemoryRepository:
+    def _resolve_database(name: str, database: Database) -> MemoryRepository:
         """Escolhe o backend pelo nome. Para um banco novo: implementar `MemoryRepository` e registrar aqui."""
-        if database == "local_csv":
-            return LocalCSV(file_path=csv_path)
-        if database == "fake_vectorial":
+        if name == "storage":
+            return CollectionMemoryRepository(database.collection("messages"))
+        if name == "fake_vectorial":
             return FakeVectorialDatabase()
-        logger.error("tipo de banco de dados desconhecido: %s", database)
-        raise ValueError(f"Tipo de banco de dados desconhecido: {database}")
+        logger.error("tipo de banco de dados desconhecido: %s", name)
+        raise ValueError(f"Tipo de banco de dados desconhecido: {name}")
 
     # ------------------------------------------------------------------ resumo
     def summarization(self, model: Any, backend: Any, prompt: str) -> SummarizationMiddleware:
@@ -110,7 +102,7 @@ class MemoryBuilder:
         """Fixa ou solta a sessão `session_id`."""
         try:
             self.storage.star_session(session_id, starred)
-        except OSError:
+        except StorageError:
             logger.exception("falha ao fixar a sessão %s", session_id)
             raise
 

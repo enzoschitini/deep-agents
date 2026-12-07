@@ -6,7 +6,7 @@ Antes de escrever, copia a pasta inteira para `<pasta>-backup-<data>-<hora>`.
 Como rodar (na raiz do repo, sem custo de API):
   uv run python -m src.harness.tracing.backfill_costs --dry-run   # só mostra o que mudaria
   uv run python -m src.harness.tracing.backfill_costs             # grava (com backup)
-Opções: --data-dir PASTA (padrão: src/data/tracing) e --quiet (esconde o log info).
+Opções: --data-dir PASTA (padrão: local_database/tracing) e --quiet (esconde o log info).
 Saída esperada: runs lidos, runs atualizados, custo total preenchido, modelos sem preço e a pasta do backup.
 """
 

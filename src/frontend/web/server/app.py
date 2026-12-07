@@ -176,11 +176,10 @@ class Handler(SimpleHTTPRequestHandler):
             found = store.get(file_id) if store is not None else None
             if found is None or action not in ("", "preview"):
                 return self._json({"error": "file not found"}, HTTPStatus.NOT_FOUND)
-            meta, path = found
+            meta, body = found
             if action == "preview":
-                return self._preview(meta, path)
+                return self._preview(meta, body)
             content_type, policy = FILE_TYPES[meta["kind"]]
-            body = path.read_bytes()
             attach = download or meta["kind"] == "word"
             self.policy = policy
             self.send_response(200)
@@ -198,12 +197,12 @@ class Handler(SimpleHTTPRequestHandler):
             logger.exception("falha ao enviar o anexo")
             self._json({"error": "file unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
-    def _preview(self, meta: dict, path: Path) -> None:
+    def _preview(self, meta: dict, body: bytes) -> None:
         """HTML de um anexo Word; outros formatos não têm pré-visualização convertida."""
         if meta["kind"] != "word":
             return self._json({"error": "preview unavailable"}, HTTPStatus.NOT_FOUND)
         try:
-            self._json({"html": docx_to_html(path)})
+            self._json({"html": docx_to_html(body)})
         except ValueError as e:
             self._json({"error": str(e)}, HTTPStatus.UNPROCESSABLE_ENTITY)
 
