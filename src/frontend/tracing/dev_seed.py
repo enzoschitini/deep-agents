@@ -41,7 +41,7 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
 from src.harness.builder import AgentBuilder  # noqa: E402
 from src.harness.memory.build_memory import MemoryBuilder  # noqa: E402
-from src.harness.storage.factory import Storage, StorageSettings  # noqa: E402
+from src.storage.factory import Storage, StorageSettings  # noqa: E402
 from src.harness.model.llm_gateway import LLMGateway  # noqa: E402
 from src.harness.model.model_config import ModelConfig  # noqa: E402
 from src.harness.prompts.agent_prompts import AgentPrompts, format_today  # noqa: E402

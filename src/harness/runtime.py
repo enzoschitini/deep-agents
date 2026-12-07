@@ -15,7 +15,7 @@ from src.harness.memory.build_memory import MemoryBuilder
 from src.harness.model.llm_gateway import LLMGateway
 from src.harness.model.model_config import ModelConfig
 from src.harness.spec import AgentSpec
-from src.harness.storage.factory import Storage
+from src.storage.factory import Storage
 from src.harness.streaming.options import StreamOptions
 from src.harness.toolkit.build_toolkit import ToolkitBuilder
 from src.harness.toolkit.side_channel import SideChannel

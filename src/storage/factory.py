@@ -6,11 +6,11 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.harness.paths import LOCAL_DATABASE_DIR
-from src.harness.storage.base import Database, FileStore, StorageError
-from src.harness.storage.local import LocalFileStore, LocalJsonDatabase
+from src.storage.base import Database, FileStore, StorageError
+from src.storage.local import LocalFileStore, LocalJsonDatabase
 
 BACKENDS = ("local",)
+LOCAL_DATABASE_DIR = Path(__file__).resolve().parents[2] / "local_database"
 
 logger = logging.getLogger(__name__)
 

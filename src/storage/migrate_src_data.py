@@ -1,7 +1,7 @@
 """Migração única de `src/data` para `local_database/`. Copia e converte; nunca apaga a origem.
 
-Conferir sem gravar: `uv run python -m src.harness.storage.migrate_src_data --dry-run`.
-Migrar: `uv run python -m src.harness.storage.migrate_src_data`.
+Conferir sem gravar: `uv run python -m src.storage.migrate_src_data --dry-run`.
+Migrar: `uv run python -m src.storage.migrate_src_data`.
 """
 
 from __future__ import annotations
@@ -15,11 +15,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from src.harness.paths import LOCAL_DATABASE_DIR, PACKAGE_DIR
-from src.harness.storage.base import StorageError
-from src.harness.storage.factory import Storage, StorageSettings
+from src.storage.base import StorageError
+from src.storage.factory import LOCAL_DATABASE_DIR, Storage, StorageSettings
 
-SOURCE_DIR = PACKAGE_DIR / "data"
+SOURCE_DIR = Path(__file__).resolve().parents[1] / "data"
 CSV_NAME = "local_database.csv"
 FIELDS = ("id", "session_id", "role", "content", "created_at")
 

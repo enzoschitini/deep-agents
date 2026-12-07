@@ -14,7 +14,7 @@ def test_package_and_local_database_dirs():
 
 
 def test_code_dirs_are_the_layers():
-    assert paths.CODE_DIRS == tuple(REPO / "src" / name for name in ("harness", "agents", "applications", "frontend"))
+    assert paths.CODE_DIRS == tuple(REPO / "src" / name for name in ("storage", "harness", "agents", "applications", "frontend"))
 
 
 def test_tracing_default_folder_stays_under_local_database():
@@ -28,7 +28,7 @@ def test_agent_workspace_lives_inside_local_database():
 
 
 def test_default_storage_points_to_local_database():
-    from src.harness.storage.factory import Storage, StorageSettings
+    from src.storage.factory import Storage, StorageSettings
 
     storage = Storage.open(StorageSettings())
 

@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
+from src.storage.factory import LOCAL_DATABASE_DIR
+
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = PACKAGE_DIR.parent
-LOCAL_DATABASE_DIR = REPO_ROOT / "local_database"
 WORKSPACE_DIR = LOCAL_DATABASE_DIR / "workspace"
-CODE_DIRS = tuple(PACKAGE_DIR / name for name in ("harness", "agents", "applications", "frontend"))
+CODE_DIRS = tuple(PACKAGE_DIR / name for name in ("storage", "harness", "agents", "applications", "frontend"))

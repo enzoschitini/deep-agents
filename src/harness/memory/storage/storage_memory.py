@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from src.harness.storage import base
+from src.storage import base
 
 logger = logging.getLogger(__name__)
 

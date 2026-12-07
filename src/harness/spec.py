@@ -17,7 +17,7 @@ from deepagents import HarnessProfile
 
 from src.harness.attachments.tool import FileTools
 from src.harness.model.model_config import ModelConfig
-from src.harness.storage.factory import StorageSettings
+from src.storage.factory import StorageSettings
 from src.harness.subagents.base import SubagentDef
 from src.harness.toolkit.base import ToolGroup
 from src.harness.toolkit.side_channel import SideChannel

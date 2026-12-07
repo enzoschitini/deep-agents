@@ -22,10 +22,10 @@ from src.harness.memory.build_memory import MemoryBuilder
 from src.harness.memory.storage.collection_messages import CollectionMemoryRepository
 from src.harness.memory.storage.storage_memory import StorageMemory
 from src.harness.spec import MemorySettings
-from src.harness.storage.base import AnyOf, StorageError
-from src.harness.storage.factory import Storage, StorageSettings
-from src.harness.storage.local import LocalFileStore, LocalJsonCollection, LocalJsonDatabase
-from src.harness.storage.migrate_src_data import LocalDatabaseMigration, main
+from src.storage.base import AnyOf, StorageError
+from src.storage.factory import Storage, StorageSettings
+from src.storage.local import LocalFileStore, LocalJsonCollection, LocalJsonDatabase
+from src.storage.migrate_src_data import LocalDatabaseMigration, main
 from tests.storage_worker import insert_many
 
 
@@ -368,6 +368,18 @@ def test_migration_cli(tmp_path, capsys):
 
 
 # ------------------------------------------------------------------ dependência
+def test_storage_imports_nothing_from_the_platform():
+    found = []
+    for path in (paths.PACKAGE_DIR / "storage").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = [node.module or ""] if isinstance(node, ast.ImportFrom) else (
+                [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
+            found += [f"{path.name} importa {name}" for name in names
+                      if name.startswith("src.") and not name.startswith("src.storage")]
+
+    assert found == []
+
+
 def test_domain_only_imports_the_storage_ports():
     found = []
     for folder in ("memory", "attachments"):
@@ -375,6 +387,6 @@ def test_domain_only_imports_the_storage_ports():
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 names = [node.module or ""] if isinstance(node, ast.ImportFrom) else (
                     [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
-                found += [f"{path.name} importa {name}" for name in names if name.startswith("src.harness.storage.local")]
+                found += [f"{path.name} importa {name}" for name in names if name.startswith("src.storage.local")]
 
     assert found == []

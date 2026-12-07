@@ -25,7 +25,7 @@ from src.harness.model.metrics import format_metrics
 from src.harness.prompts.user_instructions import CONFIG_KEY
 from src.harness.results import manage_result_json
 from src.harness.runtime import AgentRuntime
-from src.harness.storage.base import StorageError
+from src.storage.base import StorageError
 from src.harness.streaming.events import EventKind, Phase, Visibility
 from src.harness.streaming.streamer import AgentStreamer
 

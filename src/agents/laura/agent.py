@@ -14,7 +14,7 @@ from src.agents.shared.tools.vector_db.tool import VectorDbTools
 from src.harness.model.model_config import ModelConfig
 from src.harness.paths import WORKSPACE_DIR
 from src.harness.spec import AgentSpec, MemorySettings, PromptSpec
-from src.harness.storage.factory import StorageSettings
+from src.storage.factory import StorageSettings
 
 HERE = Path(__file__).resolve().parent
 

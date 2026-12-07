@@ -1,6 +1,6 @@
 """Processo filho do teste de concorrência: insere documentos numa coleção local."""
 
-from src.harness.storage.local import LocalJsonCollection
+from src.storage.local import LocalJsonCollection
 
 
 def insert_many(path: str, prefix: str, count: int) -> None:

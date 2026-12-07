@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from src.harness.storage.base import AnyOf, Collection, StorageError
+from src.storage.base import AnyOf, Collection, StorageError
 
 SCHEMA_VERSION = 1
 _NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")

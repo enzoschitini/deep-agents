@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from src.harness.attachments.paths import KINDS, MAX_BYTES, resolve
-from src.harness.storage import base
-from src.harness.storage.base import AnyOf
+from src.storage import base
+from src.storage.base import AnyOf
 
 PREFIX = "attachments/"
 _ID = re.compile(r"^[0-9a-f]{32}$")

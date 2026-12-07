@@ -15,7 +15,7 @@ from src.harness.prompts.profile_scope import harness_profile_scope
 from src.harness.prompts.workspace import WorkspaceAccess
 from src.harness.runtime import AgentRuntime
 from src.harness.spec import AgentSpec, AgentSpecError, MemorySettings, PromptSpec
-from src.harness.storage.factory import StorageSettings
+from src.storage.factory import StorageSettings
 from src.harness.subagents.base import SubagentDef
 from tests.fakes import FakeTavily, ScriptedChat
 

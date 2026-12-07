@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.harness.memory.storage.storage_memory import MemoryRecord, MemoryRepository
-from src.harness.storage import base
-from src.harness.storage.base import AnyOf
+from src.storage import base
+from src.storage.base import AnyOf
 
 FIELDS = ("id", "session_id", "role", "content", "created_at")
 

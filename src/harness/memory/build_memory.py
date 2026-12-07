@@ -12,7 +12,7 @@ from src.harness.memory.storage.fake_vectorial import FakeVectorialDatabase
 from src.harness.memory.storage.collection_messages import CollectionMemoryRepository
 from src.harness.memory.storage.storage_memory import MemoryRepository, SessionInfo, StorageMemory
 from src.harness.spec import MemorySettings
-from src.harness.storage.base import Database, StorageError
+from src.storage.base import Database, StorageError
 
 logger = logging.getLogger(__name__)
 

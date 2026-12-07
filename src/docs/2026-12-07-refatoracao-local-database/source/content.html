@@ -2,7 +2,7 @@
 <p><strong>Problema.</strong> Tudo o que a aplicação persiste fica em <code>src/data/</code>, e cada parte grava do seu jeito: a memória num CSV e em dois JSONs laterais, os anexos num <code>index.json</code> próprio, o rastreamento noutro formato. Não existe um ponto por onde passar para trocar o destino, e uma entidade nova (ex.: documentos de embedding) viraria mais um formato avulso. Além disso, apesar de <code>src/data/</code> estar no <code>.gitignore</code>, <strong>9 arquivos dela continuam rastreados pelo git</strong> (anexo, <code>session_stars.json</code>, todo o workspace), porque foram commitados antes da regra.</p>
 <p><strong>Solução.</strong></p>
 <ul>
-<li>Uma porta de persistência em <code>src/harness/storage/</code>: <code>Database</code> entrega <code>Collection</code>s (tabelas/coleções com cinco operações: <code>insert</code>, <code>get</code>, <code>find</code>, <code>upsert</code> e <code>delete</code>) e <code>FileStore</code> guarda binários por chave. MongoDB, PostgreSQL ou S3 entram depois implementando essas três interfaces.</li>
+<li>Uma porta de persistência em <code>src/storage/</code>: <code>Database</code> entrega <code>Collection</code>s (tabelas/coleções com cinco operações: <code>insert</code>, <code>get</code>, <code>find</code>, <code>upsert</code> e <code>delete</code>) e <code>FileStore</code> guarda binários por chave. MongoDB, PostgreSQL ou S3 entram depois implementando essas três interfaces.</li>
 <li>Backend local: um arquivo JSON legível por coleção em <code>local_database/collections/</code> e os binários em <code>local_database/files/</code>, com gravação atômica, trava entre processos e recusa a arquivo corrompido num só lugar.</li>
 <li>Um único ponto de escolha, <code>Storage.open(StorageSettings)</code>, chamado pelo <code>AgentRuntime</code>. O <code>AgentSpec</code> troca <code>data_dir</code> por <code>storage: StorageSettings</code>.</li>
 <li>Memória e anexos passam a falar só com as portas: <code>CollectionMemoryRepository</code> substitui o <code>LocalCSV</code>, títulos e fixadas viram a coleção <code>sessions</code>, o índice de anexos vira a coleção <code>attachments</code>.</li>
@@ -192,8 +192,8 @@ tests/                          test_paths, test_agents e testes novos de storag
 
 <section data-section="usage">
 <h3>Rodar (da raiz do repositório)</h3>
-<pre>uv run python -m src.harness.storage.migrate_src_data --dry-run   # mostra o que seria migrado, grava nada, sem custo
-uv run python -m src.harness.storage.migrate_src_data             # copia e converte src/data -> local_database (uma vez)
+<pre>uv run python -m src.storage.migrate_src_data --dry-run   # mostra o que seria migrado, grava nada, sem custo
+uv run python -m src.storage.migrate_src_data             # copia e converte src/data -> local_database (uma vez)
 uv run python -m src.frontend.web.server                          # igual a hoje, agora sobre local_database/
 uv run python -m src.frontend.cli --agent laura                   # igual a hoje
 uv run python -m src.frontend.tracing                             # lê local_database/tracing por padrão
@@ -220,7 +220,7 @@ documents.find({"client_id": "c9", "status": AnyOf(("indexed", "pending"))})</pr
 
 <section data-section="standards">
 <ul>
-<li><strong>Docstrings curtas, nenhum comentário</strong>: toda classe diz o que faz e o que recebe; a docstring de cada módulo executável traz o comando de teste a partir da raiz, o que confere, a saída esperada e que não tem custo. Verificar: ler os arquivos novos; <code>grep -n "#" src/harness/storage/*.py</code> só pode achar <code># noqa</code>.</li>
+<li><strong>Docstrings curtas, nenhum comentário</strong>: toda classe diz o que faz e o que recebe; a docstring de cada módulo executável traz o comando de teste a partir da raiz, o que confere, a saída esperada e que não tem custo. Verificar: ler os arquivos novos; <code>grep -n "#" src/storage/*.py</code> só pode achar <code># noqa</code>.</li>
 <li><strong>Erro tratado e logado em todo método</strong>, uma vez onde nasce; os repositórios deixam subir sem logar de novo. Verificar: o teste de arquivo corrompido confere exatamente um registro <code>ERROR</code> com <code>caplog</code>.</li>
 <li><strong>Classes testáveis sozinhas</strong>: cada uma tem o teste da seção 8 em <code>tests/test_storage.py</code>, sem rede, em <code>tmp_path</code>.</li>
 <li><strong>Domínio só importa a porta</strong>: teste AST novo, no estilo de <code>tests/test_layers.py</code>: nada em <code>harness/memory</code> ou <code>harness/attachments</code> importa <code>harness.storage.local</code>.</li>
