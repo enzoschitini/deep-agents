@@ -59,6 +59,11 @@ function seconds(ms: number): string {
   return s >= 60 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s` : `${s}s`
 }
 
+function clockTime(ms: number): string {
+  const d = new Date(ms)
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':')
+}
+
 function escapeXml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -330,6 +335,9 @@ export const register: Register = on => {
               </Text>
             ))}
             <Box flexDirection="row" gap={2} marginTop={1}>
+              <Button key="atualizar" onPress={() => update($, tick, n => n + 1)}>
+                Atualizar
+              </Button>
               <Button
                 key="contexto"
                 onPress={() => $.ui.open({ id: PANE_CONTEXT, title: 'Consumo' })}
@@ -351,7 +359,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE_CONTEXT }, async ($, e) => {
     await read($, tick)
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const usage = await $.session.usage({ breakdown: 'summary' })
     const now = await $.clock.now()
     const breakdown = usage.context.breakdown
@@ -359,6 +367,12 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" gap={1}>
+        <Box flexDirection="row" gap={2}>
+          <Button key="atualizar" onPress={() => update($, tick, n => n + 1)}>
+            Atualizar
+          </Button>
+          <Text dimColor>lido às {clockTime(now)}</Text>
+        </Box>
         <Box flexDirection="column">
           <Text bold>Limites da conta</Text>
           {usage.rateLimits.length === 0 && <Text dimColor>Sem leitura de limites.</Text>}
