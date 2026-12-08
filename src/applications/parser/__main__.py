@@ -32,9 +32,9 @@ from src.applications.parser.errors import (
     ParserError,
     guarded,
 )
-from src.applications.parser.logging_setup import configure_logging
 from src.applications.parser.parser import ParserConfig, TextParser
 from src.applications.parser.tasks.comment_analysis import SYSTEM_PROMPT, AnaliseComentario
+from src.logging import LoggingSetupError, LogManager
 
 EXIT_CODES: dict[type[ParserError], int] = {
     InvalidInputError: 2,
@@ -80,6 +80,15 @@ def build_config(arguments: argparse.Namespace) -> ParserConfig:
     return ParserConfig(**{name: value for name, value in options.items() if value is not None})
 
 
+@guarded(ConfigurationError)
+def configure_logging(level: str) -> str:
+    """Liga os logs coloridos do projeto; DEEP_AGENTS_LOG_LEVEL vence level. level: DEBUG a CRITICAL."""
+    try:
+        return LogManager().setup(level)
+    except LoggingSetupError as error:
+        raise ConfigurationError(str(error)) from error
+
+
 @guarded()
 def run(argv: Sequence[str], model: object = None, output: TextIO | None = None) -> int:
     """Analisa o texto de argv e escreve o JSON em output; devolve o código de saída.
@@ -88,8 +97,7 @@ def run(argv: Sequence[str], model: object = None, output: TextIO | None = None)
     """
     arguments = read_arguments(argv)
     try:
-        level = (arguments.log_level or os.environ.get(LOG_LEVEL_VARIABLE) or "WARNING").upper()
-        configure_logging(level)
+        configure_logging(arguments.log_level or os.environ.get(LOG_LEVEL_VARIABLE) or "WARNING")
         parser = TextParser(build_config(arguments), model=model)
         result = parser.parse(" ".join(arguments.text) or SAMPLE_TEXT, SYSTEM_PROMPT, AnaliseComentario)
         print(json.dumps(result, ensure_ascii=False, indent=2), file=output or sys.stdout)

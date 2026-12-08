@@ -19,18 +19,7 @@ from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
 from src.frontend.web.server.app import make_server  # noqa: E402
 from src.frontend.web.server.chat_service import ChatService  # noqa: E402
 from src.harness.runtime import AgentRuntime  # noqa: E402
-
-
-def configure_logging() -> None:
-    """Mostra no terminal os logs do servidor web (execuções das aplicações, erros com a causa)."""
-    logger = logging.getLogger("src.frontend.web")
-    if logger.handlers:
-        return
-    handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
-    logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
-    logger.propagate = False
+from src.logging import Banner, LogManager  # noqa: E402
 
 
 def open_browser(url: str) -> None:
@@ -51,7 +40,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--agent", default=DEFAULT_AGENT, help=f"agente da usare (predefinito: {DEFAULT_AGENT})")
     parser.add_argument("--no-browser", action="store_true", help="não abre a página no navegador")
     args = parser.parse_args(argv)
-    configure_logging()
+    logs = LogManager()
+    level = logs.setup()
 
     try:
         spec = load_agent(args.agent)
@@ -63,7 +53,9 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(f"Error creating the agent with {spec.model.spec}: {type(e).__name__}: {e}")
     server = make_server(ChatService(runtime), args.host, args.port)
     url = f"http://{args.host}:{args.port}"
-    print(f"Agent ready ({runtime.gateway.config.spec}). Open {url}  (Ctrl+C to quit)")
+    logs.show_banner(Banner("Deep Agents", subtitle="local web interface · Ctrl+C to quit", details={
+        "address": url, "agent": args.agent, "model": runtime.gateway.config.spec, "logs": level,
+    }))
     if not args.no_browser:
         open_browser(url)
     try:
