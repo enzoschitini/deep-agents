@@ -26,8 +26,10 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# Local Database
+# Local Database: dados locais da aplicação (coleções, arquivos, tracing, workspace). Nunca sobem.
+/local_database/
 src/data/
+local/
 
 # PyInstaller
 #   Usually these files are written by a python script from a template

@@ -1,0 +1,3416 @@
+{
+  "meta": {
+    "title": "Local database: uma interface de persistência e a pasta local_database na raiz",
+    "language": "pt-BR",
+    "type": "refactoring",
+    "subject": "local-database",
+    "date": "2026-12-07",
+    "status": "implementado",
+    "scope": "src/storage (novo), src/harness/memory, src/harness/attachments, src/harness/runtime.py, src/harness/spec.py, src/harness/paths.py, src/harness/results.py, src/harness/tracing/options.py, src/agents/laura/agent.py, src/frontend/web/server/app.py, .gitignore, tests"
+  },
+  "sources": [
+    {
+      "id": "chat",
+      "kind": "chat",
+      "path": "pedido de 2026-12-07",
+      "used_for": "Intenção: interface única de persistência, backend local trocável por banco real, pasta local_database na raiz, nunca no repositório, entidades futuras de embedding."
+    },
+    {
+      "id": "paths",
+      "kind": "code",
+      "path": "src/harness/paths.py",
+      "used_for": "Onde `DATA_DIR` e `WORKSPACE_DIR` nascem hoje (src/data)."
+    },
+    {
+      "id": "memory",
+      "kind": "code",
+      "path": "src/harness/memory/build_memory.py, storage/storage_memory.py, storage/local_csv.py, storage/fake_vectorial.py",
+      "used_for": "Contrato `MemoryRepository`, o CSV de mensagens e os JSONs de títulos e fixadas ao lado dele."
+    },
+    {
+      "id": "attach",
+      "kind": "code",
+      "path": "src/harness/attachments/store.py, docx.py, src/frontend/web/server/app.py:172-210",
+      "used_for": "Índice de anexos em JSON, cópias soltas na pasta e o uso de `Path` pelo servidor web."
+    },
+    {
+      "id": "tracing",
+      "kind": "code",
+      "path": "src/harness/tracing/store.py, options.py, repository.py, backfill_costs.py, src/frontend/tracing/*",
+      "used_for": "Formato e leitores do rastreamento (TraceStore grava, TraceRepository de 1143 linhas lê)."
+    },
+    {
+      "id": "runtime",
+      "kind": "code",
+      "path": "src/harness/runtime.py, src/harness/spec.py, src/agents/laura/agent.py, src/harness/results.py",
+      "used_for": "Ponto de montagem: `spec.data_dir` vira caminhos de memória, anexos e rastreamento."
+    },
+    {
+      "id": "callers",
+      "kind": "code",
+      "path": "src/frontend/web/server/chat_service.py, src/frontend/cli/app.py",
+      "used_for": "Contrato a preservar: o que as interfaces chamam de memória e anexos."
+    },
+    {
+      "id": "tests",
+      "kind": "code",
+      "path": "tests/test_paths.py, tests/test_agents.py, tests/test_layers.py, tests/test_tracing*.py",
+      "used_for": "Testes que fixam os caminhos atuais e a regra de camadas."
+    },
+    {
+      "id": "data",
+      "kind": "data",
+      "path": "src/data/*",
+      "used_for": "Formas reais: CSV com 6 mensagens, session_stars.json, attachments/index.json, 3 runs de tracing, 6 arquivos no workspace."
+    },
+    {
+      "id": "git",
+      "kind": "data",
+      "path": ".gitignore, git ls-files src/data",
+      "used_for": "Mostra que `src/data/` está no .gitignore mas 9 arquivos dela continuam rastreados."
+    },
+    {
+      "id": "probe",
+      "kind": "data",
+      "path": "scratchpad/probe.py",
+      "used_for": "Medida do custo de regravar uma coleção JSON (2 mil a 50 mil documentos) e da trava por arquivo no Windows."
+    },
+    {
+      "id": "conv",
+      "kind": "convention",
+      "path": "memória do usuário: padrões de código Python, arquitetura em HTML antes do código, três camadas",
+      "used_for": "Docstrings curtas, sem comentários, erro logado em todo método, classes testáveis; harness não importa agents nem frontend."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Os dados locais saem de `src/` e passam a viver em `<raiz>/local_database/`.",
+      "source": "chat",
+      "covered_by": [
+        "StorageSettings",
+        "LocalDatabaseMigration.apply"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "`local_database/` fica explícita no `.gitignore` e nada dela sobe ao repositório, inclusive os arquivos de `src/data` que hoje já estão rastreados.",
+      "source": "chat",
+      "covered_by": [
+        "external:.gitignore e git rm --cached (passo 1 do plano)"
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "Tudo o que é salvo passa por uma interface; o destino (pasta local hoje, banco real amanhã) é escolhido em um só lugar, sem mudar quem grava.",
+      "source": "chat",
+      "covered_by": [
+        "Database",
+        "Collection",
+        "FileStore",
+        "Storage.open"
+      ]
+    },
+    {
+      "id": "R4",
+      "text": "O backend local simula tabelas ou coleções com arquivos JSON legíveis, um por coleção.",
+      "source": "chat",
+      "covered_by": [
+        "LocalJsonDatabase",
+        "LocalJsonCollection"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "Continua salvo tudo o que é salvo hoje: mensagens, títulos e fixadas das sessões, anexos, rastreamento, workspace do agente e o resultado bruto do turno.",
+      "source": "chat",
+      "covered_by": [
+        "CollectionMemoryRepository",
+        "StorageMemory",
+        "AttachmentStore",
+        "AgentRuntime.start"
+      ]
+    },
+    {
+      "id": "R6",
+      "text": "Entidades novas (ex.: documentos de embedding com usuário, sistema, cliente e id do arquivo) entram como coleção nova, sem mexer no armazenamento.",
+      "source": "chat",
+      "covered_by": [
+        "Database.collection",
+        "FileStore.put"
+      ]
+    },
+    {
+      "id": "R7",
+      "text": "A aplicação funciona como hoje: CLI, chat web, tela de tracing, backfill de custos e seed de desenvolvimento.",
+      "source": "callers",
+      "covered_by": [
+        "StorageMemory",
+        "MemoryBuilder",
+        "AttachmentStore",
+        "Handler._file"
+      ]
+    },
+    {
+      "id": "R8",
+      "text": "Os dados que já existem em `src/data` são levados para `local_database` sem perda e sem apagar a origem.",
+      "source": "data",
+      "covered_by": [
+        "LocalDatabaseMigration"
+      ]
+    },
+    {
+      "id": "R9",
+      "text": "Arquivo de coleção corrompido ou gravação interrompida nunca apaga os dados que estavam lá.",
+      "source": "attach",
+      "covered_by": [
+        "LocalJsonCollection._read",
+        "LocalJsonCollection._write"
+      ]
+    },
+    {
+      "id": "R10",
+      "text": "CLI e servidor web abertos ao mesmo tempo não perdem mensagens um do outro.",
+      "source": "memory",
+      "covered_by": [
+        "LocalJsonCollection._exclusive"
+      ]
+    },
+    {
+      "id": "R11",
+      "text": "Cada classe é testável sozinha, sem rede e sem tocar nos dados reais (pasta temporária).",
+      "source": "conv",
+      "covered_by": [
+        "StorageSettings",
+        "LocalJsonDatabase",
+        "LocalFileStore"
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "CAMADAS",
+      "source": "tests",
+      "statement": "`harness` não importa `agents`, `applications` nem `frontend` (tests/test_layers.py).",
+      "status": "accepted",
+      "how": "Toda a persistência nova fica em `src/storage/`; quem escolhe a pasta é o agente (spec) e quem mostra o erro é o frontend, ambos importando o harness e nunca o contrário.",
+      "elements": [
+        "Storage",
+        "StorageSettings",
+        "LocalJsonDatabase",
+        "AgentSpec"
+      ]
+    },
+    {
+      "id": "PADROES",
+      "source": "conv",
+      "statement": "Docstring curta por classe, nenhum comentário, todo método trata e loga o erro, classes desacopladas e testáveis.",
+      "status": "accepted",
+      "how": "Cada classe recebe as dependências pelo construtor e tem `isolated_test`; o erro de armazenamento nasce e é logado uma vez na coleção ou no file store.",
+      "elements": [
+        "LocalJsonCollection",
+        "LocalFileStore",
+        "CollectionMemoryRepository",
+        "AttachmentStore"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "gravar",
+      "title": "Gravar um dado pela interface",
+      "caption": "Vale para mensagens, sessões e anexos: muda só o repositório de domínio do passo 3.",
+      "nodes": [
+        {
+          "id": "g_start",
+          "kind": "start",
+          "text": "Um consumidor pede para gravar (ex.: fim de um turno)",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "g_open",
+          "kind": "step",
+          "text": "Abrir o storage das configurações (uma vez, na subida)",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "Storage.open"
+          ]
+        },
+        {
+          "id": "g_known",
+          "kind": "decision",
+          "text": "Backend conhecido?",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "Storage.open"
+          ]
+        },
+        {
+          "id": "g_f_backend",
+          "kind": "fail",
+          "text": "Subida falha: backend desconhecido",
+          "row": 2,
+          "col": 2
+        },
+        {
+          "id": "g_doc",
+          "kind": "step",
+          "text": "Repositório de domínio transforma o objeto em documento",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "CollectionMemoryRepository.save",
+            "StorageMemory.rename_session",
+            "AttachmentStore.link"
+          ]
+        },
+        {
+          "id": "g_lock",
+          "kind": "step",
+          "text": "Travar a coleção (threads e outros processos)",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "LocalJsonCollection._exclusive"
+          ]
+        },
+        {
+          "id": "g_locked",
+          "kind": "decision",
+          "text": "Trava obtida em até 5 s?",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "LocalJsonCollection._exclusive"
+          ]
+        },
+        {
+          "id": "g_f_busy",
+          "kind": "fail",
+          "text": "Falha: coleção ocupada, nada gravado",
+          "row": 5,
+          "col": 2
+        },
+        {
+          "id": "g_read",
+          "kind": "step",
+          "text": "Ler o arquivo da coleção",
+          "row": 6,
+          "col": 1,
+          "implemented_by": [
+            "LocalJsonCollection._read"
+          ]
+        },
+        {
+          "id": "g_readable",
+          "kind": "decision",
+          "text": "Arquivo legível?",
+          "row": 7,
+          "col": 1,
+          "implemented_by": [
+            "LocalJsonCollection._read"
+          ]
+        },
+        {
+          "id": "g_f_corrupt",
+          "kind": "fail",
+          "text": "Falha: arquivo ilegível, nunca sobrescrito",
+          "row": 7,
+          "col": 2
+        },
+        {
+          "id": "g_write",
+          "kind": "step",
+          "text": "Aplicar a mudança e regravar (temporário + troca)",
+          "row": 8,
+          "col": 1,
+          "implemented_by": [
+            "LocalJsonCollection.insert",
+            "LocalJsonCollection._write"
+          ]
+        },
+        {
+          "id": "g_end",
+          "kind": "end",
+          "text": "Documento salvo",
+          "row": 9,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "g_start",
+          "to": "g_open"
+        },
+        {
+          "from": "g_open",
+          "to": "g_known"
+        },
+        {
+          "from": "g_known",
+          "to": "g_doc",
+          "label": "sim"
+        },
+        {
+          "from": "g_known",
+          "to": "g_f_backend",
+          "label": "não"
+        },
+        {
+          "from": "g_doc",
+          "to": "g_lock"
+        },
+        {
+          "from": "g_lock",
+          "to": "g_locked"
+        },
+        {
+          "from": "g_locked",
+          "to": "g_read",
+          "label": "sim"
+        },
+        {
+          "from": "g_locked",
+          "to": "g_f_busy",
+          "label": "não"
+        },
+        {
+          "from": "g_locked",
+          "to": "g_lock",
+          "label": "trava velha (>30 s): apaga, 1x",
+          "from_side": "left",
+          "to_side": "left"
+        },
+        {
+          "from": "g_read",
+          "to": "g_readable"
+        },
+        {
+          "from": "g_readable",
+          "to": "g_write",
+          "label": "sim (ausente = vazio)"
+        },
+        {
+          "from": "g_readable",
+          "to": "g_f_corrupt",
+          "label": "não"
+        },
+        {
+          "from": "g_write",
+          "to": "g_end"
+        }
+      ]
+    },
+    {
+      "id": "migrar",
+      "title": "Migrar src/data para local_database (uma vez)",
+      "caption": "Copia e converte; nunca apaga a origem.",
+      "nodes": [
+        {
+          "id": "m_start",
+          "kind": "start",
+          "text": "Usuário roda a migração (com ou sem --dry-run)",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "m_has",
+          "kind": "decision",
+          "text": "src/data existe?",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration.plan"
+          ]
+        },
+        {
+          "id": "m_none",
+          "kind": "end",
+          "text": "Nada a migrar",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "m_plan",
+          "kind": "step",
+          "text": "Contar o que existe (mensagens, sessões, anexos, runs, arquivos)",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration.plan"
+          ]
+        },
+        {
+          "id": "m_dry",
+          "kind": "decision",
+          "text": "--dry-run?",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration.main"
+          ]
+        },
+        {
+          "id": "m_report",
+          "kind": "end",
+          "text": "Mostra as contagens sem gravar",
+          "row": 3,
+          "col": 2
+        },
+        {
+          "id": "m_empty",
+          "kind": "decision",
+          "text": "Coleções de destino vazias?",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration._ensure_empty"
+          ]
+        },
+        {
+          "id": "m_refuse",
+          "kind": "fail",
+          "text": "Recusa: já migrado, nada é tocado",
+          "row": 4,
+          "col": 2
+        },
+        {
+          "id": "m_msgs",
+          "kind": "step",
+          "text": "Converter o CSV em messages",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration._messages"
+          ]
+        },
+        {
+          "id": "m_sess",
+          "kind": "step",
+          "text": "Juntar títulos e fixadas em sessions",
+          "row": 6,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration._sessions"
+          ]
+        },
+        {
+          "id": "m_att",
+          "kind": "step",
+          "text": "Converter o índice em attachments e copiar as cópias para files/",
+          "row": 7,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration._attachments"
+          ]
+        },
+        {
+          "id": "m_copy",
+          "kind": "step",
+          "text": "Copiar tracing/, workspace/ e agent_result.json",
+          "row": 8,
+          "col": 1,
+          "implemented_by": [
+            "LocalDatabaseMigration._copy_folders"
+          ]
+        },
+        {
+          "id": "m_done",
+          "kind": "end",
+          "text": "Mostra as contagens; src/data fica intacta",
+          "row": 9,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "m_start",
+          "to": "m_has"
+        },
+        {
+          "from": "m_has",
+          "to": "m_plan",
+          "label": "sim"
+        },
+        {
+          "from": "m_has",
+          "to": "m_none",
+          "label": "não"
+        },
+        {
+          "from": "m_plan",
+          "to": "m_dry"
+        },
+        {
+          "from": "m_dry",
+          "to": "m_report",
+          "label": "sim"
+        },
+        {
+          "from": "m_dry",
+          "to": "m_empty",
+          "label": "não"
+        },
+        {
+          "from": "m_empty",
+          "to": "m_msgs",
+          "label": "sim"
+        },
+        {
+          "from": "m_empty",
+          "to": "m_refuse",
+          "label": "não"
+        },
+        {
+          "from": "m_msgs",
+          "to": "m_sess"
+        },
+        {
+          "from": "m_sess",
+          "to": "m_att"
+        },
+        {
+          "from": "m_att",
+          "to": "m_copy"
+        },
+        {
+          "from": "m_copy",
+          "to": "m_done"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "kind": "main",
+      "situation": "No chat web o usuário pergunta, o agente cria `/workspace/tabela.csv` e responde.",
+      "expected": "`collections/messages.json` ganha a pergunta e a resposta, `collections/attachments.json` liga o CSV à resposta, a cópia fica em `files/attachments/<id>.csv`; depois de reiniciar o servidor a conversa e o anexo aparecem iguais.",
+      "handled_by": [
+        "MemoryBuilder.record_turn",
+        "AttachmentStore.capture",
+        "AttachmentStore.link",
+        "AttachmentStore.for_records"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S2",
+      "kind": "main",
+      "situation": "Na CLI o usuário digita `/sessioni` e escolhe uma sessão fixada e renomeada.",
+      "expected": "A lista mostra título e estrela vindos de `sessions`; contagem e prévia continuam calculadas das mensagens.",
+      "handled_by": [
+        "StorageMemory.sessions",
+        "StorageMemory._session_meta"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S3",
+      "kind": "alternative",
+      "situation": "O usuário renomeia uma sessão que ainda não tem linha em `sessions`.",
+      "expected": "A linha é criada com o título; fixar depois só muda `starred` na mesma linha.",
+      "handled_by": [
+        "StorageMemory.rename_session",
+        "Collection.upsert"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S4",
+      "kind": "alternative",
+      "situation": "Mais tarde, os dados passam a ir para um MongoDB ou PostgreSQL.",
+      "expected": "Implementa-se `Database`, `Collection` e `FileStore` para o banco e um ramo em `open_storage`; repositórios, runtime e interfaces não mudam.",
+      "handled_by": [
+        "Storage.open",
+        "Database",
+        "Collection",
+        "FileStore"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S5",
+      "kind": "alternative",
+      "situation": "Chega o processamento real de documentos para embedding e é preciso guardar usuário, sistema, cliente e id de cada arquivo.",
+      "expected": "Um repositório novo sobre `database.collection(\"documents\")` e, para o arquivo original, `files.put(\"documents/<id>.pdf\", ...)`; nada do armazenamento muda.",
+      "handled_by": [
+        "Database.collection",
+        "FileStore.put"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S6",
+      "kind": "edge",
+      "situation": "Primeira execução numa máquina nova: `local_database/` não existe.",
+      "expected": "Leitura de coleção ausente devolve vazio; a primeira gravação cria as pastas. Nenhum passo de instalação.",
+      "handled_by": [
+        "LocalJsonCollection._read",
+        "LocalJsonCollection._write",
+        "LocalFileStore.put"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S7",
+      "kind": "edge",
+      "situation": "Uma coleção com 20 mil mensagens (11,5 MB).",
+      "expected": "Regravar leva cerca de 85 ms e ler cerca de 57 ms; com 50 mil, 278 ms e 147 ms. Aceitável no uso local.",
+      "handled_by": [
+        "LocalJsonCollection._write",
+        "LocalJsonCollection._read"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S8",
+      "kind": "edge",
+      "situation": "Pergunta e resposta gravadas no mesmo segundo (mesmo `created_at`).",
+      "expected": "A ordem da conversa é a de inserção, que a coleção local preserva; ninguém ordena por data.",
+      "handled_by": [
+        "LocalJsonCollection.find",
+        "CollectionMemoryRepository.list"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S9",
+      "kind": "edge",
+      "situation": "Nome de coleção ou chave de arquivo hostil, como `../../etc` ou `C:x`.",
+      "expected": "Recusado com `StorageError` antes de tocar no disco.",
+      "handled_by": [
+        "LocalJsonDatabase.collection",
+        "LocalFileStore._path"
+      ],
+      "error": "StorageError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S10",
+      "kind": "edge",
+      "situation": "A cópia de um anexo foi apagada à mão, mas a linha em `attachments` continua.",
+      "expected": "`get` devolve None e o servidor responde 404, como hoje.",
+      "handled_by": [
+        "AttachmentStore.get",
+        "Handler._file"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S11",
+      "kind": "failure",
+      "situation": "O usuário editou `messages.json` à mão e deixou uma vírgula sobrando.",
+      "expected": "Leitura e gravação falham com `StorageError` citando o arquivo, logado uma vez; o arquivo não é regravado. Hoje o índice de anexos ilegível vira `{}` e é sobrescrito na próxima gravação (store.py:103-108, 110-114).",
+      "handled_by": [
+        "LocalJsonCollection._read"
+      ],
+      "error": "StorageError",
+      "evidence": "read"
+    },
+    {
+      "id": "S12",
+      "kind": "failure",
+      "situation": "Disco cheio ou sem permissão no meio da gravação.",
+      "expected": "O temporário falha, o arquivo original fica intacto e `StorageError` sobe; no chat vira o aviso `saving failed` que já existe.",
+      "handled_by": [
+        "LocalJsonCollection._write",
+        "LocalFileStore.put"
+      ],
+      "error": "StorageError",
+      "evidence": "read"
+    },
+    {
+      "id": "S13",
+      "kind": "failure",
+      "situation": "Um processo morreu segurando a trava e deixou o arquivo `.messages.lock`.",
+      "expected": "Trava com mais de 30 s é considerada abandonada, apagada com aviso no log e tentada de novo uma vez; trava recente além de 5 s vira `StorageError`.",
+      "handled_by": [
+        "LocalJsonCollection._exclusive"
+      ],
+      "error": "StorageError",
+      "evidence": "measured"
+    },
+    {
+      "id": "S14",
+      "kind": "failure",
+      "situation": "A configuração aponta para um backend que não existe (`mongo` antes de ser implementado).",
+      "expected": "A subida falha com `StorageError` listando os backends conhecidos.",
+      "handled_by": [
+        "Storage.open"
+      ],
+      "error": "StorageError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S15",
+      "kind": "operational",
+      "situation": "CLI e servidor web abertos ao mesmo tempo gravando mensagens.",
+      "expected": "A trava por arquivo serializa as gravações; cada uma relê o arquivo dentro da trava, então nenhuma mensagem some.",
+      "handled_by": [
+        "LocalJsonCollection._exclusive",
+        "LocalJsonCollection.insert"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S16",
+      "kind": "operational",
+      "situation": "O usuário migra os dados existentes: primeiro `--dry-run`, depois para valer, e por engano roda de novo.",
+      "expected": "O dry-run mostra as contagens; a migração grava e mantém `src/data`; a segunda execução recusa porque as coleções já têm dados.",
+      "handled_by": [
+        "LocalDatabaseMigration.main",
+        "LocalDatabaseMigration.plan",
+        "LocalDatabaseMigration.apply",
+        "LocalDatabaseMigration._ensure_empty"
+      ],
+      "error": "StorageError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S17",
+      "kind": "operational",
+      "situation": "A migração para no meio (ex.: anexo ilegível).",
+      "expected": "O erro aparece com o passo; `src/data` está intacta; para refazer, apaga-se `local_database/collections` e roda-se de novo.",
+      "handled_by": [
+        "LocalDatabaseMigration.apply"
+      ],
+      "error": "StorageError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S18",
+      "kind": "operational",
+      "situation": "Os testes sobem um runtime com `StorageSettings(root=tmp_path)`.",
+      "expected": "Tudo vai para a pasta temporária; os dados reais não são lidos nem escritos.",
+      "handled_by": [
+        "StorageSettings",
+        "AgentRuntime.start"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S19",
+      "kind": "operational",
+      "situation": "Tela de tracing, backfill de custos e seed rodam sem `--data-dir`.",
+      "expected": "Usam `local_database/tracing` pelo `DEFAULT_DIR`; o seed continua recusando gravar ali.",
+      "handled_by": [
+        "AgentRuntime.start"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S20",
+      "kind": "operational",
+      "situation": "Depois da mudança, `git status` com os dados em `local_database/`.",
+      "expected": "Nada de `local_database/` aparece; os 9 arquivos antigos de `src/data` saem do índice (continuam no disco).",
+      "handled_by": [
+        "external:.gitignore e git rm --cached (passo 1 do plano)"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S21",
+      "kind": "edge",
+      "situation": "Um agente de teste usa `fake_vectorial` (mensagens só em RAM).",
+      "expected": "As mensagens continuam em RAM; títulos e fixadas vão para `sessions` do storage, como as de qualquer backend.",
+      "handled_by": [
+        "MemoryBuilder._resolve_database"
+      ],
+      "evidence": "read"
+    }
+  ],
+  "layers": [
+    {
+      "name": "interface",
+      "may_use": [
+        "domain"
+      ],
+      "why": "O servidor web só conversa com os serviços de domínio; nunca abre arquivo de coleção."
+    },
+    {
+      "name": "assembly",
+      "may_use": [
+        "domain",
+        "port",
+        "local"
+      ],
+      "why": "Único lugar que conhece o backend concreto: abre o storage e entrega as portas prontas."
+    },
+    {
+      "name": "domain",
+      "may_use": [
+        "port"
+      ],
+      "why": "Regras de mensagens, sessões e anexos falam só com as portas; é isto que torna a troca de banco possível sem mexer neles."
+    },
+    {
+      "name": "port",
+      "may_use": [],
+      "why": "Os contratos não conhecem arquivos, JSON nem banco nenhum."
+    },
+    {
+      "name": "local",
+      "may_use": [
+        "port"
+      ],
+      "why": "O backend em arquivos implementa as portas e não sabe o que é uma mensagem ou um anexo."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Handler",
+      "file": "src/frontend/web/server/app.py",
+      "layer": "interface",
+      "row": 0,
+      "col": 0,
+      "existing": true,
+      "why": "Entrega os anexos ao navegador; muda porque passa a receber os bytes da cópia em vez de um caminho em disco, que não existiria num banco real.",
+      "methods": [
+        {
+          "name": "_file",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "route",
+              "type": "str",
+              "why": "Id do anexo e ação (`preview`) vindos da URL."
+            },
+            {
+              "name": "download",
+              "type": "bool",
+              "why": "Já existe: escolhe `attachment` ou `inline` no cabeçalho."
+            }
+          ],
+          "returns": "None",
+          "does": "Pede `(meta, body)` ao `AttachmentStore.get`; 404 se None; escreve `body` direto na resposta em vez de `path.read_bytes()`.",
+          "why": "Continua sendo a única porta de saída dos anexos; só deixa de saber onde eles moram.",
+          "used_by": [
+            "external:navegador (GET /api/files/<id>)"
+          ]
+        },
+        {
+          "name": "_preview",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "meta",
+              "type": "dict",
+              "why": "Tipo do anexo, para recusar o que não é Word."
+            },
+            {
+              "name": "body",
+              "type": "bytes",
+              "why": "O conteúdo do .docx, que agora vem do file store e não de um caminho."
+            }
+          ],
+          "returns": "None",
+          "does": "Converte `body` com `docx_to_html` e devolve o HTML em JSON.",
+          "why": "Mesmo papel de hoje, recebendo bytes.",
+          "used_by": [
+            "Handler._file"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "docx_to_html",
+      "stereotype": "function",
+      "file": "src/harness/attachments/docx.py",
+      "layer": "domain",
+      "row": 1,
+      "col": 0,
+      "existing": true,
+      "why": "Hoje recebe um `Path`; passa a receber `bytes` e abre com `zipfile.ZipFile(io.BytesIO(data))`, que aceita qualquer arquivo em memória (documentado na biblioteca padrão).",
+      "methods": [
+        {
+          "name": "docx_to_html",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "O conteúdo do .docx vindo do file store, sem depender de caminho local."
+            }
+          ],
+          "returns": "str",
+          "does": "Mesmo algoritmo de hoje, lendo do buffer em memória.",
+          "why": "A pré-visualização não pode exigir que o anexo exista como arquivo no disco.",
+          "used_by": [
+            "Handler._preview"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AgentRuntime",
+      "stereotype": "dataclass",
+      "file": "src/harness/runtime.py",
+      "layer": "assembly",
+      "row": 0,
+      "col": 2,
+      "existing": true,
+      "why": "É o ponto de montagem que já existe; passa a abrir o storage uma vez e a entregar portas aos serviços em vez de caminhos derivados de `data_dir`.",
+      "attributes": [
+        {
+          "name": "memory",
+          "type": "MemoryBuilder",
+          "visibility": "+",
+          "why": "Já existe; agora recebe o `Database` do storage."
+        },
+        {
+          "name": "attachments",
+          "type": "AttachmentStore",
+          "visibility": "+",
+          "why": "Já existe; agora recebe a coleção `attachments` e o file store."
+        }
+      ],
+      "methods": [
+        {
+          "name": "start",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "spec",
+              "type": "AgentSpec",
+              "why": "Traz `storage` (onde gravar), `workspace` e as configurações de memória."
+            }
+          ],
+          "returns": "AgentRuntime",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`storage = open_storage(spec.storage)`; cria `MemoryBuilder(spec.memory, storage.database)`, `Tracer(TraceOptions(base_dir=storage.tracing_dir, ...))` e `AttachmentStore(storage.database.collection(\"attachments\"), storage.files, spec.workspace)`. O resto fica igual.",
+          "why": "Montar aqui mantém um só lugar que sabe qual backend está em uso.",
+          "used_by": [
+            "external:CLI e servidor web (AgentRuntime.start)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AgentSpec",
+      "stereotype": "dataclass frozen",
+      "file": "src/harness/spec.py",
+      "layer": "assembly",
+      "row": 0,
+      "col": 3,
+      "existing": true,
+      "why": "O campo `data_dir: Path` vira `storage: StorageSettings`: um caminho não serve para um banco real, uma configuração serve.",
+      "attributes": [
+        {
+          "name": "storage",
+          "type": "StorageSettings",
+          "visibility": "+",
+          "default": "StorageSettings()",
+          "why": "Onde o agente grava; o padrão aponta para `local_database/` e os testes passam uma pasta temporária."
+        },
+        {
+          "name": "workspace",
+          "type": "Path",
+          "visibility": "+",
+          "why": "Já existe; o valor da Laura passa a ser `local_database/workspace`."
+        }
+      ]
+    },
+    {
+      "name": "LocalDatabaseMigration",
+      "file": "src/storage/migrate_src_data.py",
+      "layer": "assembly",
+      "row": 3,
+      "col": 4,
+      "responsibility": "Leva os dados de `src/data` para o storage, convertendo os formatos antigos.",
+      "changes_when": "Muda um formato antigo a converter; depois de rodada nas máquinas do usuário, o arquivo pode ser apagado.",
+      "why": "Há conversas, anexos e rastreamento reais em `src/data`; mover a pasta à mão não converte CSV e índices para as coleções novas.",
+      "isolated_test": "Criar em `tmp_path/src_data` um CSV de 2 linhas, `session_stars.json` e um anexo; rodar `apply()` com `Storage.open(StorageSettings(root=tmp_path/\"db\"))`; esperar `{\"messages\": 2, \"sessions\": 1, \"attachments\": 1, ...}` e uma segunda chamada falhando com `StorageError`.",
+      "attributes": [
+        {
+          "name": "_source",
+          "type": "Path",
+          "visibility": "-",
+          "why": "A pasta antiga (`src/data`); parametrizada para o teste usar uma cópia."
+        },
+        {
+          "name": "_target",
+          "type": "Path",
+          "visibility": "-",
+          "why": "A raiz do `local_database`, para copiar `workspace/` e `agent_result.json`, que não são coleções."
+        },
+        {
+          "name": "_storage",
+          "type": "Storage",
+          "visibility": "-",
+          "why": "Grava pelas mesmas portas que a aplicação usa; a migração não escreve JSON à mão."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "source",
+              "type": "Path",
+              "why": "A pasta antiga `src/data`; o teste passa uma cópia temporária no lugar."
+            },
+            {
+              "name": "target",
+              "type": "Path",
+              "why": "A raiz `local_database`, onde ficam `workspace/` e `agent_result.json`, que não são coleções."
+            },
+            {
+              "name": "storage",
+              "type": "Storage",
+              "why": "Portas abertas sobre `target`."
+            }
+          ],
+          "does": "Só guarda os valores.",
+          "why": "Dependências pelo construtor, sem trabalho.",
+          "used_by": [
+            "LocalDatabaseMigration.main"
+          ]
+        },
+        {
+          "name": "plan",
+          "visibility": "+",
+          "params": [],
+          "returns": "dict[str, int]",
+          "does": "Conta, sem gravar: linhas do CSV, ids em títulos ∪ fixadas, anexos do índice, pastas em `tracing/runs`, arquivos do workspace. `src/data` ausente devolve tudo zero.",
+          "why": "Mostrar o que vai acontecer antes de acontecer.",
+          "used_by": [
+            "LocalDatabaseMigration.main",
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "apply",
+          "visibility": "+",
+          "params": [],
+          "returns": "dict[str, int]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`_ensure_empty()`, depois `_messages()`, `_sessions()`, `_attachments()`, `_copy_folders()`, nessa ordem; devolve as contagens gravadas. Nunca apaga a origem.",
+          "why": "A ordem garante que um anexo só é gravado depois da mensagem que o referencia.",
+          "used_by": [
+            "LocalDatabaseMigration.main"
+          ]
+        },
+        {
+          "name": "_ensure_empty",
+          "visibility": "-",
+          "params": [],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Se `messages`, `sessions` ou `attachments` já têm documentos, levanta `StorageError(\"local_database já tem dados\")`.",
+          "why": "Rodar duas vezes duplicaria tudo; recusar é mais seguro que mesclar.",
+          "used_by": [
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "_messages",
+          "visibility": "-",
+          "params": [],
+          "returns": "int",
+          "does": "Lê `local_database.csv` com `csv.DictReader` e insere cada linha como está (mesmos ids e datas).",
+          "why": "Manter os ids preserva a ligação dos anexos às respostas.",
+          "used_by": [
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "_sessions",
+          "visibility": "-",
+          "params": [],
+          "returns": "int",
+          "does": "Lê `session_titles.json` e `session_stars.json` e faz `upsert` de `{title, starred}` por id.",
+          "why": "Os dois arquivos laterais viram uma coleção só.",
+          "used_by": [
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "_attachments",
+          "visibility": "-",
+          "params": [],
+          "returns": "int",
+          "does": "Para cada `{message_id: [meta]}` do índice, `files.put(\"attachments/<id><ext>\", cópia)` e insere `{**meta, message_id}`; cópia ausente é pulada com aviso.",
+          "why": "O índice por mensagem vira linhas com chave estrangeira, como numa tabela.",
+          "used_by": [
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "_copy_folders",
+          "visibility": "-",
+          "params": [],
+          "returns": "int",
+          "does": "`shutil.copytree(..., dirs_exist_ok=True)` de `tracing/` para `storage.tracing_dir` e de `workspace/` para `target/workspace`; copia `agent_result.json` se existir.",
+          "why": "Rastreamento e workspace mantêm o formato; só mudam de lugar.",
+          "used_by": [
+            "LocalDatabaseMigration.apply"
+          ]
+        },
+        {
+          "name": "main",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "argv",
+              "type": "list[str] | None",
+              "default": "None",
+              "why": "Argumentos da linha de comando; None lê `sys.argv` e o teste passa uma lista."
+            }
+          ],
+          "returns": "int",
+          "does": "Lê `--dry-run`; abre `Storage.open(StorageSettings())`; imprime uma linha por contagem de `plan()` ou `apply()`; em `StorageError` imprime a mensagem e devolve 1.",
+          "why": "Ponto de entrada de terminal, separado da lógica testável.",
+          "used_by": [
+            "external:terminal (uv run python -m src.storage.migrate_src_data)"
+          ]
+        }
+      ],
+      "keep_because": "Juntá-la ao `Storage` misturaria um código de uso único, que lê formatos antigos, com a montagem que roda em toda subida; separada, pode ser apagada depois de usada."
+    },
+    {
+      "name": "MemoryBuilder",
+      "file": "src/harness/memory/build_memory.py",
+      "layer": "domain",
+      "row": 1,
+      "col": 1,
+      "existing": true,
+      "why": "Continua sendo a fachada da memória; deixa de montar caminhos de arquivo e passa a pedir coleções ao `Database` recebido.",
+      "attributes": [
+        {
+          "name": "storage",
+          "type": "StorageMemory",
+          "visibility": "+",
+          "why": "Já existe; CLI e chat web chamam `memory.storage.get_messages`."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "settings",
+              "type": "MemorySettings",
+              "why": "Qual backend de mensagens (`storage` ou `fake_vectorial`) e os números do resumo."
+            },
+            {
+              "name": "database",
+              "type": "Database",
+              "why": "Substitui `data_dir`: de onde saem as coleções `messages` e `sessions`."
+            },
+            {
+              "name": "session_id",
+              "type": "str | None",
+              "default": "None",
+              "why": "Já existe: None abre sessão nova."
+            }
+          ],
+          "does": "`StorageMemory(self._resolve_database(settings.database, database), database.collection(\"sessions\"))`.",
+          "why": "Receber a porta em vez do caminho é o que desliga a memória do formato em disco.",
+          "used_by": [
+            "AgentRuntime.start"
+          ]
+        },
+        {
+          "name": "_resolve_database",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "name",
+              "type": "str",
+              "why": "Valor de `MemorySettings.database`."
+            },
+            {
+              "name": "database",
+              "type": "Database",
+              "why": "Para abrir a coleção `messages` quando o backend é o storage."
+            }
+          ],
+          "returns": "MemoryRepository",
+          "does": "`storage` → `CollectionMemoryRepository(database.collection(\"messages\"))`; `fake_vectorial` → `FakeVectorialDatabase()`; outro nome → `ValueError` logado, como hoje.",
+          "why": "Mantém a escolha existente entre o banco persistente e o vetorial falso usado nos testes.",
+          "used_by": [
+            "MemoryBuilder.__init__"
+          ]
+        },
+        {
+          "name": "record_turn",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "user_text",
+              "type": "str",
+              "why": "Pergunta."
+            },
+            {
+              "name": "ai_text",
+              "type": "str",
+              "why": "Resposta."
+            }
+          ],
+          "returns": "str",
+          "does": "Sem mudança: grava as duas mensagens e devolve o id da resposta.",
+          "why": "Contrato usado pela CLI e pelo chat web; aparece aqui porque a sequência passa por ele.",
+          "used_by": [
+            "external:CLI e ChatService._record"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "StorageMemory",
+      "file": "src/harness/memory/storage/storage_memory.py",
+      "layer": "domain",
+      "row": 2,
+      "col": 1,
+      "existing": true,
+      "why": "Mantém as regras comuns da memória; títulos e fixadas deixam de ser JSONs ao lado do CSV e viram linhas da coleção `sessions`.",
+      "attributes": [
+        {
+          "name": "_db_instance",
+          "type": "MemoryRepository",
+          "visibility": "-",
+          "why": "Já existe: o backend de mensagens."
+        },
+        {
+          "name": "_sessions",
+          "type": "Collection",
+          "visibility": "-",
+          "why": "Substitui `_titles_path`, `_stars_path` e os dicionários em RAM: uma linha `{id, title, starred}` por sessão."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "repository",
+              "type": "MemoryRepository",
+              "why": "Mensagens, de qualquer backend."
+            },
+            {
+              "name": "sessions",
+              "type": "Collection",
+              "why": "Coleção `sessions` com títulos e estrelas."
+            }
+          ],
+          "does": "Só guarda as dependências; deixa de ler JSONs na construção.",
+          "why": "Construtor sem trabalho, como pedem os padrões.",
+          "used_by": [
+            "MemoryBuilder.__init__"
+          ]
+        },
+        {
+          "name": "save_message",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            },
+            {
+              "name": "role",
+              "type": "str",
+              "why": "`human` ou `ai`, validado aqui."
+            },
+            {
+              "name": "content",
+              "type": "str",
+              "why": "Texto."
+            }
+          ],
+          "returns": "MemoryRecord",
+          "does": "Sem mudança: valida o papel e delega ao repositório.",
+          "why": "Aparece porque a sequência principal passa por ele.",
+          "used_by": [
+            "MemoryBuilder.record_turn"
+          ]
+        },
+        {
+          "name": "sessions",
+          "visibility": "+",
+          "params": [],
+          "returns": "list[SessionInfo]",
+          "does": "Agrupa as mensagens como hoje e completa título e estrela com `_session_meta()`.",
+          "why": "Contagem e prévia continuam derivadas das mensagens; só a origem de título e estrela muda.",
+          "used_by": [
+            "external:CLI /sessioni e ChatService.state"
+          ],
+          "raises": [
+            "StorageError"
+          ]
+        },
+        {
+          "name": "rename_session",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            },
+            {
+              "name": "title",
+              "type": "str",
+              "why": "Novo título; vazio volta ao automático."
+            }
+          ],
+          "returns": "None",
+          "does": "Normaliza espaços, corta em 80 e faz `upsert(session_id, {\"title\": title})` (vazio volta ao automático).",
+          "why": "A normalização é regra da memória; o upsert cria a linha se for a primeira informação da sessão.",
+          "used_by": [
+            "external:ChatService.rename_session"
+          ],
+          "raises": [
+            "StorageError"
+          ]
+        },
+        {
+          "name": "star_session",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            },
+            {
+              "name": "starred",
+              "type": "bool",
+              "why": "Já existe: fixa ou solta (o valor é dado, não escolhe comportamento)."
+            }
+          ],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`upsert(session_id, {\"starred\": starred})`; a mesma linha do título.",
+          "why": "Mantém a assinatura usada pelo `MemoryBuilder`.",
+          "used_by": [
+            "external:MemoryBuilder.star_session"
+          ]
+        },
+        {
+          "name": "delete_session",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            }
+          ],
+          "returns": "int",
+          "does": "Apaga as mensagens e `sessions.delete({\"id\": session_id})`.",
+          "why": "Mensagens e metadados somem juntos.",
+          "used_by": [
+            "external:MemoryBuilder.delete_session"
+          ]
+        },
+        {
+          "name": "delete_all",
+          "visibility": "+",
+          "params": [],
+          "returns": "int",
+          "does": "Apaga todas as mensagens e `sessions.delete({})`.",
+          "why": "Mesmo contrato de hoje.",
+          "used_by": [
+            "external:MemoryBuilder.delete_all_sessions"
+          ]
+        },
+        {
+          "name": "_session_meta",
+          "visibility": "-",
+          "params": [],
+          "returns": "dict[str, dict]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`sessions.find({})` indexado por id.",
+          "why": "Uma leitura por listagem; separa a consulta dos metadados do agrupamento das mensagens.",
+          "used_by": [
+            "StorageMemory.sessions"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MemoryRepository",
+      "stereotype": "ABC",
+      "file": "src/harness/memory/storage/storage_memory.py",
+      "layer": "domain",
+      "row": 2,
+      "col": 2,
+      "existing": true,
+      "why": "O contrato de mensagens que já existe e não muda; continua servindo ao vetorial falso e ao repositório novo sobre coleção.",
+      "methods": [
+        {
+          "name": "save",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            },
+            {
+              "name": "role",
+              "type": "str",
+              "why": "Papel de quem falou (`human` ou `ai`), já validado pelo `StorageMemory`."
+            },
+            {
+              "name": "content",
+              "type": "str",
+              "why": "Texto."
+            }
+          ],
+          "returns": "MemoryRecord",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "StorageMemory.save_message"
+          ]
+        },
+        {
+          "name": "get",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_id",
+              "type": "str",
+              "why": "Id de 8 hex da mensagem, o mesmo que liga os anexos à resposta."
+            }
+          ],
+          "returns": "MemoryRecord | None",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "external:StorageMemory.get_message"
+          ]
+        },
+        {
+          "name": "list",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str | None",
+              "default": "None",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            }
+          ],
+          "returns": "list[MemoryRecord]",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "StorageMemory.sessions"
+          ]
+        },
+        {
+          "name": "search",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "query",
+              "type": "str",
+              "why": "Texto da consulta cujas palavras são comparadas com as de cada mensagem."
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "5",
+              "why": "Máximo de resultados; mantém o padrão do contrato existente."
+            }
+          ],
+          "returns": "list[MemoryRecord]",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "external:StorageMemory.search_messages"
+          ]
+        },
+        {
+          "name": "delete_session",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            }
+          ],
+          "returns": "int",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "StorageMemory.delete_session"
+          ]
+        },
+        {
+          "name": "delete_messages",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_ids",
+              "type": "Collection[str]",
+              "why": "Ids das mensagens a apagar, escolhidos pelo `MemoryBuilder.replace_last_turn`."
+            }
+          ],
+          "returns": "int",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "external:StorageMemory.delete_messages"
+          ]
+        },
+        {
+          "name": "delete_all",
+          "visibility": "+",
+          "params": [],
+          "returns": "int",
+          "does": "Abstrato.",
+          "why": "Contrato existente.",
+          "used_by": [
+            "StorageMemory.delete_all"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CollectionMemoryRepository",
+      "file": "src/harness/memory/storage/collection_messages.py",
+      "layer": "domain",
+      "row": 3,
+      "col": 2,
+      "responsibility": "Implementa o contrato de mensagens sobre a coleção `messages`.",
+      "changes_when": "Muda a forma do documento de mensagem ou a busca por palavra-chave.",
+      "why": "Substitui `LocalCSV`: a mesma regra (ids de 8 hex, busca por palavras) falando com a porta em vez de um CSV, então serve a qualquer backend.",
+      "isolated_test": "Com `LocalJsonDatabase(tmp_path).collection(\"messages\")`: `save(\"s1\",\"human\",\"oi\")`, `save(\"s1\",\"ai\",\"olá\")`; `list(\"s1\")` devolve as duas na ordem; `search(\"olá\")` devolve a segunda; `delete_session(\"s1\") == 2`.",
+      "attributes": [
+        {
+          "name": "_messages",
+          "type": "Collection",
+          "visibility": "-",
+          "why": "A coleção `messages`."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "messages",
+              "type": "Collection",
+              "why": "Injetada pelo `MemoryBuilder`."
+            }
+          ],
+          "does": "Guarda a coleção.",
+          "why": "Dependência pelo construtor.",
+          "used_by": [
+            "MemoryBuilder._resolve_database"
+          ]
+        },
+        {
+          "name": "save",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            },
+            {
+              "name": "role",
+              "type": "str",
+              "why": "Papel de quem falou (`human` ou `ai`), já validado pelo `StorageMemory`."
+            },
+            {
+              "name": "content",
+              "type": "str",
+              "why": "Texto, gravado sem espaços nas pontas."
+            }
+          ],
+          "returns": "MemoryRecord",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Monta `MemoryRecord` (id `uuid4().hex[:8]`, `created_at` ISO UTC em segundos, como o CSV) e `insert(vars(record))`.",
+          "why": "Mantém o formato dos ids e datas, compatível com o que foi migrado.",
+          "used_by": [
+            "StorageMemory.save_message"
+          ]
+        },
+        {
+          "name": "get",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_id",
+              "type": "str",
+              "why": "Id de 8 hex da mensagem procurada."
+            }
+          ],
+          "returns": "MemoryRecord | None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`get(record_id)` convertido por `_record`.",
+          "why": "Implementa o contrato `MemoryRepository` sobre a coleção, sem o `StorageMemory` saber onde as mensagens moram.",
+          "used_by": [
+            "external:StorageMemory.get_message"
+          ]
+        },
+        {
+          "name": "list",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str | None",
+              "default": "None",
+              "why": "Sessão a listar; None devolve as mensagens de todas, para montar a lista de sessões."
+            }
+          ],
+          "returns": "list[MemoryRecord]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`find({\"session_id\": id})` ou `find({})`, na ordem de inserção.",
+          "why": "Contrato; a ordem da conversa vem da coleção.",
+          "used_by": [
+            "StorageMemory.sessions"
+          ]
+        },
+        {
+          "name": "search",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "query",
+              "type": "str",
+              "why": "Texto da consulta cujas palavras são comparadas com as de cada mensagem."
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "5",
+              "why": "Máximo de resultados; mantém o padrão do contrato existente."
+            }
+          ],
+          "returns": "list[MemoryRecord]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Mesma pontuação do `LocalCSV`: palavras da consulta presentes na nota, sobre `find({})`.",
+          "why": "Busca por palavra-chave é regra de domínio; um banco real pode trocá-la depois.",
+          "used_by": [
+            "external:StorageMemory.search_messages"
+          ]
+        },
+        {
+          "name": "delete_session",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "session_id",
+              "type": "str",
+              "why": "Identifica a sessão cujas mensagens ou metadados são lidos ou alterados."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`delete({\"session_id\": session_id})`.",
+          "why": "Implementa o contrato `MemoryRepository` sobre a coleção, sem o `StorageMemory` saber onde as mensagens moram.",
+          "used_by": [
+            "StorageMemory.delete_session"
+          ]
+        },
+        {
+          "name": "delete_messages",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_ids",
+              "type": "Collection[str]",
+              "why": "Ids das mensagens a apagar, escolhidos pelo `MemoryBuilder.replace_last_turn`."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`delete({\"id\": AnyOf(record_ids)})`.",
+          "why": "Implementa o contrato `MemoryRepository` sobre a coleção, sem o `StorageMemory` saber onde as mensagens moram.",
+          "used_by": [
+            "external:StorageMemory.delete_messages"
+          ]
+        },
+        {
+          "name": "delete_all",
+          "visibility": "+",
+          "params": [],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`delete({})`.",
+          "why": "Implementa o contrato `MemoryRepository` sobre a coleção, sem o `StorageMemory` saber onde as mensagens moram.",
+          "used_by": [
+            "StorageMemory.delete_all"
+          ]
+        },
+        {
+          "name": "_record",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "dict",
+              "why": "Documento lido."
+            }
+          ],
+          "returns": "MemoryRecord",
+          "does": "Pega só os cinco campos de `MemoryRecord` e ignora os demais.",
+          "why": "Campos novos no documento (ex.: `agent_id` no futuro) não quebram a leitura.",
+          "used_by": [
+            "CollectionMemoryRepository.get",
+            "CollectionMemoryRepository.list",
+            "CollectionMemoryRepository.search"
+          ]
+        }
+      ],
+      "keep_because": "Juntar ao `StorageMemory` misturaria o backend de mensagens com as regras comuns, e o `fake_vectorial` deixaria de caber no mesmo contrato."
+    },
+    {
+      "name": "AttachmentStore",
+      "file": "src/harness/attachments/store.py",
+      "layer": "domain",
+      "row": 3,
+      "col": 0,
+      "existing": true,
+      "why": "Mantém a API usada pelo chat web; troca o `index.json` por linhas em `attachments` e a pasta solta pelo `FileStore`.",
+      "attributes": [
+        {
+          "name": "_records",
+          "type": "Collection",
+          "visibility": "-",
+          "why": "Uma linha por anexo, com `message_id`."
+        },
+        {
+          "name": "_files",
+          "type": "FileStore",
+          "visibility": "-",
+          "why": "As cópias, em `attachments/<id><ext>`."
+        },
+        {
+          "name": "workspace",
+          "type": "Path",
+          "visibility": "+",
+          "why": "Já existe: de onde os arquivos do agente são copiados."
+        },
+        {
+          "name": "max_bytes",
+          "type": "int",
+          "visibility": "+",
+          "default": "MAX_BYTES",
+          "why": "Já existe."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "records",
+              "type": "Collection",
+              "why": "Substitui `directory`."
+            },
+            {
+              "name": "files",
+              "type": "FileStore",
+              "why": "Onde ficam as cópias."
+            },
+            {
+              "name": "workspace",
+              "type": "Path",
+              "why": "Já existe."
+            },
+            {
+              "name": "max_bytes",
+              "type": "int",
+              "default": "MAX_BYTES",
+              "why": "Já existe."
+            }
+          ],
+          "does": "Guarda as dependências; o `RLock` sai, porque a coleção já serializa as gravações.",
+          "why": "Dependências pelo construtor.",
+          "used_by": [
+            "AgentRuntime.start"
+          ]
+        },
+        {
+          "name": "capture",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "virtual_path",
+              "type": "object",
+              "why": "Já existe."
+            },
+            {
+              "name": "since",
+              "type": "float | None",
+              "default": "None",
+              "why": "Já existe."
+            }
+          ],
+          "returns": "dict | None",
+          "does": "Igual a hoje até gerar o id; então `files.put(_key(meta), source)` e devolve `{id, name, kind, size, path}`.",
+          "why": "A cópia continua sendo feita no fim do turno, antes de existir o id da mensagem.",
+          "used_by": [
+            "external:ChatService._capture"
+          ]
+        },
+        {
+          "name": "link",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_id",
+              "type": "str",
+              "why": "Id da resposta."
+            },
+            {
+              "name": "files",
+              "type": "list[dict]",
+              "why": "Metadados devolvidos por `capture`."
+            }
+          ],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Insere `{**meta, \"message_id\": record_id}` para cada arquivo.",
+          "why": "O índice por mensagem vira chave estrangeira, como numa tabela.",
+          "used_by": [
+            "external:ChatService._record"
+          ]
+        },
+        {
+          "name": "for_records",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_ids",
+              "type": "Collection[str]",
+              "why": "Mensagens visíveis."
+            }
+          ],
+          "returns": "dict[str, list[dict]]",
+          "does": "`find({\"message_id\": AnyOf(ids)})`, agrupa por mensagem e tira `message_id` de cada item, devolvendo o mesmo formato de hoje.",
+          "why": "O front continua recebendo o mesmo JSON.",
+          "used_by": [
+            "external:ChatService._messages_with_files"
+          ]
+        },
+        {
+          "name": "get",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "file_id",
+              "type": "str",
+              "why": "Id da URL, validado como 32 hex."
+            }
+          ],
+          "returns": "tuple[dict, bytes] | None",
+          "does": "`records.get(file_id)`, depois `files.read(_key(meta))`; None se faltar qualquer um.",
+          "why": "Bytes em vez de `Path`: um banco ou bucket não tem caminho local.",
+          "used_by": [
+            "Handler._file"
+          ]
+        },
+        {
+          "name": "prune",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "record_ids",
+              "type": "Collection[str]",
+              "why": "Mensagens que ainda existem."
+            }
+          ],
+          "returns": "None",
+          "does": "Apaga as linhas cujo `message_id` não está em `record_ids`; depois apaga de `files.keys(\"attachments/\")` as chaves sem linha.",
+          "why": "Mesmo papel de hoje: limpar órfãos depois de refazer um turno.",
+          "used_by": [
+            "external:ChatService._prune_files"
+          ]
+        },
+        {
+          "name": "_key",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "meta",
+              "type": "dict",
+              "why": "Precisa de `id` e `name`."
+            }
+          ],
+          "returns": "str",
+          "does": "`f\"attachments/{id}{sufixo de name}\"`.",
+          "why": "Um só lugar sabe nomear a cópia; o id interno não vai para o navegador.",
+          "used_by": [
+            "AttachmentStore.capture",
+            "AttachmentStore.get",
+            "AttachmentStore.prune"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Storage",
+      "stereotype": "dataclass frozen",
+      "file": "src/storage/factory.py",
+      "layer": "assembly",
+      "row": 1,
+      "col": 3,
+      "responsibility": "Abre e agrupa as portas de um backend.",
+      "changes_when": "Entra um backend novo ou outro tipo de porta.",
+      "why": "A montagem recebe um objeto com as portas prontas, e o nome do backend vira objetos concretos num só lugar.",
+      "isolated_test": "`Storage.open(StorageSettings(root=tmp_path)).database` é `LocalJsonDatabase` e nada foi criado em `tmp_path`; `backend=\"mongo\"` levanta `StorageError`.",
+      "attributes": [
+        {
+          "name": "database",
+          "type": "Database",
+          "visibility": "+",
+          "why": "Porta das coleções (tabelas); é o que os repositórios recebem."
+        },
+        {
+          "name": "files",
+          "type": "FileStore",
+          "visibility": "+",
+          "why": "Porta dos binários (cópias de anexos, arquivos futuros de embedding)."
+        },
+        {
+          "name": "tracing_dir",
+          "type": "Path",
+          "visibility": "+",
+          "why": "O rastreamento continua em arquivos no formato atual; só a pasta sai daqui."
+        }
+      ],
+      "methods": [
+        {
+          "name": "open",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "settings",
+              "type": "StorageSettings",
+              "why": "Backend e raiz escolhidos pelo agente (ou pelo teste)."
+            }
+          ],
+          "returns": "Storage",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "classmethod. `local` → `Storage(LocalJsonDatabase(root/\"collections\"), LocalFileStore(root/\"files\"), root/\"tracing\")`; outro nome → `StorageError` listando os conhecidos. Não toca no disco: as pastas nascem na primeira gravação.",
+          "why": "Um único ramo decide para onde os dados vão; um banco real entra como mais um ramo aqui.",
+          "used_by": [
+            "AgentRuntime.start",
+            "LocalDatabaseMigration.main"
+          ]
+        }
+      ],
+      "keep_because": "Sem ele, `AgentRuntime` e migração repetiriam o `if backend` e passariam três valores soltos; juntá-lo ao `StorageSettings` daria efeitos colaterais a um valor que vive dentro do `AgentSpec` congelado."
+    },
+    {
+      "name": "StorageSettings",
+      "stereotype": "dataclass frozen",
+      "file": "src/storage/factory.py",
+      "layer": "assembly",
+      "row": 0,
+      "col": 4,
+      "responsibility": "Diz para onde os dados vão.",
+      "changes_when": "Um backend novo precisa de um parâmetro de conexão.",
+      "why": "Valor imutável que cabe no `AgentSpec` e nos testes, sem abrir nada.",
+      "isolated_test": "`StorageSettings().root == REPO_ROOT / \"local_database\"`; `StorageSettings(root=tmp_path)` aponta para a pasta temporária.",
+      "attributes": [
+        {
+          "name": "backend",
+          "type": "str",
+          "visibility": "+",
+          "default": "\"local\"",
+          "why": "O nome do destino; é o que se troca para apontar para um banco real."
+        },
+        {
+          "name": "root",
+          "type": "Path",
+          "visibility": "+",
+          "default": "LOCAL_DATABASE_DIR",
+          "why": "A pasta do backend local; `paths.LOCAL_DATABASE_DIR` = `<raiz>/local_database`."
+        }
+      ],
+      "keep_because": "Dentro do `Storage`, o `AgentSpec` teria de guardar objetos vivos (arquivos, conexões); como valor imutável, o spec continua só declarando para onde gravar."
+    },
+    {
+      "name": "Database",
+      "stereotype": "Protocol",
+      "file": "src/storage/base.py",
+      "layer": "port",
+      "row": 4,
+      "col": 3,
+      "responsibility": "Entrega coleções pelo nome.",
+      "changes_when": "Muda o modo de pedir uma coleção (nunca por causa de um banco específico).",
+      "why": "É a porta que um banco real implementa: MongoDB (database), PostgreSQL (schema) ou a pasta local.",
+      "isolated_test": "Protocolo; testado pelas implementações.",
+      "methods": [
+        {
+          "name": "collection",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "name",
+              "type": "str",
+              "why": "Nome da tabela ou coleção, `^[a-z][a-z0-9_]*$`."
+            }
+          ],
+          "returns": "Collection",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Devolve a coleção, criada sob demanda.",
+          "why": "Coleção nova não exige cadastro: basta pedir pelo nome.",
+          "used_by": [
+            "MemoryBuilder.__init__",
+            "MemoryBuilder._resolve_database",
+            "AgentRuntime.start",
+            "LocalDatabaseMigration.apply"
+          ]
+        }
+      ],
+      "keep_because": "Sem a porta, `MemoryBuilder` e `AgentRuntime` importariam a classe local, e trocar de banco voltaria a mexer neles; é o pedido central."
+    },
+    {
+      "name": "Collection",
+      "stereotype": "Protocol",
+      "file": "src/storage/base.py",
+      "layer": "port",
+      "row": 4,
+      "col": 2,
+      "responsibility": "Grava, busca e apaga documentos identificados por `id`.",
+      "changes_when": "Um consumidor precisa de uma operação que nenhuma das cinco oferece.",
+      "why": "As cinco operações que os repositórios realmente usam, em palavras de domínio; cada uma tem tradução direta em MongoDB e SQL.",
+      "isolated_test": "Protocolo; testado pelas implementações.",
+      "methods": [
+        {
+          "name": "insert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document",
+              "type": "Mapping[str, Any]",
+              "why": "Valores JSON; precisa de `id` str não vazio."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Grava um documento novo; `id` ausente ou repetido é erro. Devolve o id.",
+          "why": "Mensagens e anexos nascem e não mudam.",
+          "used_by": [
+            "CollectionMemoryRepository.save",
+            "AttachmentStore.link",
+            "LocalDatabaseMigration._messages",
+            "LocalDatabaseMigration._attachments"
+          ]
+        },
+        {
+          "name": "get",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document_id",
+              "type": "str",
+              "why": "Chave primária do documento: o campo `id` que toda coleção exige."
+            }
+          ],
+          "returns": "dict | None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "O documento ou None.",
+          "why": "Busca por chave primária.",
+          "used_by": [
+            "CollectionMemoryRepository.get",
+            "AttachmentStore.get"
+          ]
+        },
+        {
+          "name": "find",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "where",
+              "type": "Mapping[str, Any]",
+              "why": "Igualdade por campo; valor `AnyOf` = `IN`; `{}` = todos."
+            }
+          ],
+          "returns": "list[dict]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Documentos que casam com todos os campos, na ordem de inserção.",
+          "why": "Uma consulta simples cobre todos os usos de hoje.",
+          "used_by": [
+            "AttachmentStore.for_records",
+            "AttachmentStore.prune",
+            "CollectionMemoryRepository.list",
+            "CollectionMemoryRepository.search",
+            "LocalDatabaseMigration._ensure_empty",
+            "StorageMemory._session_meta"
+          ]
+        },
+        {
+          "name": "upsert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document_id",
+              "type": "str",
+              "why": "Chave primária do documento: o campo `id` que toda coleção exige."
+            },
+            {
+              "name": "changes",
+              "type": "Mapping[str, Any]",
+              "why": "Campos a gravar."
+            }
+          ],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Mescla `changes` no documento ou cria `{\"id\": document_id, **changes}`.",
+          "why": "Sessões ganham título ou estrela em qualquer ordem.",
+          "used_by": [
+            "StorageMemory.rename_session",
+            "StorageMemory.star_session",
+            "LocalDatabaseMigration._sessions"
+          ]
+        },
+        {
+          "name": "delete",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "where",
+              "type": "Mapping[str, Any]",
+              "why": "Mesmo filtro do `find`; obrigatório, para apagar tudo ser explícito (`{}`)."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Apaga os que casam e devolve quantos.",
+          "why": "Apagar sessão, mensagens escolhidas, tudo e anexos órfãos.",
+          "used_by": [
+            "AttachmentStore.prune",
+            "CollectionMemoryRepository.delete_all",
+            "CollectionMemoryRepository.delete_messages",
+            "CollectionMemoryRepository.delete_session",
+            "StorageMemory.delete_all",
+            "StorageMemory.delete_session"
+          ]
+        }
+      ],
+      "keep_because": "É o que os repositórios conhecem; juntar com `Database` obrigaria a passar o nome da coleção em cada operação e esconderia que cada repositório só toca a sua."
+    },
+    {
+      "name": "FileStore",
+      "stereotype": "Protocol",
+      "file": "src/storage/base.py",
+      "layer": "port",
+      "row": 4,
+      "col": 0,
+      "responsibility": "Guarda binários por chave.",
+      "changes_when": "Um consumidor precisa de outra operação sobre binários.",
+      "why": "Anexos hoje e arquivos de embedding amanhã não cabem numa linha de tabela; num banco real isto vira S3, GridFS ou Blob Storage.",
+      "isolated_test": "Protocolo; testado pelas implementações.",
+      "methods": [
+        {
+          "name": "put",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/`, ex. `attachments/<id>.csv`."
+            },
+            {
+              "name": "source",
+              "type": "Path",
+              "why": "Arquivo local a copiar; é de onde os anexos vêm (workspace)."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Copia e devolve o tamanho gravado.",
+          "why": "Upload é a operação comum a todo armazenamento de objetos.",
+          "used_by": [
+            "AttachmentStore.capture",
+            "LocalDatabaseMigration._attachments"
+          ]
+        },
+        {
+          "name": "read",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/` (ex.: `attachments/<id>.csv`), igual em disco e num bucket."
+            }
+          ],
+          "returns": "bytes | None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Conteúdo ou None se não existir.",
+          "why": "Os anexos têm no máximo 20 MB, então ler inteiro é aceitável.",
+          "used_by": [
+            "AttachmentStore.get"
+          ]
+        },
+        {
+          "name": "delete",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/` (ex.: `attachments/<id>.csv`), igual em disco e num bucket."
+            }
+          ],
+          "returns": "bool",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Apaga; False se não existia.",
+          "why": "Limpeza de órfãos.",
+          "used_by": [
+            "AttachmentStore.prune"
+          ]
+        },
+        {
+          "name": "keys",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "prefix",
+              "type": "str",
+              "why": "Ex.: `attachments/`."
+            }
+          ],
+          "returns": "list[str]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Chaves que começam com o prefixo.",
+          "why": "Achar as cópias sem linha.",
+          "used_by": [
+            "AttachmentStore.prune"
+          ]
+        }
+      ],
+      "keep_because": "Binários não cabem numa coleção JSON; sem a porta, `AttachmentStore` voltaria a mexer em pastas e um bucket real exigiria reescrevê-lo."
+    },
+    {
+      "name": "AnyOf",
+      "stereotype": "dataclass frozen",
+      "file": "src/storage/base.py",
+      "layer": "port",
+      "row": 5,
+      "col": 4,
+      "responsibility": "Marca, num filtro, que o campo pode ter qualquer um de vários valores.",
+      "changes_when": "Nunca, salvo um operador novo.",
+      "why": "Sem ele, uma lista no filtro seria ambígua (igual à lista ou um de seus itens?); vira `$in` no MongoDB e `IN` no SQL.",
+      "isolated_test": "`AnyOf((\"a\",\"b\"))` casa com `\"a\"` e não com `\"c\"` em `LocalJsonCollection._matches`.",
+      "attributes": [
+        {
+          "name": "values",
+          "type": "tuple[Any, ...]",
+          "visibility": "+",
+          "why": "Os valores aceitos."
+        }
+      ],
+      "keep_because": "Sem ele, uma lista no filtro seria ambígua e o `delete_messages` e o `for_records` precisariam de um método `IN` cada."
+    },
+    {
+      "name": "LocalJsonDatabase",
+      "file": "src/storage/local.py",
+      "layer": "local",
+      "row": 5,
+      "col": 3,
+      "responsibility": "Mapeia cada coleção para um arquivo JSON numa pasta.",
+      "changes_when": "Muda o jeito de organizar os arquivos na pasta.",
+      "why": "Implementa a porta `Database` com arquivos legíveis, como o usuário pediu.",
+      "isolated_test": "`LocalJsonDatabase(tmp_path).collection(\"messages\")` duas vezes devolve o mesmo objeto; `collection(\"../x\")` levanta `StorageError`.",
+      "attributes": [
+        {
+          "name": "_root",
+          "type": "Path",
+          "visibility": "-",
+          "why": "`local_database/collections`."
+        },
+        {
+          "name": "_collections",
+          "type": "dict[str, LocalJsonCollection]",
+          "visibility": "-",
+          "why": "Uma instância por nome, para todas as threads compartilharem a mesma trava."
+        },
+        {
+          "name": "_lock",
+          "type": "threading.Lock",
+          "visibility": "-",
+          "why": "Protege o dicionário quando duas threads pedem a mesma coleção."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "root",
+              "type": "Path",
+              "why": "Pasta das coleções."
+            }
+          ],
+          "does": "Guarda a pasta; não cria nada.",
+          "why": "Construtor sem disco.",
+          "used_by": [
+            "Storage.open"
+          ]
+        },
+        {
+          "name": "collection",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "name",
+              "type": "str",
+              "why": "Nome da coleção, validado como `^[a-z][a-z0-9_]*$` antes de virar nome de arquivo."
+            }
+          ],
+          "returns": "Collection",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Valida o nome, devolve a instância existente ou cria `LocalJsonCollection(root / f\"{name}.json\")`.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "MemoryBuilder.__init__",
+            "MemoryBuilder._resolve_database",
+            "AgentRuntime.start",
+            "LocalDatabaseMigration.apply"
+          ]
+        }
+      ],
+      "keep_because": "Juntar com `LocalJsonCollection` deixaria uma classe responsável por todos os arquivos e pela trava de cada um; separados, a validação de nomes e o cache de instâncias ficam num lugar e a gravação segura noutro."
+    },
+    {
+      "name": "LocalJsonCollection",
+      "file": "src/storage/local.py",
+      "layer": "local",
+      "row": 5,
+      "col": 2,
+      "responsibility": "Guarda os documentos de uma coleção num arquivo JSON.",
+      "changes_when": "Muda o formato do arquivo, a trava ou a regra de gravação segura.",
+      "why": "Concentra num lugar a escrita atômica, a trava entre processos e a recusa a arquivo corrompido, que hoje estão repetidas (ou faltam) em `LocalCSV`, `StorageMemory`, `AttachmentStore` e `TraceStore`.",
+      "isolated_test": "Em `tmp_path`: `insert({\"id\":\"a\",\"x\":1})`, `find({\"x\":1})` devolve um; `insert` com `id` repetido levanta `StorageError`; escrever `{` no arquivo e chamar `find` levanta `StorageError` sem mudar o arquivo.",
+      "attributes": [
+        {
+          "name": "_path",
+          "type": "Path",
+          "visibility": "-",
+          "why": "O arquivo `<nome>.json`."
+        },
+        {
+          "name": "_lock",
+          "type": "threading.RLock",
+          "visibility": "-",
+          "why": "Serializa as threads do servidor web."
+        },
+        {
+          "name": "LOCK_TIMEOUT",
+          "type": "float",
+          "visibility": "+",
+          "default": "5.0",
+          "why": "Espera máxima pela trava de outro processo; gravações medem milissegundos."
+        },
+        {
+          "name": "STALE_AFTER",
+          "type": "float",
+          "visibility": "+",
+          "default": "30.0",
+          "why": "Trava mais velha que isso é de um processo que morreu."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "path",
+              "type": "Path",
+              "why": "Arquivo da coleção."
+            }
+          ],
+          "does": "Guarda o caminho e cria o `RLock`.",
+          "why": "Construtor sem disco.",
+          "used_by": [
+            "LocalJsonDatabase.collection"
+          ]
+        },
+        {
+          "name": "insert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document",
+              "type": "Mapping[str, Any]",
+              "why": "Documento novo."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Dentro de `_exclusive()`: `_read()`, confere id, acrescenta, `_write()`.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "CollectionMemoryRepository.save",
+            "AttachmentStore.link",
+            "LocalDatabaseMigration._messages",
+            "LocalDatabaseMigration._attachments"
+          ]
+        },
+        {
+          "name": "get",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document_id",
+              "type": "str",
+              "why": "Chave primária do documento: o campo `id` que toda coleção exige."
+            }
+          ],
+          "returns": "dict | None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`_read()` e procura; sem trava de arquivo, porque a troca atômica nunca expõe meio arquivo.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "CollectionMemoryRepository.get",
+            "AttachmentStore.get"
+          ]
+        },
+        {
+          "name": "find",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "where",
+              "type": "Mapping[str, Any]",
+              "why": "Filtro por igualdade de campos, com `AnyOf` para `IN`; `{}` casa com todos."
+            }
+          ],
+          "returns": "list[dict]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`_read()` e filtra com `_matches`, na ordem de inserção; devolve cópias.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.for_records",
+            "AttachmentStore.prune",
+            "CollectionMemoryRepository.list",
+            "CollectionMemoryRepository.search",
+            "LocalDatabaseMigration._ensure_empty",
+            "StorageMemory._session_meta"
+          ]
+        },
+        {
+          "name": "upsert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "document_id",
+              "type": "str",
+              "why": "Chave primária do documento: o campo `id` que toda coleção exige."
+            },
+            {
+              "name": "changes",
+              "type": "Mapping[str, Any]",
+              "why": "Só os campos que mudam; os demais campos do documento ficam como estão."
+            }
+          ],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Dentro de `_exclusive()`: mescla ou acrescenta, `_write()`.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "StorageMemory.rename_session",
+            "StorageMemory.star_session",
+            "LocalDatabaseMigration._sessions"
+          ]
+        },
+        {
+          "name": "delete",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "where",
+              "type": "Mapping[str, Any]",
+              "why": "Filtro por igualdade de campos, com `AnyOf` para `IN`; `{}` casa com todos."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Dentro de `_exclusive()`: separa os que casam; só regrava se algum saiu.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.prune",
+            "CollectionMemoryRepository.delete_all",
+            "CollectionMemoryRepository.delete_messages",
+            "CollectionMemoryRepository.delete_session",
+            "StorageMemory.delete_all",
+            "StorageMemory.delete_session"
+          ]
+        },
+        {
+          "name": "_read",
+          "visibility": "-",
+          "params": [],
+          "returns": "list[dict]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Arquivo ausente → `[]`. Senão `json.loads`; envelope sem lista `documents` ou JSON inválido → erro com o caminho, logado aqui.",
+          "why": "Nunca tratar arquivo ilegível como vazio: é isso que hoje apaga o índice de anexos.",
+          "used_by": [
+            "LocalJsonCollection.insert",
+            "LocalJsonCollection.get",
+            "LocalJsonCollection.find",
+            "LocalJsonCollection.upsert",
+            "LocalJsonCollection.delete"
+          ]
+        },
+        {
+          "name": "_write",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "documents",
+              "type": "list[dict]",
+              "why": "Conteúdo completo."
+            }
+          ],
+          "returns": "None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Cria a pasta, grava `{collection, schema_version: 1, updated_at, documents}` indentado em `.<nome>.<hex>.tmp` e faz `os.replace`; `OSError` vira `StorageError` logado.",
+          "why": "Gravação interrompida deixa o arquivo antigo inteiro (mesma técnica do `TraceStore.write_json`).",
+          "used_by": [
+            "LocalJsonCollection.insert",
+            "LocalJsonCollection.upsert",
+            "LocalJsonCollection.delete"
+          ]
+        },
+        {
+          "name": "_exclusive",
+          "visibility": "-",
+          "params": [],
+          "returns": "ContextManager[None]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Pega o `RLock`; cria `.<nome>.lock` com `os.O_CREAT | os.O_EXCL`, tentando a cada 50 ms até `LOCK_TIMEOUT`; trava mais velha que `STALE_AFTER` é apagada com aviso uma vez; ao sair, apaga a trava.",
+          "why": "Ler, mudar e regravar precisa ser exclusivo também entre a CLI e o servidor web.",
+          "used_by": [
+            "LocalJsonCollection.insert",
+            "LocalJsonCollection.upsert",
+            "LocalJsonCollection.delete"
+          ]
+        },
+        {
+          "name": "_matches",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "dict",
+              "why": "Documento candidato, já lido do arquivo da coleção."
+            },
+            {
+              "name": "where",
+              "type": "Mapping[str, Any]",
+              "why": "Filtro por igualdade de campos, com `AnyOf` para `IN`; `{}` casa com todos."
+            }
+          ],
+          "returns": "bool",
+          "does": "Todos os campos iguais; `AnyOf` aceita qualquer um dos valores.",
+          "why": "Uma regra de filtro para `find` e `delete`.",
+          "used_by": [
+            "LocalJsonCollection.find",
+            "LocalJsonCollection.delete"
+          ]
+        }
+      ],
+      "keep_because": "Nela estão a escrita atômica, a trava entre processos e a recusa a arquivo corrompido; repartidas pelos repositórios, voltariam a ser repetidas (ou esquecidas) como hoje."
+    },
+    {
+      "name": "LocalFileStore",
+      "file": "src/storage/local.py",
+      "layer": "local",
+      "row": 5,
+      "col": 0,
+      "responsibility": "Guarda binários como arquivos numa pasta.",
+      "changes_when": "Muda a regra de chaves aceitas ou o jeito de copiar.",
+      "why": "Implementa a porta `FileStore` sobre `local_database/files`.",
+      "isolated_test": "`put(\"attachments/a.csv\", origem)` devolve o tamanho; `read` devolve os bytes; `keys(\"attachments/\") == [\"attachments/a.csv\"]`; `put(\"../x\", ...)` levanta `StorageError`.",
+      "attributes": [
+        {
+          "name": "_root",
+          "type": "Path",
+          "visibility": "-",
+          "why": "`local_database/files`."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "root",
+              "type": "Path",
+              "why": "Pasta `local_database/files`, ou uma pasta temporária nos testes."
+            }
+          ],
+          "does": "Guarda a pasta.",
+          "why": "Construtor sem disco.",
+          "used_by": [
+            "Storage.open"
+          ]
+        },
+        {
+          "name": "put",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/` (ex.: `attachments/<id>.csv`), igual em disco e num bucket."
+            },
+            {
+              "name": "source",
+              "type": "Path",
+              "why": "Arquivo local de onde vem o conteúdo; hoje sempre do workspace do agente."
+            }
+          ],
+          "returns": "int",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`shutil.copyfile` para `_path(key)` criando as pastas.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.capture",
+            "LocalDatabaseMigration._attachments"
+          ]
+        },
+        {
+          "name": "read",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/` (ex.: `attachments/<id>.csv`), igual em disco e num bucket."
+            }
+          ],
+          "returns": "bytes | None",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`read_bytes()` ou None.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.get"
+          ]
+        },
+        {
+          "name": "delete",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Caminho lógico com `/` (ex.: `attachments/<id>.csv`), igual em disco e num bucket."
+            }
+          ],
+          "returns": "bool",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`unlink`.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.prune"
+          ]
+        },
+        {
+          "name": "keys",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "prefix",
+              "type": "str",
+              "why": "Prefixo das chaves a listar, ex.: `attachments/` para achar as cópias órfãs."
+            }
+          ],
+          "returns": "list[str]",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "`rglob` sob a pasta do prefixo, devolvendo chaves com `/`.",
+          "why": "Implementa a porta.",
+          "used_by": [
+            "AttachmentStore.prune"
+          ]
+        },
+        {
+          "name": "_path",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "key",
+              "type": "str",
+              "why": "Chave a validar."
+            }
+          ],
+          "returns": "Path",
+          "raises": [
+            "StorageError"
+          ],
+          "does": "Recusa vazio, `..`, `:`, `\\`, segmentos com ponto inicial e caminho que resolva fora da raiz.",
+          "why": "Uma chave vinda de dados nunca sai da pasta.",
+          "used_by": [
+            "LocalFileStore.put",
+            "LocalFileStore.read",
+            "LocalFileStore.delete",
+            "LocalFileStore.keys"
+          ]
+        }
+      ],
+      "keep_because": "Juntá-la ao `AttachmentStore` traria de volta caminhos de disco para a regra de anexos e impediria o reuso pelos documentos de embedding."
+    }
+  ],
+  "relations": [
+    {
+      "from": "Handler",
+      "to": "AttachmentStore",
+      "kind": "uses",
+      "label": "get(file_id)",
+      "why": "Pede o anexo pelo serviço, nunca pelo disco."
+    },
+    {
+      "from": "Handler",
+      "to": "docx_to_html",
+      "kind": "uses",
+      "label": "bytes",
+      "why": "Pré-visualização do Word."
+    },
+    {
+      "from": "AgentRuntime",
+      "to": "AgentSpec",
+      "kind": "uses",
+      "why": "Lê `storage`, `workspace` e `memory`."
+    },
+    {
+      "from": "AgentRuntime",
+      "to": "MemoryBuilder",
+      "kind": "composes",
+      "why": "Já era assim; agora passa o `Database`."
+    },
+    {
+      "from": "AgentRuntime",
+      "to": "AttachmentStore",
+      "kind": "composes",
+      "why": "Já era assim; agora passa coleção e file store."
+    },
+    {
+      "from": "AgentSpec",
+      "to": "StorageSettings",
+      "kind": "composes",
+      "why": "O agente declara onde grava."
+    },
+    {
+      "from": "Storage",
+      "to": "Database",
+      "kind": "aggregates",
+      "why": "Porta de coleções."
+    },
+    {
+      "from": "Storage",
+      "to": "FileStore",
+      "kind": "aggregates",
+      "why": "Porta de binários."
+    },
+    {
+      "from": "LocalDatabaseMigration",
+      "to": "Storage",
+      "kind": "aggregates",
+      "why": "Grava pelas mesmas portas da aplicação."
+    },
+    {
+      "from": "MemoryBuilder",
+      "to": "StorageMemory",
+      "kind": "composes",
+      "why": "O `MemoryBuilder` cria e guarda o `StorageMemory` da sessão, como já fazia."
+    },
+    {
+      "from": "MemoryBuilder",
+      "to": "Database",
+      "kind": "uses",
+      "why": "Pede `messages` e `sessions`."
+    },
+    {
+      "from": "MemoryBuilder",
+      "to": "CollectionMemoryRepository",
+      "kind": "creates",
+      "why": "Backend `storage`."
+    },
+    {
+      "from": "StorageMemory",
+      "to": "MemoryRepository",
+      "kind": "aggregates",
+      "why": "Mensagens, qualquer backend."
+    },
+    {
+      "from": "CollectionMemoryRepository",
+      "to": "MemoryRepository",
+      "kind": "implements",
+      "why": "Mesmo contrato do `LocalCSV`."
+    },
+    {
+      "from": "CollectionMemoryRepository",
+      "to": "Collection",
+      "kind": "aggregates",
+      "why": "Coleção `messages`."
+    },
+    {
+      "from": "AttachmentStore",
+      "to": "Collection",
+      "kind": "aggregates",
+      "why": "Coleção `attachments`."
+    },
+    {
+      "from": "AttachmentStore",
+      "to": "FileStore",
+      "kind": "aggregates",
+      "why": "As cópias dos anexos vão para o armazenamento de binários, não para a tabela."
+    },
+    {
+      "from": "Database",
+      "to": "Collection",
+      "kind": "creates",
+      "why": "Coleção pelo nome."
+    },
+    {
+      "from": "LocalJsonDatabase",
+      "to": "Database",
+      "kind": "implements",
+      "why": "É o backend local da porta de coleções."
+    },
+    {
+      "from": "LocalJsonDatabase",
+      "to": "LocalJsonCollection",
+      "kind": "composes",
+      "multiplicity": "*",
+      "why": "Mantém uma instância por nome para compartilhar a trava entre threads."
+    },
+    {
+      "from": "LocalJsonCollection",
+      "to": "Collection",
+      "kind": "implements",
+      "why": "É o backend local da porta de documentos."
+    },
+    {
+      "from": "LocalJsonCollection",
+      "to": "AnyOf",
+      "kind": "uses",
+      "why": "Interpreta o filtro."
+    },
+    {
+      "from": "LocalFileStore",
+      "to": "FileStore",
+      "kind": "implements",
+      "why": "É o backend local da porta de binários."
+    },
+    {
+      "from": "AgentRuntime",
+      "to": "Database",
+      "kind": "uses",
+      "why": "Pede a coleção `attachments` para entregar ao `AttachmentStore`."
+    },
+    {
+      "from": "LocalDatabaseMigration",
+      "to": "Database",
+      "kind": "uses",
+      "why": "Pede as coleções de destino pelo nome."
+    },
+    {
+      "from": "LocalDatabaseMigration",
+      "to": "Collection",
+      "kind": "uses",
+      "why": "Insere mensagens e anexos e faz upsert das sessões."
+    },
+    {
+      "from": "LocalDatabaseMigration",
+      "to": "FileStore",
+      "kind": "uses",
+      "why": "Grava as cópias antigas dos anexos sob `attachments/`."
+    },
+    {
+      "from": "AgentRuntime",
+      "to": "Storage",
+      "kind": "uses",
+      "label": "open(settings)",
+      "why": "Abre o storage uma vez na subida e distribui as portas."
+    },
+    {
+      "from": "Storage",
+      "to": "LocalJsonDatabase",
+      "kind": "creates",
+      "why": "Backend `local`: coleções em `collections/`."
+    },
+    {
+      "from": "Storage",
+      "to": "LocalFileStore",
+      "kind": "creates",
+      "why": "Backend `local`: binários em `files/`."
+    },
+    {
+      "from": "Storage",
+      "to": "StorageSettings",
+      "kind": "uses",
+      "why": "Lê backend e raiz para decidir o que criar."
+    },
+    {
+      "from": "StorageMemory",
+      "to": "Collection",
+      "kind": "aggregates",
+      "why": "Coleção `sessions` com títulos e estrelas."
+    }
+  ],
+  "errors": [
+    {
+      "name": "StorageError",
+      "parent": "Exception",
+      "when": "Nome de coleção ou chave inválido, id repetido ou ausente, arquivo de coleção ilegível, trava de outro processo além de 5 s, backend desconhecido, falha de disco, migração num destino com dados.",
+      "action": "Não tentar de novo; a interface mostra a falha com a mensagem (que cita o arquivo quando é corrupção): chat web com o aviso `saving failed` ou HTTP 500, CLI com `view.error`, migração saindo com 1. O disco fica como estava."
+    }
+  ],
+  "sequences": [
+    {
+      "id": "turno",
+      "title": "Fim de um turno no chat web: mensagens e anexo",
+      "caption": "As duas mensagens passam pelo mesmo caminho; o anexo é copiado antes de existir o id da resposta e ligado depois.",
+      "participants": [
+        "ChatService",
+        "AttachmentStore",
+        "LocalFileStore",
+        "MemoryBuilder",
+        "StorageMemory",
+        "CollectionMemoryRepository",
+        "LocalJsonCollection"
+      ],
+      "messages": [
+        {
+          "from": "ChatService",
+          "to": "AttachmentStore",
+          "text": "capture(path, since)",
+          "kind": "call"
+        },
+        {
+          "from": "AttachmentStore",
+          "to": "LocalFileStore",
+          "text": "put(key, source)",
+          "kind": "call"
+        },
+        {
+          "from": "AttachmentStore",
+          "to": "ChatService",
+          "text": "meta {id, name, kind, size, path}",
+          "kind": "return"
+        },
+        {
+          "from": "ChatService",
+          "to": "MemoryBuilder",
+          "text": "record_turn(user_text, ai_text)",
+          "kind": "call"
+        },
+        {
+          "from": "MemoryBuilder",
+          "to": "StorageMemory",
+          "text": "save_message(session_id, role, content)",
+          "kind": "call"
+        },
+        {
+          "from": "StorageMemory",
+          "to": "CollectionMemoryRepository",
+          "text": "save(session_id, role, content)",
+          "kind": "call"
+        },
+        {
+          "from": "CollectionMemoryRepository",
+          "to": "LocalJsonCollection",
+          "text": "insert(document)",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "LocalJsonCollection",
+          "text": "_exclusive()",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "LocalJsonCollection",
+          "text": "_read()",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "LocalJsonCollection",
+          "text": "_write(documents)",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "CollectionMemoryRepository",
+          "text": "id",
+          "kind": "return"
+        },
+        {
+          "from": "MemoryBuilder",
+          "to": "ChatService",
+          "text": "answer_id",
+          "kind": "return"
+        },
+        {
+          "from": "ChatService",
+          "to": "AttachmentStore",
+          "text": "link(record_id, files)",
+          "kind": "call"
+        },
+        {
+          "from": "AttachmentStore",
+          "to": "LocalJsonCollection",
+          "text": "insert(document)",
+          "kind": "call"
+        }
+      ],
+      "fragments": [
+        {
+          "label": "2x: human e ai",
+          "start": 5,
+          "end": 11
+        },
+        {
+          "label": "por arquivo",
+          "start": 14,
+          "end": 14
+        }
+      ]
+    },
+    {
+      "id": "subida",
+      "title": "Subida do agente: abrir o storage e entregar as portas",
+      "participants": [
+        "Interface",
+        "AgentRuntime",
+        "Storage",
+        "LocalJsonDatabase",
+        "MemoryBuilder",
+        "AttachmentStore"
+      ],
+      "messages": [
+        {
+          "from": "Interface",
+          "to": "AgentRuntime",
+          "text": "start(spec)",
+          "kind": "call"
+        },
+        {
+          "from": "AgentRuntime",
+          "to": "Storage",
+          "text": "open(settings)",
+          "kind": "call"
+        },
+        {
+          "from": "Storage",
+          "to": "LocalJsonDatabase",
+          "text": "__init__(root)",
+          "kind": "call"
+        },
+        {
+          "from": "Storage",
+          "to": "AgentRuntime",
+          "text": "Storage(database, files, tracing_dir)",
+          "kind": "return"
+        },
+        {
+          "from": "AgentRuntime",
+          "to": "MemoryBuilder",
+          "text": "__init__(settings, database, session_id)",
+          "kind": "call"
+        },
+        {
+          "from": "MemoryBuilder",
+          "to": "LocalJsonDatabase",
+          "text": "collection(name)",
+          "kind": "call"
+        },
+        {
+          "from": "AgentRuntime",
+          "to": "LocalJsonDatabase",
+          "text": "collection(name)",
+          "kind": "call"
+        },
+        {
+          "from": "AgentRuntime",
+          "to": "AttachmentStore",
+          "text": "__init__(records, files, workspace, max_bytes)",
+          "kind": "call"
+        }
+      ],
+      "fragments": [
+        {
+          "label": "messages e sessions",
+          "start": 6,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "corrompido",
+      "title": "Falha: coleção editada à mão e corrompida",
+      "caption": "O erro nasce e é logado uma vez na coleção; ninguém regrava o arquivo.",
+      "participants": [
+        "ChatService",
+        "StorageMemory",
+        "CollectionMemoryRepository",
+        "LocalJsonCollection"
+      ],
+      "messages": [
+        {
+          "from": "ChatService",
+          "to": "StorageMemory",
+          "text": "sessions()",
+          "kind": "call"
+        },
+        {
+          "from": "StorageMemory",
+          "to": "CollectionMemoryRepository",
+          "text": "list(session_id)",
+          "kind": "call"
+        },
+        {
+          "from": "CollectionMemoryRepository",
+          "to": "LocalJsonCollection",
+          "text": "find(where)",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "LocalJsonCollection",
+          "text": "_read()",
+          "kind": "call"
+        },
+        {
+          "from": "LocalJsonCollection",
+          "to": "CollectionMemoryRepository",
+          "text": "StorageError (log com o caminho)",
+          "kind": "return"
+        },
+        {
+          "from": "CollectionMemoryRepository",
+          "to": "StorageMemory",
+          "text": "propaga",
+          "kind": "return"
+        },
+        {
+          "from": "StorageMemory",
+          "to": "ChatService",
+          "text": "propaga: HTTP 500 com a mensagem",
+          "kind": "return"
+        }
+      ]
+    }
+  ],
+  "patterns": {
+    "used": [
+      {
+        "name": "Repository",
+        "where": [
+          "CollectionMemoryRepository",
+          "AttachmentStore",
+          "StorageMemory"
+        ],
+        "signal": "Regras de mensagens, sessões e anexos misturadas com leitura e escrita de CSV e JSON.",
+        "without": "Cada serviço continua abrindo seu próprio arquivo, e trocar de banco exige reescrever todos eles."
+      },
+      {
+        "name": "Portas e adaptadores",
+        "where": [
+          "Database",
+          "Collection",
+          "FileStore",
+          "LocalJsonDatabase",
+          "LocalJsonCollection",
+          "LocalFileStore"
+        ],
+        "signal": "O usuário pediu para decidir para onde os dados apontam sem mudar quem grava.",
+        "without": "Os repositórios dependeriam do formato em disco e o pedido central não se cumpre."
+      },
+      {
+        "name": "Fábrica (classmethod)",
+        "where": [
+          "Storage"
+        ],
+        "signal": "O backend concreto é escolhido por um nome vindo da configuração.",
+        "without": "Cada consumidor teria um `if backend == ...`."
+      }
+    ],
+    "discarded": [
+      {
+        "name": "SQLite como backend local",
+        "why": "Resolve volume e concorrência, mas o usuário pediu arquivos JSON/CSV legíveis que simulem tabelas; um `.db` não se abre no editor.",
+        "revisit": "Coleções passando de ~50 mil documentos (regravar >300 ms, medido) ou muitas gravações simultâneas."
+      },
+      {
+        "name": "Um arquivo por documento (estilo Mongo em disco)",
+        "why": "Milhares de arquivos pequenos para as mensagens, listagem lenta e sem um arquivo que se leia como tabela.",
+        "revisit": "Documentos grandes que mudam um a um com frequência."
+      },
+      {
+        "name": "ORM / schema por coleção (SQLAlchemy, Pydantic)",
+        "why": "A forma de cada documento já é regra do repositório de domínio (`MemoryRecord`, metadados do anexo); validar de novo na porta duplica sem um banco tipado para justificar.",
+        "revisit": "Implementação do PostgreSQL, quando as colunas precisarem ser declaradas."
+      },
+      {
+        "name": "Unit of Work / transação entre coleções",
+        "why": "Nenhum fluxo de hoje precisa gravar em duas coleções atomicamente: `replace_last_turn` já grava o novo antes de apagar o velho.",
+        "revisit": "Uma operação que deixe dados inconsistentes se parar entre duas coleções."
+      },
+      {
+        "name": "Rastreamento sobre coleções agora",
+        "why": "O `TraceRepository` (1143 linhas), a tela de tracing, o backfill e o seed leem `runs/<id>/*.json` diretamente; reescrever tudo dobra o tamanho desta mudança sem pedido explícito.",
+        "revisit": "Quando o rastreamento for para um serviço ou banco real (desenho próprio)."
+      },
+      {
+        "name": "Singleton do storage",
+        "why": "Um segundo storage (ex.: o teste com pasta temporária) não quebra nada; criar uma vez no `AgentRuntime.start` e passar adiante basta.",
+        "revisit": "Nunca, salvo uma conexão de banco cara que precise ser única por processo."
+      },
+      {
+        "name": "Banco em memória para testes",
+        "why": "`LocalJsonDatabase(tmp_path)` é rápido e determinístico; um terceiro backend seria código só de teste.",
+        "revisit": "Testes ficando lentos por disco."
+      }
+    ]
+  },
+  "leaning": [
+    {
+      "element": "open_storage",
+      "action": "merged",
+      "into": "Storage.open",
+      "reason": "A função só criava um `Storage`; como classmethod dele, o leitor acha a fábrica onde está o resultado e some um nome."
+    },
+    {
+      "element": "SessionCatalog",
+      "action": "merged",
+      "into": "StorageMemory",
+      "reason": "Os cinco métodos eram uma linha cada sobre a coleção e o `StorageMemory` já era o dono de títulos e estrelas; mudam pelo mesmo motivo."
+    },
+    {
+      "element": "MigrationReport",
+      "action": "merged",
+      "into": "LocalDatabaseMigration.main",
+      "reason": "Só formatava um dicionário em linhas para um único chamador; `dict[str, int]` diz o mesmo."
+    },
+    {
+      "element": "CorruptCollectionError",
+      "action": "merged",
+      "into": "LocalJsonCollection._read",
+      "reason": "Vira `StorageError` levantado em `_read`: o chamador faz o mesmo que com qualquer falha de armazenamento, mostra a mensagem, que já cita o arquivo."
+    },
+    {
+      "element": "CollectionBusyError",
+      "action": "merged",
+      "into": "LocalJsonCollection._exclusive",
+      "reason": "Vira `StorageError` levantado em `_exclusive`: ninguém tenta de novo automaticamente, e mostrar a mensagem é a mesma reação."
+    },
+    {
+      "element": "Collection.find(order_by, limit)",
+      "action": "removed",
+      "reason": "Nenhum chamador ordena nem corta: a ordem da conversa é a de inserção e a busca pontua em Python."
+    },
+    {
+      "element": "Database",
+      "action": "kept",
+      "reason": "Interface com uma implementação, mantida porque trocar de banco sem mexer nos consumidores é o pedido explícito."
+    },
+    {
+      "element": "LocalDatabaseMigration._messages",
+      "action": "kept",
+      "reason": "Os quatro privados da migração têm um chamador só, mas cada um converte um formato antigo diferente e corresponde a um passo do fluxo `migrar`."
+    },
+    {
+      "element": "AttachmentStore._lock",
+      "action": "removed",
+      "reason": "Protegia o read-modify-write do `index.json`; a coleção agora faz isso com a própria trava."
+    }
+  ]
+}

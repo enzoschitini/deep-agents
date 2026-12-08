@@ -6,9 +6,9 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from src.harness.paths import DATA_DIR
+from src.harness.paths import LOCAL_DATABASE_DIR
 
-DEFAULT_DIR = DATA_DIR / "tracing"   # src/data/tracing
+DEFAULT_DIR = LOCAL_DATABASE_DIR / "tracing"
 
 
 def _env_enabled() -> bool:

@@ -12,8 +12,9 @@ from src.agents.shared.subagents.writer import WriterSubagent
 from src.agents.shared.tools.tavily import TavilyTools
 from src.agents.shared.tools.vector_db.tool import VectorDbTools
 from src.harness.model.model_config import ModelConfig
-from src.harness.paths import DATA_DIR, WORKSPACE_DIR
+from src.harness.paths import WORKSPACE_DIR
 from src.harness.spec import AgentSpec, MemorySettings, PromptSpec
+from src.storage.factory import StorageSettings
 
 HERE = Path(__file__).resolve().parent
 
@@ -31,7 +32,7 @@ MODEL_SPEC = "openai:gpt-6.1-sol"
 # turnos; passado o teto, ele é refeito a cada pergunta.
 # `trim_tokens`: teto do histórico antigo enviado ao modelo que resume. None = envia tudo (recomendado): com um
 # número, o que passar é CORTADO do começo e fatos como o nome do usuário se perdem.
-MEMORY = MemorySettings(database="local_csv", trigger_tokens=100_000, trim_tokens=None, keep_messages=2)
+MEMORY = MemorySettings(database="storage", trigger_tokens=100_000, trim_tokens=None, keep_messages=2)
 
 # Botões da tela inicial da interface web: (rótulo, texto que vai para o campo de escrita).
 SUGGESTIONS = (
@@ -59,8 +60,8 @@ def build_spec() -> AgentSpec:
             timeout=120,
             max_retries=2,
         ),
-        workspace=WORKSPACE_DIR,   # data/workspace/: o agente só enxerga e grava aqui
-        data_dir=DATA_DIR,
+        workspace=WORKSPACE_DIR,   # local_database/workspace/: o agente só enxerga e grava aqui
+        storage=StorageSettings(),
         prompts=PromptSpec(
             root=HERE / "prompts",
             system_prompt=texts.SYSTEM_PROMPT,

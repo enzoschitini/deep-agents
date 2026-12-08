@@ -1,0 +1,496 @@
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+==============================================================================
+                        GRUPO MARÉ ALTA LOGÍSTICA S.A.                        
+          ATA DA 11ª REUNIÃO ORDINÁRIA DA DIRETORIA EXECUTIVA - 2025          
+==============================================================================
+
+Data:		06/11/2025 (quinta-feira)
+Horário:	09h02 às 11h47
+Local:		Sala 1201 - Sede Salvador / Microsoft Teams (híbrido)
+Secretária:	Graça Nascimento
+Gravação:	REUN-DIR-2025-11.mp4 (transcrição automática revisada)
+
+PARTICIPANTES
+-------------
+  [HBF]  Helena Bittencourt Falcão    Diretora-Presidente
+  [RPQ]  Raimundo Peixoto Queiroz     Diretor Comercial
+  [LMO]  Lívia Moraes                 Encarregada de Dados (DPO)
+  [CAS]  Caio Assunção                Diretor de Operações
+  [DCA]  Débora Cavalcanti            Gerente de TI
+  [EGO]  Érico Gonçalves              Controller
+
+Ausência justificada: Antônio Brandão (Diretor Financeiro) - férias.
+
+PAUTA
+-----
+  1. Resultado de outubro/2025
+  2. Incidente de segurança de setembro - relatório final
+  3. Migração de servidores legados
+  4. Projeto Manaus II (novo CD)
+  5. Assuntos gerais
+
+TRANSCRIÇÃO
+-----------
+
+[09:10:30] HBF: Bom dia a todos. Vamos começar, temos uma pauta longa hoje. O
+                primeiro ponto é o fechamento de outubro, depois o incidente
+                de TI de setembro, e por último o plano de abertura de Manaus
+                II.
+
+[09:13:47] EGO: Outubro fechou com receita líquida de 212,4 milhões, 3,1%
+                acima do orçado. A margem ficou pressionada pelo diesel, que
+                subiu 6% no mês, mas compensamos com o reajuste de frete
+                aplicado nos contratos com gatilho. O EBITDA do mês foi 39,8
+                milhões.
+
+[09:16:44] RPQ: Só complementando: dos 14 contratos com gatilho de diesel, 11
+                já tiveram o reajuste aceito. Os outros três estão em
+                negociação, e um deles - a conta da rede de farmácias - deve
+                ir para o jurídico porque o cliente contesta o índice usado.
+
+[09:23:33] HBF: Qual o valor em risco nesses três?
+
+[09:32:08] RPQ: Algo em torno de 1,2 milhão por ano, somados.
+
+[09:37:20] CAS: Na operação, o destaque negativo foi Manaus. A vazante do rio
+
+                                                                 Página 1 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+                Madeira atrasou três balsas e o OTIF da filial caiu para 88%.
+                Já acionamos a rota alternativa pela BR-319, mas ela só é
+                viável para carga leve e com escolta, e o custo por tonelada
+                praticamente dobra.
+
+[09:46:56] HBF: Isso precisa entrar no relatório de riscos do Conselho. Caio,
+                você prepara um resumo de uma página?
+
+[09:53:51] CAS: Preparo, até sexta.
+
+[10:01:25] DCA: Sobre o incidente de setembro: o relatório final da
+                consultoria forense confirmou que não houve exfiltração de
+                dados. O vetor de entrada foi uma credencial de VPN de um
+                prestador sem MFA. Desde então, 100% das contas externas
+                passaram a exigir MFA e bloqueamos login fora do Brasil.
+
+[10:09:34] LMO: Do ponto de vista da LGPD, a comunicação preventiva à ANPD foi
+                encerrada sem pedido de complementação. Recomendo que a gente
+                registre formalmente o aprendizado na política de terceiros e
+                inclua cláusula de MFA obrigatório nos contratos de
+                prestadores com acesso remoto.
+
+[10:13:16] HBF: De acordo. Lívia, por favor encaminhe a minuta da cláusula
+                para o jurídico.
+
+[10:14:32] DCA: Uma observação: ainda temos 37 servidores Windows 2012 que
+                saíram de suporte. A migração estava prevista para o 1º
+                trimestre, mas o projeto do WMS consumiu a equipe. Peço
+                aprovação para contratar uma empresa para fazer essa migração
+                em paralelo, orçamento estimado de 680 mil.
+
+[10:16:31] EGO: Esse valor não está no orçamento de 2025. Dá para entrar como
+                capex de 2026 se a contratação for em dezembro e o pagamento
+                em janeiro.
+
+[10:19:12] HBF: Aprovado nessa condição. Próximo ponto: Manaus II.
+
+[10:20:36] CAS: O terreno no Distrito Industrial foi aprovado pela engenharia.
+                São 22 mil metros quadrados, com possibilidade de ampliação
+                para 30 mil. O investimento total previsto é de 48 milhões,
+                sendo 31 em construção e 17 em equipamentos e sistemas.
+                Payback estimado em 5,4 anos.
+
+[10:24:01] RPQ: Temos dois clientes âncora interessados, um de
+                eletroeletrônicos da Zona Franca e uma distribuidora de
+                alimentos. Juntos garantem cerca de 55% da ocupação no
+                primeiro ano.
+
+[10:26:44] EGO: Eu só faria uma ressalva: o cenário de juros ainda é incerto.
+                Sugiro que a gente aprove o projeto condicionado à assinatura
+                de pelo menos um dos contratos âncora com prazo mínimo de
+                cinco anos.
+
+[10:33:18] HBF: Concordo. Vamos registrar assim na ata: projeto aprovado,
+
+                                                                 Página 2 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+                condicionado ao contrato âncora.
+
+[10:38:35] LMO: [inaudível] ... desculpem, caiu minha conexão. Só queria
+                lembrar que o novo CD vai precisar de avaliação de impacto à
+                proteção de dados por causa do sistema de reconhecimento
+                facial na portaria.
+
+[10:43:38] DCA: Já está no escopo do projeto. Vamos usar o mesmo fornecedor de
+                Feira de Santana.
+
+[10:45:04] HBF: Ótimo. Algum assunto geral? ... Não? Então encerramos.
+                Obrigada a todos.
+
+
+ANEXO A - DESEMPENHO POR FILIAL (OUTUBRO/2025)
+
++------------------+----+---------+--------+------------------+
+| Filial           | UF | Pedidos | OTIF % | Receita (R$ mil) |
++==================+====+=========+========+==================+
+| Salvador         | BA |  14.824 |   89,1 |          6.813,3 |
+| Feira de Santana | BA |  40.339 |   91,0 |         18.033,0 |
+| Recife           | PE |  28.833 |   96,5 |          5.015,7 |
+| Fortaleza        | CE |  38.949 |   86,4 |         15.611,3 |
+| São Luís         | MA |  38.675 |   87,2 |         16.565,7 |
+| Natal            | RN |  61.083 |   91,0 |         16.556,5 |
+| Maceió           | AL |  43.568 |   92,2 |          1.952,7 |
+| Aracaju          | SE |   8.981 |   88,8 |          6.841,2 |
+| São Paulo        | SP |  18.066 |   98,7 |          4.794,8 |
+| Campinas         | SP |  33.195 |   95,8 |          6.528,7 |
+| Ribeirão Preto   | SP |  56.397 |   96,5 |         14.495,2 |
+| Rio de Janeiro   | RJ |  14.451 |   96,6 |          3.157,5 |
+| Belo Horizonte   | MG |  49.834 |   92,9 |         13.467,0 |
+| Uberlândia       | MG |  29.151 |   94,1 |         14.319,1 |
+| Vitória          | ES |  42.434 |   91,1 |         17.085,1 |
+| Curitiba         | PR |  54.348 |   97,8 |         14.834,3 |
+| Joinville        | SC |  13.254 |   88,3 |         10.493,5 |
+| Porto Alegre     | RS |  37.151 |   95,6 |         18.092,6 |
+| Caxias do Sul    | RS |  26.972 |   95,1 |         18.517,1 |
+| Goiânia          | GO |  59.797 |   98,9 |          6.866,4 |
+| Brasília         | DF |  60.109 |   92,4 |          4.181,3 |
+| Cuiabá           | MT |  14.320 |   88,1 |         18.407,3 |
+| Manaus           | AM |  43.955 |   87,1 |          7.815,4 |
+| Belém            | PA |  13.323 |   89,9 |          5.030,9 |
++------------------+----+---------+--------+------------------+
+
+Fonte: BI corporativo, extração de 05/11/2025 às 23h15. Valores sujeitos a
+revisão.
+
+ANEXO B - REGISTRO DE OCORRÊNCIAS OPERACIONAIS (OUTUBRO/2025)
+
+Legenda de gravidade: [1] baixa  [2] média  [3] alta  [4] crítica
+
+#001  13/10/2025 11h54  Aracaju/SE  [1]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na obras na BR-101. Veículo
+
+                                                                 Página 3 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+      bloqueado remotamente pela central e escoltado até a base. Sem perda de
+      carga. Boletim de ocorrência registrado.
+      Responsável: Segurança patrimonial	Status: Encerrada
+
+#002  29/10/2025 10h42  Porto Alegre/RS  [2]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 186 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: DCA	Status: Aguardando cliente
+
+#003  14/10/2025 08h55  Joinville/SC  [3]  DESVIO DE TEMPERATURA
+      Câmara fria 15 registrou 10,2 °C por 73 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 2 de 18 lotes.
+      Responsável: SAC	Status: Encerrada
+
+#004  01/10/2025 04h36  São Luís/MA  [1]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na fila na balança da PRF. Veículo
+      bloqueado remotamente pela central e escoltado até a base. Sem perda de
+      carga. Boletim de ocorrência registrado.
+      Responsável: CAS	Status: Em análise
+
+#005  20/10/2025 08h41  Ribeirão Preto/SP  [1]  DIVERGÊNCIA DE INVENTÁRIO
+      Inventário rotativo encontrou divergência em 30 posições (sobra de 8 e
+      falta de 20). Causa provável: endereçamento manual durante a pane do
+      coletor em 03/10.
+      Responsável: Segurança patrimonial	Status: Encerrada
+
+#006  13/10/2025 17h41  Cuiabá/MT  [3]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 14 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: CAS	Status: Aguardando cliente
+
+#007  28/10/2025 06h03  Feira de Santana/BA  [4]  DIVERGÊNCIA DE INVENTÁRIO
+      Inventário rotativo encontrou divergência em 28 posições (sobra de 9 e
+      falta de 13). Causa provável: endereçamento manual durante a pane do
+      coletor em 29/10.
+      Responsável: Segurança patrimonial	Status: Aguardando cliente
+
+#008  29/10/2025 20h46  São Luís/MA  [4]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 7 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: DCA	Status: Em análise
+
+#009  07/10/2025 07h41  Belém/PA  [1]  ATRASO NA TRANSFERÊNCIA
+      Veículo da rota Belém -> São Paulo chegou com 14 horas de atraso devido
+      a chuva forte. Cargas redistribuídas para a primeira janela do dia
+      seguinte; clientes avisados pelo SAC.
+      Responsável: DCA	Status: Encerrada
+
+#010  18/10/2025 08h32  Belo Horizonte/MG  [2]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 13 horas para reparo; reciclagem de
+      manobra agendada.
+
+                                                                 Página 4 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+      Responsável: DCA	Status: Encerrada
+
+#011  04/10/2025 20h31  Porto Alegre/RS  [2]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 14 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: Gerência local	Status: Encerrada
+
+#012  04/10/2025 20h30  Curitiba/PR  [2]  DESVIO DE TEMPERATURA
+      Câmara fria 21 registrou 13,4 °C por 57 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 1 de 17 lotes.
+      Responsável: CAS	Status: Encerrada
+
+#013  24/10/2025 22h02  Natal/RN  [2]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 144 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: Gerência local	Status: Encerrada
+
+#014  10/10/2025 14h17  Belém/PA  [4]  ATRASO NA TRANSFERÊNCIA
+      Veículo da rota Belém -> Natal chegou com 11 horas de atraso devido a
+      bloqueio por manifestação. Cargas redistribuídas para a primeira janela
+      do dia seguinte; clientes avisados pelo SAC.
+      Responsável: DCA	Status: Em análise
+
+#015  02/10/2025 04h00  Joinville/SC  [1]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na fila na balança da PRF. Veículo
+      bloqueado remotamente pela central e escoltado até a base. Sem perda de
+      carga. Boletim de ocorrência registrado.
+      Responsável: SAC	Status: Encerrada
+
+#016  06/10/2025 09h02  Fortaleza/CE  [4]  AVARIA EM RECEBIMENTO
+      Recebidos 27 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: DCA	Status: Aguardando cliente
+
+#017  05/10/2025 11h21  Feira de Santana/BA  [3]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 18 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: Gerência local	Status: Encerrada
+
+#018  10/10/2025 04h21  Cuiabá/MT  [1]  AVARIA EM RECEBIMENTO
+      Recebidos 18 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: CAS	Status: Encerrada
+
+#019  10/10/2025 07h25  Salvador/BA  [3]  DESVIO DE TEMPERATURA
+      Câmara fria 15 registrou 12,6 °C por 131 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 6 de 15 lotes.
+      Responsável: Gerência local	Status: Em análise
+
+
+                                                                 Página 5 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+#020  23/10/2025 08h58  Joinville/SC  [1]  DESVIO DE TEMPERATURA
+      Câmara fria 4 registrou 9,3 °C por 136 minutos após falha no compressor.
+      Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e liberou 4 de
+      11 lotes.
+      Responsável: DCA	Status: Aguardando cliente
+
+#021  29/10/2025 20h55  Curitiba/PR  [3]  DESVIO DE TEMPERATURA
+      Câmara fria 13 registrou 9,6 °C por 127 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 4 de 20 lotes.
+      Responsável: CAS	Status: Encerrada
+
+#022  24/10/2025 15h03  Rio de Janeiro/RJ  [3]  AVARIA EM RECEBIMENTO
+      Recebidos 19 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: Gerência local	Status: Em análise
+
+#023  02/10/2025 02h11  Feira de Santana/BA  [3]  AVARIA EM RECEBIMENTO
+      Recebidos 19 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: DCA	Status: Em análise
+
+#024  12/10/2025 19h22  Fortaleza/CE  [1]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 3 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: CAS	Status: Encerrada
+
+#025  13/10/2025 11h28  Ribeirão Preto/SP  [4]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 14 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: Segurança patrimonial	Status: Em análise
+
+#026  23/10/2025 23h43  Maceió/AL  [2]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 7 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: Segurança patrimonial	Status: Aguardando cliente
+
+#027  28/10/2025 16h41  Porto Alegre/RS  [3]  AVARIA EM RECEBIMENTO
+      Recebidos 33 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: Gerência local	Status: Encerrada
+
+#028  11/10/2025 10h01  Manaus/AM  [1]  DESVIO DE TEMPERATURA
+      Câmara fria 25 registrou 9,0 °C por 167 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 3 de 17 lotes.
+      Responsável: Segurança patrimonial	Status: Encerrada
+
+
+                                                                 Página 6 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+#029  31/10/2025 01h33  Belém/PA  [2]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 183 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: Segurança patrimonial	Status: Encerrada
+
+#030  16/10/2025 00h30  Belém/PA  [3]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na interdição na BR-116. Veículo
+      bloqueado remotamente pela central e escoltado até a base. Sem perda de
+      carga. Boletim de ocorrência registrado.
+      Responsável: Segurança patrimonial	Status: Em análise
+
+#031  03/10/2025 02h10  Belém/PA  [2]  DIVERGÊNCIA DE INVENTÁRIO
+      Inventário rotativo encontrou divergência em 29 posições (sobra de 8 e
+      falta de 14). Causa provável: endereçamento manual durante a pane do
+      coletor em 23/10.
+      Responsável: SAC	Status: Encerrada
+
+#032  29/10/2025 02h44  Belo Horizonte/MG  [1]  DESVIO DE TEMPERATURA
+      Câmara fria 40 registrou 14,5 °C por 128 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 2 de 18 lotes.
+      Responsável: CAS	Status: Em análise
+
+#033  30/10/2025 20h50  Salvador/BA  [2]  AVARIA EM RECEBIMENTO
+      Recebidos 7 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: Gerência local	Status: Encerrada
+
+#034  11/10/2025 08h47  Brasília/DF  [3]  ACIDENTE SEM VÍTIMA
+      Colisão leve em manobra de doca, sem feridos. Danos na porta do baú.
+      Veículo retirado de operação por 11 horas para reparo; reciclagem de
+      manobra agendada.
+      Responsável: Segurança patrimonial	Status: Em análise
+
+#035  21/10/2025 23h41  Goiânia/GO  [2]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na fila na balança da PRF. Veículo
+      bloqueado remotamente pela central e escoltado até a base. Sem perda de
+      carga. Boletim de ocorrência registrado.
+      Responsável: Segurança patrimonial	Status: Encerrada
+
+#036  23/10/2025 12h14  Brasília/DF  [4]  ATRASO NA TRANSFERÊNCIA
+      Veículo da rota Brasília -> Joinville chegou com 2 horas de atraso
+      devido a bloqueio por manifestação. Cargas redistribuídas para a
+      primeira janela do dia seguinte; clientes avisados pelo SAC.
+      Responsável: CAS	Status: Encerrada
+
+#037  08/10/2025 12h23  Belém/PA  [3]  AVARIA EM RECEBIMENTO
+      Recebidos 38 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: CAS	Status: Encerrada
+
+#038  05/10/2025 20h55  Campinas/SP  [4]  DESVIO DE TEMPERATURA
+
+                                                                 Página 7 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+      Câmara fria 33 registrou 12,3 °C por 180 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 2 de 15 lotes.
+      Responsável: Gerência local	Status: Em análise
+
+#039  19/10/2025 02h25  Aracaju/SE  [2]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na Rodovia dos Bandeirantes km 72.
+      Veículo bloqueado remotamente pela central e escoltado até a base. Sem
+      perda de carga. Boletim de ocorrência registrado.
+      Responsável: Gerência local	Status: Aguardando cliente
+
+#040  01/10/2025 18h08  Campinas/SP  [2]  AVARIA EM RECEBIMENTO
+      Recebidos 20 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: Gerência local	Status: Encerrada
+
+#041  17/10/2025 08h54  Curitiba/PR  [3]  AVARIA EM RECEBIMENTO
+      Recebidos 8 volumes com embalagem danificada do fornecedor. Registro
+      fotográfico anexado ao chamado e mercadoria segregada na área de
+      quarentena até decisão do cliente.
+      Responsável: SAC	Status: Em análise
+
+#042  20/10/2025 06h07  Fortaleza/CE  [3]  TENTATIVA DE ROUBO
+      Motorista relatou abordagem suspeita na bloqueio por manifestação.
+      Veículo bloqueado remotamente pela central e escoltado até a base. Sem
+      perda de carga. Boletim de ocorrência registrado.
+      Responsável: Gerência local	Status: Em análise
+
+#043  24/10/2025 13h33  São Luís/MA  [1]  DESVIO DE TEMPERATURA
+      Câmara fria 19 registrou 14,2 °C por 187 minutos após falha no
+      compressor. Lotes afetados bloqueados no WMS; farmacêutico RT avaliou e
+      liberou 3 de 18 lotes.
+      Responsável: SAC	Status: Encerrada
+
+#044  03/10/2025 03h57  Cuiabá/MT  [4]  INDISPONIBILIDADE DE SISTEMA
+      TMS indisponível por 34 minutos por falha no link principal. Operação
+      seguiu em contingência com romaneios impressos e lançamento posterior.
+      Responsável: SAC	Status: Aguardando cliente
+
+#045  25/10/2025 00h37  São Paulo/SP  [4]  ATRASO NA TRANSFERÊNCIA
+      Veículo da rota São Paulo -> Brasília chegou com 12 horas de atraso
+      devido a fila na balança da PRF. Cargas redistribuídas para a primeira
+      janela do dia seguinte; clientes avisados pelo SAC.
+      Responsável: Gerência local	Status: Encerrada
+
+DELIBERAÇÕES
+------------
+  1) Aprovada a contratação de empresa especializada para migração dos 37
+     servidores sem suporte, com orçamento de até R$ 680.000,00, contabilizado
+     como investimento de 2026.
+  2) Aprovado o projeto Manaus II, com investimento de R$ 48 milhões,
+     condicionado à assinatura de ao menos um contrato âncora com prazo mínimo
+     de 5 (cinco) anos.
+
+                                                                 Página 8 de 9
+Ata DIREX 11/2025                                                 CONFIDENCIAL
+
+  3) Determinada a inclusão de cláusula de autenticação multifator obrigatória
+     em todos os contratos com prestadores que tenham acesso remoto aos
+     sistemas da companhia.
+  4) Solicitado ao Diretor de Operações resumo executivo sobre o impacto da
+     vazante na filial Manaus, para apresentação ao Conselho de Administração.
+
+PENDÊNCIAS
+----------
+  RESPONSÁVEL	AÇÃO					PRAZO
+  CAS		Resumo executivo Manaus			14/11/2025
+  LMO		Minuta de cláusula MFA p/ terceiros		20/11/2025
+  DCA		Termo de referência da migração		28/11/2025
+  RPQ		Proposta final aos clientes âncora		15/12/2025
+
+Links citados na reunião:
+https://intranet.example/bi/dashboards/operacoes/filiais?periodo=2025-10&regiao=todas&metrica=otif,receita,pedidos&agrupamento=filial&formato=tabela&exportar=false&usuario=diretoria
+\\fileserver01\Diretoria\Atas\2025\11-novembro\anexos\
+
+Nada mais havendo a tratar, a reunião foi encerrada às 11h47, e eu, Graça
+Nascimento, secretária, lavrei a presente ata, que após lida e achada conforme
+vai assinada pelos presentes.
+
+
+__________________________________      __________________________________
+Helena Bittencourt Falcão               Graça Nascimento
+Presidente da reunião                   Secretária
+
+-- documento gerado pelo sistema AtaWeb v2.3.1 (fictício) --
+
+                                                                 Página 9 de 9

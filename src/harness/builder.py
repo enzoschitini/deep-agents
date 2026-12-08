@@ -14,6 +14,7 @@ from langchain.agents.middleware import ModelCallLimitMiddleware
 from langchain_quickjs import CodeInterpreterMiddleware
 
 from src.harness.memory.build_memory import MemoryBuilder
+from src.storage.factory import Storage
 from src.harness.model.llm_gateway import LLMGateway
 from src.harness.model.model_config import ModelConfig
 from src.harness.prompts.agent_prompts import AgentPrompts
@@ -53,7 +54,7 @@ class AgentBuilder:
         self.config = config
         self.gateway = LLMGateway(config)
         self.prompts = AgentPrompts(spec.prompts, WorkspaceAccess(spec.workspace))
-        self.memory = memory or MemoryBuilder(spec.memory, spec.data_dir)
+        self.memory = memory or MemoryBuilder(spec.memory, Storage.open(spec.storage).database)
         self.toolkit = toolkit or ToolkitBuilder(spec.toolkit_config(), groups=spec.group_factories())
         self.subagents = SubagentBuilder(spec.subagents, spec.subagent_call_limit)
 

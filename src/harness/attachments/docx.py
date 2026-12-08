@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import logging
 import re
+import io
 import zipfile
 from html import escape
-from pathlib import Path
 from xml.etree import ElementTree
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -18,19 +18,19 @@ MARKS = (("b", "strong"), ("i", "em"), ("u", "u"), ("strike", "s"))
 logger = logging.getLogger(__name__)
 
 
-def docx_to_html(path: Path) -> str:
-    """HTML do corpo do documento em `path`, com o texto escapado. `ValueError` se não for um `.docx` legível."""
+def docx_to_html(data: bytes) -> str:
+    """HTML do corpo do documento em `data`, com o texto escapado. `ValueError` se não for um `.docx` legível."""
     try:
-        with zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
             if archive.getinfo(DOCUMENT).file_size > MAX_XML:
                 raise ValueError("documento troppo grande per l'anteprima")
-            data = archive.read(DOCUMENT)
-        if b"<!DOCTYPE" in data:
+            xml = archive.read(DOCUMENT)
+        if b"<!DOCTYPE" in xml:
             raise ValueError("invalid document")
-        body = ElementTree.fromstring(data).find(f"{W}body")
+        body = ElementTree.fromstring(xml).find(f"{W}body")
         return _blocks(body) if body is not None else ""
     except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError) as error:
-        logger.warning("docx ilegível %s: %s", path.name, error)
+        logger.warning("docx ilegível: %s", error)
         raise ValueError("not a readable Word document") from error
 
 

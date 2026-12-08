@@ -1,10 +1,9 @@
 import json
 import os
 
-from src.harness.paths import DATA_DIR
+from src.harness.paths import LOCAL_DATABASE_DIR
 
-# Default output folder: src/data (independent of the current working directory)
-DEFAULT_OUTPUT_DIR = str(DATA_DIR)
+DEFAULT_OUTPUT_DIR = str(LOCAL_DATABASE_DIR)
 
 
 def manage_result_json(

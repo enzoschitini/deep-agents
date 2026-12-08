@@ -19,7 +19,7 @@ export class DataSection {
       });
       container.append(
         group("Conversations",
-          row("Saved chats", "In src/data/, shared with the CLI.", this.total),
+          row("Saved chats", "In local_database/, shared with the CLI.", this.total),
           row("Export chats", "A JSON file with all conversations and messages.", this.exportLink),
           row("Delete all chats", "Including from the CLI. This can't be undone.", this.deleteButton)),
         group("This browser",

@@ -1,18 +1,18 @@
 """Armazenamento da memória de conversas: os tipos de dados, o contrato dos backends e o `StorageMemory`.
 
-Este módulo não importa nenhum backend: os backends (`local_csv.py`, `fake_vectorial.py`) é que importam
+Este módulo não importa nenhum backend: os backends (`collection_messages.py`, `fake_vectorial.py`) é que importam
 daqui o `MemoryRecord` e o `MemoryRepository`. Quem escolhe o backend é o `MemoryBuilder`, que entrega
 o repositório pronto ao `StorageMemory`.
 """
 
 from __future__ import annotations
 
-import json
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Collection
 from dataclasses import dataclass
-from pathlib import Path
+
+from src.storage import base
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ class SessionInfo:
 
 
 class MemoryRepository(ABC):
-    """Todo backend (CSV, vetorial, PostgreSQL, Pinecone…) implementa estes métodos."""
+    """Todo backend (coleção, vetorial, PostgreSQL, Pinecone…) implementa estes métodos."""
 
     @abstractmethod
     def save(self, session_id: str, role: str, content: str) -> MemoryRecord:
@@ -73,82 +73,36 @@ class MemoryRepository(ABC):
 
 
 class StorageMemory:
-    """Gerencia a memória em armazenamento, sobre um `MemoryRepository` qualquer (hoje CSV e um vetorial
-    fake; futuramente PostgreSQL e até Pinecone para memória vetorial). Acrescenta as regras comuns a
-    todos os backends: validação do `role`, o resumo das sessões e os nomes dados às sessões.
+    """Gerencia a memória sobre um `MemoryRepository` qualquer (coleção local, vetorial fake; amanhã um banco real).
+    Acrescenta as regras comuns a todos: validação do `role`, o resumo das sessões e o nome e a estrela de cada
+    sessão, que ficam na coleção `sessions` (um documento `{id, title, starred}` por sessão)."""
 
-    Os nomes e as sessões fixadas ficam em JSONs ao lado do banco (`titles_path`, `stars_path`); sem caminho,
-    só em RAM."""
-
-    def __init__(self, repository: MemoryRepository, titles_path: str | Path | None = None,
-                 stars_path: str | Path | None = None) -> None:
+    def __init__(self, repository: MemoryRepository, sessions: base.Collection) -> None:
         self._db_instance = repository
-        self._stars_path = Path(stars_path) if stars_path else None
-        self._stars: set[str] = self._load_stars()
-        self._titles_path = Path(titles_path) if titles_path else None
-        self._titles: dict[str, str] = self._load_titles()
-
-    def _load_titles(self) -> dict[str, str]:
-        if self._titles_path is None or not self._titles_path.exists():
-            return {}
-        try:
-            data = json.loads(self._titles_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
-
-    def _save_titles(self) -> None:
-        if self._titles_path is None:
-            return
-        if not self._titles:
-            self._titles_path.unlink(missing_ok=True)
-            return
-        self._titles_path.write_text(json.dumps(self._titles, ensure_ascii=False, indent=2), encoding="utf-8")
+        self._sessions = sessions
 
     def rename_session(self, session_id: str, title: str) -> None:
         """Dá um nome à sessão; título vazio volta ao automático (a primeira mensagem)."""
-        title = " ".join(title.split())[:80]
-        if title:
-            self._titles[session_id] = title
-        else:
-            self._titles.pop(session_id, None)
-        self._save_titles()
-
-    def _load_stars(self) -> set[str]:
-        """IDs fixados gravados em disco; arquivo ausente ou ilegível vale como nenhum."""
-        if self._stars_path is None or not self._stars_path.exists():
-            return set()
         try:
-            data = json.loads(self._stars_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            logger.exception("falha ao ler as sessões fixadas em %s", self._stars_path)
-            return set()
-        return {str(item) for item in data} if isinstance(data, list) else set()
-
-    def _save_stars(self) -> None:
-        """Grava os IDs fixados; sem nenhum, remove o arquivo."""
-        if self._stars_path is None:
-            return
-        try:
-            if not self._stars:
-                self._stars_path.unlink(missing_ok=True)
-                return
-            self._stars_path.write_text(json.dumps(sorted(self._stars), indent=2), encoding="utf-8")
-        except OSError:
-            logger.exception("falha ao gravar as sessões fixadas em %s", self._stars_path)
+            self._sessions.upsert(session_id, {"title": " ".join(title.split())[:80]})
+        except base.StorageError:
+            logger.exception("falha ao renomear a sessão %s", session_id)
             raise
 
     def star_session(self, session_id: str, starred: bool) -> None:
         """Fixa (`starred=True`) ou solta a sessão `session_id`."""
-        before = set(self._stars)
         try:
-            if starred:
-                self._stars.add(session_id)
-            else:
-                self._stars.discard(session_id)
-            self._save_stars()
-        except OSError:
-            self._stars = before
+            self._sessions.upsert(session_id, {"starred": bool(starred)})
+        except base.StorageError:
+            logger.exception("falha ao fixar a sessão %s", session_id)
+            raise
+
+    def _session_meta(self) -> dict[str, dict]:
+        """Nome e estrela de cada sessão, por id."""
+        try:
+            return {str(item.get("id")): item for item in self._sessions.find({})}
+        except base.StorageError:
+            logger.exception("falha ao ler os dados das sessões")
             raise
 
     def delete_messages(self, record_ids: Collection[str]) -> int:
@@ -160,20 +114,24 @@ class StorageMemory:
             raise
 
     def delete_session(self, session_id: str) -> int:
-        removed = self._db_instance.delete_session(session_id)
-        if self._titles.pop(session_id, None) is not None:
-            self._save_titles()
-        if session_id in self._stars:
-            self.star_session(session_id, False)
-        return removed
+        """Apaga as mensagens da sessão, o nome e a estrela dela."""
+        try:
+            removed = self._db_instance.delete_session(session_id)
+            self._sessions.delete({"id": session_id})
+            return removed
+        except Exception:
+            logger.exception("falha ao apagar a sessão %s", session_id)
+            raise
 
     def delete_all(self) -> int:
-        removed = self._db_instance.delete_all()
-        self._titles.clear()
-        self._save_titles()
-        self._stars.clear()
-        self._save_stars()
-        return removed
+        """Apaga todas as mensagens e os dados de todas as sessões."""
+        try:
+            removed = self._db_instance.delete_all()
+            self._sessions.delete({})
+            return removed
+        except Exception:
+            logger.exception("falha ao apagar todas as sessões")
+            raise
 
     def get_message(self, record_id: str) -> MemoryRecord | None:
         """Busca pelo ID de uma mensagem."""
@@ -185,6 +143,7 @@ class StorageMemory:
 
     def sessions(self) -> list[SessionInfo]:
         """Sessões existentes, da mais recente (última mensagem) para a mais antiga."""
+        meta = self._session_meta()
         grouped: dict[str, list[MemoryRecord]] = {}
         for record in self.get_messages():
             grouped.setdefault(record.session_id, []).append(record)
@@ -194,8 +153,8 @@ class StorageMemory:
                 count=len(records),
                 updated_at=records[-1].created_at,
                 preview=next((r.content for r in records if r.role == "human"), records[0].content),
-                title=self._titles.get(session_id, ""),
-                starred=session_id in self._stars,
+                title=str(meta.get(session_id, {}).get("title") or ""),
+                starred=bool(meta.get(session_id, {}).get("starred")),
             )
             for session_id, records in grouped.items()
         ]
