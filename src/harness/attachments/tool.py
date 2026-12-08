@@ -41,5 +41,5 @@ class FileTools(ToolGroup):
         except ValueError as error:
             return f"Não foi possível anexar {path}: {error}"
         except Exception:
-            logger.exception("falha ao anexar %s", path)
+            logger.exception("failed to attach %s", path)
             return f"Não foi possível anexar {path}: erro inesperado"

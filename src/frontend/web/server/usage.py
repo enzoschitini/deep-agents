@@ -51,7 +51,7 @@ class UsageReport:
                 "by_tool": self._by_tool(params) if rows else [], "origins": self._origins(rows),
             }
         except Exception:
-            logger.exception("falha ao montar o resumo de uso (%s)", period)
+            logger.exception("failed to build the usage summary (%s)", period)
             raise
 
     @staticmethod
@@ -105,7 +105,7 @@ class UsageReport:
         try:
             return datetime.fromisoformat(str(row.get("started_at")).replace("Z", "+00:00")).astimezone().date()
         except ValueError:
-            logger.warning("run %s sem data válida", row.get("run_id"))
+            logger.warning("run %s has no valid date", row.get("run_id"))
             return None
 
     @staticmethod

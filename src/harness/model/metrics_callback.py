@@ -190,7 +190,7 @@ class MetricsCallbackHandler(BaseCallbackHandler):
                                m.cache_creation_1h_tokens)
             return self.price_table.cost((m.model_returned, m.model_requested), usage)
         except Exception:
-            logger.exception("falha ao calcular o custo da chamada %s", m.run_id)
+            logger.exception("failed to compute the cost of call %s", m.run_id)
             return None
 
     def _finish(self, m: CallMetrics) -> None:

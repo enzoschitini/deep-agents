@@ -38,7 +38,7 @@ def _tools(spec: AgentSpec) -> list[dict[str, str]]:
         try:
             available = factory(SideChannel()).tools()
         except Exception:
-            logger.exception("falha ao listar as tools do grupo %s", group)
+            logger.exception("failed to list the tools of group %s", group)
             continue
         wanted = options.get("tools")
         for name, function in available.items():
@@ -55,7 +55,7 @@ def _skills(spec: AgentSpec) -> list[dict[str, str]]:
         try:
             head = _FRONT_MATTER.match(path.read_text(encoding="utf-8"))
         except OSError:
-            logger.exception("falha ao ler a skill %s", path)
+            logger.exception("failed to read skill %s", path)
             continue
         fields = dict(line.split(":", 1) for line in (head.group(1).splitlines() if head else []) if ":" in line)
         skills.append({"name": fields.get("name", path.parent.name).strip(), "description": fields.get("description", "").strip()})

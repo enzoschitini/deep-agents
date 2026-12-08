@@ -65,7 +65,7 @@ class AgentRuntime:
             runtime.start_agent()
             return runtime
         except Exception as error:
-            logger.error("falha ao subir o agente %s: %s: %s", spec.id, type(error).__name__, error)
+            logger.error("failed to start agent %s: %s: %s", spec.id, type(error).__name__, error)
             raise
 
     def start_agent(self) -> None:
@@ -74,7 +74,7 @@ class AgentRuntime:
             self.agent, self.gateway = self.create_agent(self.spec.model)
             self.startup_error = None
         except Exception as error:
-            logger.warning("agente %s sem modelo disponível: %s: %s", self.spec.id, type(error).__name__, error)
+            logger.warning("agent %s has no model available: %s: %s", self.spec.id, type(error).__name__, error)
             self.agent, self.gateway = None, LLMGateway(self.spec.model)
             self.startup_error = f"{type(error).__name__}: {error}"
 

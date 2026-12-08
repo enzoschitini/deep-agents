@@ -7,6 +7,7 @@ ou o botão Play; a página abre sozinha no navegador. Teste sem custo: acrescen
 import argparse
 import logging
 import sys
+import time
 import webbrowser
 from pathlib import Path
 
@@ -26,9 +27,9 @@ def open_browser(url: str) -> None:
     """Abre a página no navegador padrão; se não der, o endereço impresso continua valendo."""
     try:
         if not webbrowser.open(url):
-            logging.getLogger(__name__).warning("nenhum navegador foi aberto; use o endereço impresso: %s", url)
+            logging.getLogger(__name__).warning("no browser was opened; use the printed address: %s", url)
     except Exception:
-        logging.getLogger(__name__).exception("falha ao abrir o navegador em %s", url)
+        logging.getLogger(__name__).exception("failed to open the browser at %s", url)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -42,26 +43,38 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     logs = LogManager()
     level = logs.setup()
+    log = logging.getLogger(__name__)
 
+    log.info("loading the definition of agent %s", args.agent)
     try:
         spec = load_agent(args.agent)
-    except Exception as e:
-        sys.exit(f"Error in the definition of agent {args.agent}: {type(e).__name__}: {e}")
+    except Exception:
+        log.critical("invalid definition of agent %s", args.agent, exc_info=True)
+        raise SystemExit(1)
+    log.info("starting agent %s with %s (memory, tools, tracing, model)", spec.id, spec.model.spec)
+    began = time.perf_counter()
     try:
         runtime = AgentRuntime.start(spec)
-    except Exception as e:
-        sys.exit(f"Error creating the agent with {spec.model.spec}: {type(e).__name__}: {e}")
-    server = make_server(ChatService(runtime), args.host, args.port)
+    except Exception:
+        log.critical("could not create the agent with %s", spec.model.spec, exc_info=True)
+        raise SystemExit(1)
+    log.info("agent %s ready in %.1f s · session %s", spec.id, time.perf_counter() - began, runtime.memory.session_id)
+    try:
+        server = make_server(ChatService(runtime), args.host, args.port)
+    except OSError:
+        log.critical("could not listen on %s:%s (is the port already in use? try --port)", args.host, args.port, exc_info=True)
+        raise SystemExit(1)
     url = f"http://{args.host}:{args.port}"
     logs.show_banner(Banner("Deep Agents", subtitle="local web interface · Ctrl+C to quit", details={
         "address": url, "agent": args.agent, "model": runtime.gateway.config.spec, "logs": level,
     }))
+    log.info("listening on %s", url)
     if not args.no_browser:
         open_browser(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nArrivederci.")
+        log.info("Ctrl+C received: shutting down")
     finally:
         server.server_close()
 

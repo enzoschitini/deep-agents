@@ -42,9 +42,9 @@ class AttachmentStore:
             return {"id": ident, "name": source.name, "kind": KINDS[source.suffix.lower()], "size": size,
                     "path": str(virtual_path)}
         except ValueError as error:
-            logger.info("anexo recusado (%s): %s", virtual_path, error)
+            logger.info("attachment refused (%s): %s", virtual_path, error)
         except (OSError, base.StorageError):
-            logger.exception("falha ao copiar o anexo %s", virtual_path)
+            logger.exception("failed to copy attachment %s", virtual_path)
         return None
 
     def link(self, record_id: str, files: list[dict[str, Any]]) -> None:
@@ -53,7 +53,7 @@ class AttachmentStore:
             for meta in files:
                 self._records.insert({**meta, "message_id": record_id})
         except base.StorageError:
-            logger.exception("falha ao registrar os anexos da mensagem %s", record_id)
+            logger.exception("failed to register the attachments of message %s", record_id)
             raise
 
     def for_records(self, record_ids: Collection[str]) -> dict[str, list[dict[str, Any]]]:
@@ -61,7 +61,7 @@ class AttachmentStore:
         try:
             found = self._records.find({"message_id": AnyOf(record_ids)})
         except base.StorageError:
-            logger.exception("falha ao ler os anexos")
+            logger.exception("failed to read the attachments")
             raise
         grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for row in found:
@@ -79,7 +79,7 @@ class AttachmentStore:
                 return None
             body = self._files.read(self._key(row))
         except base.StorageError:
-            logger.exception("falha ao ler o anexo %s", file_id)
+            logger.exception("failed to read attachment %s", file_id)
             raise
         if body is None:
             return None
@@ -98,7 +98,7 @@ class AttachmentStore:
                 if key not in kept:
                     self._files.delete(key)
         except base.StorageError:
-            logger.exception("falha ao limpar os anexos")
+            logger.exception("failed to clean up the attachments")
 
     @staticmethod
     def _key(meta: dict[str, Any]) -> str:

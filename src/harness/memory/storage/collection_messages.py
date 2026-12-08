@@ -35,7 +35,7 @@ class CollectionMemoryRepository(MemoryRepository):
         try:
             self._messages.insert(vars(record))
         except base.StorageError:
-            logger.exception("falha ao gravar a mensagem da sessão %s", session_id)
+            logger.exception("failed to save a message of session %s", session_id)
             raise
         return record
 
@@ -44,7 +44,7 @@ class CollectionMemoryRepository(MemoryRepository):
         try:
             document = self._messages.get(record_id)
         except base.StorageError:
-            logger.exception("falha ao ler a mensagem %s", record_id)
+            logger.exception("failed to read message %s", record_id)
             raise
         return self._record(document) if document is not None else None
 
@@ -53,7 +53,7 @@ class CollectionMemoryRepository(MemoryRepository):
         try:
             documents = self._messages.find({} if session_id is None else {"session_id": session_id})
         except base.StorageError:
-            logger.exception("falha ao listar as mensagens da sessão %s", session_id)
+            logger.exception("failed to list the messages of session %s", session_id)
             raise
         return [self._record(document) for document in documents]
 
@@ -81,7 +81,7 @@ class CollectionMemoryRepository(MemoryRepository):
         try:
             return self._messages.delete(where)
         except base.StorageError:
-            logger.exception("falha ao apagar mensagens (%s)", where)
+            logger.exception("failed to delete messages (%s)", where)
             raise
 
     @staticmethod
