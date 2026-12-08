@@ -1,198 +1,190 @@
-import os
-import json
+"""Extração do conteúdo de arquivos já formatado em Markdown (títulos, listas, tabelas), para o embedding.
+
+Uso no código (o contrato de antes continua):
+    FileContentExtractor(BytesIO(dados), "pdf").extract()  ->  {"file_content": "<markdown>"}
+
+Como testar, na raiz do repositório:
+    uv run python -m src.embedding.extract.file_content_extractor              # todos os arquivos de teste
+    uv run python -m src.embedding.extract.file_content_extractor ARQUIVO      # um arquivo, mostra o início
+    uv run python -m src.embedding.extract.file_content_extractor --out PASTA  # grava os .md em outra pasta
+
+Cada arquivo extraído é gravado como <nome>.md na raiz do repositório (ou na pasta de --out).
+    uv run python -m src.embedding.extract.file_content_extractor --test       # teste rápido da fachada
+
+Mostra, por arquivo: caracteres, títulos, linhas de tabela e segundos; sai com código 1 se algum falhar.
+O --test confere: extensão com e sem ponto, .doc/.ppt recusados com dica, formato desconhecido recusado,
+leitura desde o início do BytesIO e o contrato {"file_content": ...}. Esperado: "file_content_extractor: ok".
+Os logs seguem DEEP_AGENTS_LOG_LEVEL (padrão WARNING); o conteúdo dos arquivos nunca vai para o log.
+"""
+
+import argparse
+import logging
+import sys
+import time
+from collections.abc import Callable
 from io import BytesIO
-from bs4 import BeautifulSoup
-from docx import Document
-from pptx import Presentation
-import pymupdf as fitz  
-import pandas as pd
+from pathlib import Path
 
+_ROOT = Path(__file__).resolve().parents[3]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
-class FileProcessorStrategy:
-    """Interface for file processing strategies."""
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        raise NotImplementedError("The method extract_content must be implemented by subclasses.")
+from src.embedding.extract.common.text import tidy_markdown  # noqa: E402
+from src.embedding.extract.converters.base import DocumentConverter  # noqa: E402
+from src.embedding.extract.converters.docx_converter import DocxConverter  # noqa: E402
+from src.embedding.extract.converters.html_converter import HtmlConverter  # noqa: E402
+from src.embedding.extract.converters.pdf_converter import PdfConverter  # noqa: E402
+from src.embedding.extract.converters.pptx_converter import PptxConverter  # noqa: E402
+from src.embedding.extract.converters.table_converter import (  # noqa: E402
+    DelimitedTextConverter,
+    SpreadsheetConverter,
+)
+from src.embedding.extract.converters.text_converter import (  # noqa: E402
+    JsonConverter,
+    MarkdownFileConverter,
+    PlainTextConverter,
+)
+from src.embedding.extract.errors import (  # noqa: E402
+    ExtractionError,
+    UnsupportedFormatError,
+    guarded,
+)
 
+logger = logging.getLogger("embedding.extract.extractor")
 
-class PDFProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        pdf = fitz.open(stream=file_bytes, filetype="pdf")
-        content = ''.join([page.get_text() for page in pdf])
-        return content
+CONVERTERS: dict[str, Callable[[], DocumentConverter]] = {
+    "pdf": PdfConverter,
+    "docx": DocxConverter,
+    "html": HtmlConverter,
+    "htm": HtmlConverter,
+    "txt": PlainTextConverter,
+    "md": MarkdownFileConverter,
+    "markdown": MarkdownFileConverter,
+    "csv": DelimitedTextConverter,
+    "tsv": DelimitedTextConverter,
+    "xlsx": lambda: SpreadsheetConverter("xlsx"),
+    "xls": lambda: SpreadsheetConverter("xls"),
+    "xml": lambda: SpreadsheetConverter("xml"),
+    "pptx": PptxConverter,
+    "json": JsonConverter,
+}
+LEGACY_FORMATS = {"doc": "docx", "ppt": "pptx"}
+TEST_FILES = _ROOT / "src/embedding/files_from_test"
+PREVIEW_CHARS = 1500
 
-
-class DocxProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        doc = Document(file_bytes)
-        paragraphs = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
-        for table in doc.tables:
-            for row in table.rows:
-                row_text = [cell.text.strip() for cell in row.cells]
-                if any(row_text):
-                    paragraphs.append(" | ".join(row_text))
-        return "\n".join(paragraphs)
-
-
-class PptxProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        prs = Presentation(file_bytes)
-        slides_text = []
-        for slide in prs.slides:
-            slide_lines = []
-            for shape in slide.shapes:
-                if hasattr(shape, "text"):
-                    text = shape.text.strip()
-                    if text:
-                        slide_lines.append(text)
-            if slide_lines:
-                slides_text.append("\n".join(slide_lines))
-        return "\n\n---\n\n".join(slides_text)
-
-
-class MarkdownProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        file_bytes.seek(0)
-        return file_bytes.read().decode("utf-8")
-
-
-class CSVXLSProcessor(FileProcessorStrategy):
-    def __init__(self, ext: str):
-        self.ext = ext.lower()
-
-    def _read_csv_safe(self, file_bytes: BytesIO) -> pd.DataFrame:
-        strategies = [
-            {"sep": ";", "encoding": "utf-8"},
-            {"sep": ";", "encoding": "latin-1"},
-            {"sep": ",", "encoding": "utf-8"},
-        ]
-
-        for strat in strategies:
-            try:
-                file_bytes.seek(0)
-                return pd.read_csv(
-                    file_bytes,
-                    engine="python",
-                    quotechar='"',
-                    on_bad_lines="skip",
-                    **strat
-                )
-            except Exception:
-                continue
-
-        raise ValueError("Is not possible to read the CSV file with the provided strategies.")
-
-    def extract_content(self, file_bytes: BytesIO, s3_url: str | None = None) -> str:
-        file_bytes.seek(0)
-
-        if self.ext == "csv":
-            df = self._read_csv_safe(file_bytes)
-
-        elif self.ext == "xlsx":
-            df = pd.read_excel(file_bytes, engine="openpyxl")
-        elif self.ext == "xls":
-            try:
-                df = pd.read_excel(file_bytes, engine="xlrd")
-            except Exception:
-                file_bytes.seek(0)
-                df = self._read_csv_safe(file_bytes)
-
-        elif self.ext == "xml":
-            df = pd.read_xml(file_bytes)
-
-        else:
-            raise ValueError("Unsupported file extension")
-
-        df = df.fillna("").astype(str)
-        return df.to_markdown(index=False)
-
-
-class JSONProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        file_bytes.seek(0)
-        content = json.load(file_bytes)
-        return json.dumps(content, indent=2, ensure_ascii=False)
-
-
-class HTMLProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        file_bytes.seek(0)
-        html_content = file_bytes.read().decode("utf-8", errors="ignore")
-        soup = BeautifulSoup(html_content, "html.parser")
-        for tag in soup(["script", "style", "noscript"]):
-            tag.decompose()
-        text = soup.get_text(separator="\n")
-        lines = [line.strip() for line in text.splitlines() if line.strip()]
-        return "\n".join(lines)
-
-
-class TextProcessor(FileProcessorStrategy):
-    def extract_content(self, file_bytes: BytesIO) -> str:
-        file_bytes.seek(0)
-        return file_bytes.read().decode("utf-8")
-
-
-class FileProcessorFactory:
-    """Selects the appropriate strategy based on the file extension."""
-
-    @staticmethod
-    def get_processor(ext: str) -> FileProcessorStrategy:
-        ext = ext.lower().replace(".", "")
-
-        mapping = {
-            # Text files
-            "txt": TextProcessor,
-            "md": MarkdownProcessor,
-            "markdown": MarkdownProcessor,
-            "html": HTMLProcessor,
-
-            # Document files
-            "pdf": PDFProcessor,
-            "doc": DocxProcessor,
-            "docx": DocxProcessor,
-            "ppt": PptxProcessor,
-            "pptx": PptxProcessor,
-
-            # Structured data files
-            "csv": lambda: CSVXLSProcessor("csv"),
-            "xls": lambda: CSVXLSProcessor("xls"),
-            "xlsx": lambda: CSVXLSProcessor("xlsx"),
-            "xml": lambda: CSVXLSProcessor("xml"),
-            "json": JSONProcessor
-        }
-
-
-        if ext not in mapping:
-            raise ValueError(f"Unsupported file extension: {ext}")
-
-        processor = mapping[ext]
-        return processor() if callable(processor) else processor
-
-# Main Class
 
 class FileContentExtractor:
-    """
-    Main class for extracting content from files and media.
-    Returns a JSON in the format {"file_content": "..."}.
+    """Extrai o conteúdo de um arquivo como Markdown, escolhendo o conversor pela extensão.
+
+    Parâmetros:
+        file_bytes: conteúdo do arquivo (lido desde o início); file_extension: extensão, com ou sem ponto.
     """
 
-    def __init__(self, file_bytes: BytesIO, file_extension: str):
-        self.file_bytes = file_bytes
-        self.file_extension = file_extension
-        self.processor = FileProcessorFactory.get_processor(file_extension)
+    def __init__(self, file_bytes: BytesIO, file_extension: str) -> None:
+        """Guarda o arquivo e escolhe o conversor; extensão sem conversor levanta UnsupportedFormatError."""
+        self._file_bytes = file_bytes
+        self._extension = file_extension.lower().lstrip(".")
+        self._converter = self._converter_for(self._extension)
 
-    def extract(self) -> dict:
-        response = self.processor.extract_content(self.file_bytes)
-        return {"file_content": response}
+    @staticmethod
+    @guarded(UnsupportedFormatError)
+    def _converter_for(extension: str) -> DocumentConverter:
+        """Conversor da extensão; .doc e .ppt são recusados com a dica de salvar no formato novo."""
+        name = extension.lower().lstrip(".")
+        if name in LEGACY_FORMATS:
+            raise UnsupportedFormatError(
+                f"formato .{name} (binário antigo) não suportado: salve o arquivo como .{LEGACY_FORMATS[name]}")
+        if name not in CONVERTERS:
+            raise UnsupportedFormatError(f"formato não suportado: .{name} (aceitos: {', '.join(sorted(CONVERTERS))})")
+        return CONVERTERS[name]()
+
+    @guarded()
+    def extract(self) -> dict[str, str]:
+        """{"file_content": markdown} do arquivo; levanta ConversionError se ele não puder ser lido."""
+        started = time.perf_counter()
+        self._file_bytes.seek(0)
+        data = self._file_bytes.read()
+        content = tidy_markdown(self._converter.convert(data))
+        elapsed = time.perf_counter() - started
+        logger.info("extraído .%s: %d bytes -> %d caracteres em %.1f s", self._extension, len(data),
+                    len(content), elapsed)
+        if not content.strip():
+            logger.warning("arquivo .%s sem conteúdo extraível (%d bytes)", self._extension, len(data))
+        return {"file_content": content}
+
+
+def run_cli(argv: list[str] | None = None) -> int:
+    """Extrai os arquivos pedidos (padrão: a pasta de teste) e mostra um resumo; devolve o código de saída."""
+    from src.logging.manager import LogManager
+
+    parser = argparse.ArgumentParser(description="Extrai arquivos em Markdown.")
+    parser.add_argument("paths", nargs="*", type=Path, default=[TEST_FILES], help="arquivos ou pastas")
+    parser.add_argument("--out", type=Path, default=_ROOT,
+                        help="pasta onde gravar um .md por arquivo (padrão: raiz do repositório)")
+    arguments = parser.parse_args(argv)
+    LogManager().setup()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    files = sorted(file for path in arguments.paths
+                   for file in ([path] if path.is_file() else path.iterdir() if path.is_dir() else [])
+                   if file.is_file())
+    if not files:
+        print("nenhum arquivo encontrado")
+        return 1
+    arguments.out.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    for file in files:
+        started = time.perf_counter()
+        try:
+            content = FileContentExtractor(BytesIO(file.read_bytes()), file.suffix).extract()["file_content"]
+        except (ExtractionError, OSError) as error:
+            failures += 1
+            print(f"{file.name:<48} FALHOU: {type(error).__name__}: {error}")
+            continue
+        lines = content.splitlines()
+        headings = sum(1 for line in lines if line.startswith("#") and line.lstrip("#").startswith(" "))
+        table_rows = sum(1 for line in lines if line.startswith("|"))
+        print(f"{file.name:<48} {len(content):>9,} caracteres  {headings:>4} títulos  "
+              f"{table_rows:>6} linhas de tabela  {time.perf_counter() - started:>6.1f} s")
+        target = arguments.out / f"{file.stem}.md"
+        try:
+            target.write_text(content, encoding="utf-8")
+        except OSError as error:
+            failures += 1
+            logger.error("falha ao gravar %s: %s: %s", target, type(error).__name__, error)
+        if len(files) == 1:
+            print("\n" + content[:PREVIEW_CHARS])
+    print(f"\nMarkdown gravado em: {arguments.out.resolve()}")
+    return 1 if failures else 0
+
+
+def _self_test() -> None:
+    """Teste rápido da fachada, sem arquivos de teste."""
+    from src.embedding.extract.errors import ConversionError
+
+    logging.basicConfig(level=logging.CRITICAL)
+    data = BytesIO("# Título\r\n\r\n\r\n\r\ntexto  \r\n".encode())
+    data.read()
+    assert FileContentExtractor(data, ".MD").extract() == {"file_content": "# Título\n\ntexto\n"}
+    assert FileContentExtractor(BytesIO(b"a;b\n1;2\n"), "csv").extract()["file_content"].startswith("| a | b |")
+    for extension, hint in (("doc", ".docx"), ("ppt", ".pptx"), ("exe", "formato não suportado")):
+        try:
+            FileContentExtractor(BytesIO(b""), extension)
+        except UnsupportedFormatError as error:
+            assert isinstance(error, ValueError) and hint in str(error), error
+        else:
+            raise AssertionError(f".{extension} deveria ser recusado")
+    try:
+        FileContentExtractor(BytesIO(b"{quebrado"), "json").extract()
+    except ConversionError:
+        pass
+    else:
+        raise AssertionError("JSON inválido deveria virar ConversionError")
+    print("file_content_extractor: ok")
+
 
 if __name__ == "__main__":
-    path = "src/embedding/files_from_test"
-
-    # Example usage
-    with open(f"{path}/relatorio_anual_2025.pdf", "rb") as f:
-        file_bytes = BytesIO(f.read())
-
-    extractor = FileContentExtractor(file_bytes, "pdf")
-    result = extractor.extract()
-    print(result["file_content"][:500])  # Imprime os primeiros 500 caracteres do conteúdo extraído
-
-# python -m src.embedding.extract.file_content_extractor
+    if "--test" in sys.argv[1:]:
+        _self_test()
+        raise SystemExit(0)
+    raise SystemExit(run_cli())
