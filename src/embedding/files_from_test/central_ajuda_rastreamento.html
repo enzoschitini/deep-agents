@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como funciona o rastreamento de cargas | Central de Ajuda Maré Alta</title>
+<meta name="description" content="Entenda cada status do rastreamento, prazos por região, o que fazer em caso de atraso e como integrar o rastreio ao seu sistema.">
+<meta name="author" content="Equipe de Conteúdo — Central de Ajuda">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Como funciona o rastreamento de cargas">
+<meta property="og:description" content="Guia completo de status, prazos e integrações.">
+<meta property="og:image" content="https://ajuda.marealta.example/img/og/rastreamento.png">
+<meta property="article:published_time" content="2025-03-18T10:00:00-03:00">
+<meta property="article:modified_time" content="2025-11-21T16:35:00-03:00">
+<link rel="canonical" href="https://ajuda.marealta.example/artigos/como-funciona-o-rastreamento">
+<link rel="alternate" hreflang="es" href="https://ajuda.marealta.example/es/articulos/rastreo">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.example">
+<style>
+  :root { --navy:#0B2545; --teal:#13838F; --sand:#EEF4ED; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:#1d1d1f; line-height:1.6; }
+  .topbar { background:var(--navy); color:#fff; font-size:13px; padding:6px 24px; }
+  header.site { display:flex; align-items:center; gap:24px; padding:12px 24px; border-bottom:1px solid #ddd; }
+  .main-nav ul { list-style:none; display:flex; gap:16px; margin:0; padding:0; }
+  .main-nav .sub { display:none; position:absolute; background:#fff; box-shadow:0 4px 12px #0002; }
+  .layout { display:grid; grid-template-columns: 240px 1fr 280px; gap:32px; max-width:1280px; margin:24px auto; padding:0 24px; }
+  article h1 { color:var(--navy); font-size:2.1rem; }
+  table.data { border-collapse:collapse; width:100%; font-size:14px; }
+  table.data th, table.data td { border:1px solid #ccd; padding:6px 8px; }
+  .callout { border-left:4px solid var(--teal); background:var(--sand); padding:12px 16px; }
+  .callout.warn { border-color:#d97706; background:#fff7ed; }
+  pre { background:#0f172a; color:#e2e8f0; padding:16px; overflow:auto; border-radius:8px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .cookie { position:fixed; bottom:0; left:0; right:0; background:#111; color:#fff; padding:16px; }
+  @media (max-width: 900px) { .layout { grid-template-columns:1fr; } aside { display:none; } }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Por que meu rastreamento não atualiza há mais de 24 horas?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Em trechos de transferência longos — por exemplo, São Paulo → Manaus — a carga pode passar até 72 horas sem novo evento, porque só há leitura de código de barras ao chegar no próximo CD. Se o prazo estimado ainda não venceu, não há motivo para preocupação."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso alterar o endereço depois que o pedido foi coletado?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim, enquanto o status for anterior a <em>Em rota de entrega</em>. A alteração é feita pelo remetente no portal do cliente e pode gerar cobrança de frete adicional se mudar a cidade de destino."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O que significa o código de rastreio começar com “MA” e terminar com “BR”?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "É o padrão das remessas nacionais. Remessas de logística reversa começam com “RV”, e cargas fracionadas corporativas usam o número da nota fiscal com a série, por exemplo <code>NF-001-0048213</code>."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como funciona a entrega de medicamentos refrigerados?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Esses volumes viajam em baús com temperatura controlada entre 2&nbsp;°C e 8&nbsp;°C e não podem ser deixados com porteiros ou vizinhos: a entrega exige a presença do destinatário ou de pessoa autorizada com documento."
+      }
+    }
+  ]
+}
+</script>
+<script>
+  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'start':new Date().getTime(),event:'tm.js'});
+  var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;
+  j.src='https://tags.example/tm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','TM-FAKE01');
+</script>
+</head>
+<body>
+<!-- Google-like tag manager (noscript) -->
+<noscript><iframe src="https://tags.example/ns.html?id=TM-FAKE01" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<a class="sr-only" href="#conteudo">Pular para o conteúdo</a>
+<div class="topbar" role="region" aria-label="Aviso">⚠️ Atenção: devido às chuvas, entregas em Porto Alegre e região podem sofrer atrasos de até 3 dias úteis. <a href="/avisos" style="color:#9ff">Saiba mais</a></div>
+<header class="site">
+  <a href="/" class="logo"><img src="/img/logo-marealta.svg" alt="Maré Alta — página inicial" width="140" height="36"></a>
+  <nav class="main-nav" aria-label="Menu principal"><ul><li class="has-sub"><button aria-expanded="false">Para você</button><ul class="sub"><li><a href="/rastrear-encomenda">Rastrear encomenda</a></li><li><a href="/agendar-coleta">Agendar coleta</a></li><li><a href="/calcular-frete">Calcular frete</a></li><li><a href="/pontos-de-retirada">Pontos de retirada</a></li></ul></li><li class="has-sub"><button aria-expanded="false">Para empresas</button><ul class="sub"><li><a href="/armazenagem">Armazenagem</a></li><li><a href="/transporte-fracionado">Transporte fracionado</a></li><li><a href="/lotação">Lotação</a></li><li><a href="/farma-e-saúde">Farma e saúde</a></li><li><a href="/e-commerce">E-commerce</a></li><li><a href="/logística-reversa">Logística reversa</a></li><li><a href="/integração-via-api">Integração via API</a></li></ul></li><li class="has-sub"><button aria-expanded="false">Sobre</button><ul class="sub"><li><a href="/quem-somos">Quem somos</a></li><li><a href="/sustentabilidade">Sustentabilidade</a></li><li><a href="/relações-com-investidores">Relações com investidores</a></li><li><a href="/trabalhe-conosco">Trabalhe conosco</a></li><li><a href="/imprensa">Imprensa</a></li></ul></li><li class="has-sub"><button aria-expanded="false">Ajuda</button><ul class="sub"><li><a href="/central-de-ajuda">Central de ajuda</a></li><li><a href="/fale-conosco">Fale conosco</a></li><li><a href="/ouvidoria">Ouvidoria</a></li><li><a href="/status-dos-sistemas">Status dos sistemas</a></li></ul></li></ul></nav>
+  <form class="search" role="search" action="/busca"><label for="q" class="sr-only">Buscar na central de ajuda</label>
+    <input id="q" name="q" type="search" placeholder="Busque por “prazo”, “avaria”, “CT-e”…"><button>Buscar</button></form>
+  <a class="btn-login" href="/entrar">Entrar</a>
+</header>
+
+<div class="layout">
+<aside class="toc" aria-label="Neste artigo">
+  <p><strong>Neste artigo</strong></p>
+  <ol>
+    <li><a href="#visao-geral">Visão geral</a></li>
+    <li><a href="#status">Status do rastreamento</a></li>
+    <li><a href="#prazos">Prazos por região</a></li>
+    <li><a href="#atrasos">Atrasos e ocorrências</a></li>
+    <li><a href="#api">Rastreamento via API</a></li>
+    <li><a href="#faq">Perguntas frequentes</a></li>
+  </ol>
+</aside>
+
+<main id="conteudo">
+<nav class="breadcrumb" aria-label="Trilha"><a href="/">Início</a> › <a href="/ajuda">Central de ajuda</a> › <a href="/ajuda/entregas">Entregas</a> › <span aria-current="page">Rastreamento</span></nav>
+<article itemscope itemtype="https://schema.org/Article">
+<h1 itemprop="headline">Como funciona o rastreamento de cargas</h1>
+<p class="meta">Atualizado em <time datetime="2025-11-21">21 de novembro de 2025</time> · 9 min de leitura · Por <span itemprop="author">Equipe de Conteúdo</span></p>
+
+<section id="visao-geral">
+<h2>Visão geral</h2>
+<p>Toda remessa transportada pela Maré Alta recebe um <strong>código de rastreio</strong> no momento da coleta. A partir dele, cada leitura de código de barras — na coleta, na entrada e saída dos centros de distribuição (CDs) e na entrega — gera um <em>evento</em>, que aparece no site, no aplicativo e na API em até 15&nbsp;minutos.</p>
+<p>O rastreamento combina três fontes de informação:</p>
+<ol>
+  <li><strong>Leituras de código de barras</strong> nos CDs e nos veículos;</li>
+  <li><strong>Telemetria dos caminhões</strong>, que informa a posição aproximada durante as transferências<ol type="a"><li>atualizada a cada 5&nbsp;minutos em rodovias;</li><li>suspensa em áreas sem cobertura de sinal.</li></ol></li>
+  <li><strong>Aplicativo do motorista</strong>, que registra foto do canhoto, assinatura e geolocalização no ato da entrega.</li>
+</ol>
+<div class="callout"><p><strong>Dica:</strong> você pode receber as atualizações por WhatsApp. Basta cadastrar seu número na página de rastreio&nbsp;— é gratuito e você pode cancelar quando quiser.</p></div>
+<figure>
+  <svg role="img" aria-labelledby="svgt" viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg"><title id="svgt">Percentual de entregas no prazo por mês em 2025</title><line x1="30" y1="200" x2="630" y2="200" stroke="#999"/><rect x="40" y="117.7" width="30" height="82.3" fill="#13838F"><title>Jan: 94,6%</title></rect><rect x="88" y="109.2" width="30" height="90.8" fill="#13838F"><title>Fev: 95,0%</title></rect><rect x="136" y="96.4" width="30" height="103.6" fill="#13838F"><title>Mar: 95,8%</title></rect><rect x="184" y="99.6" width="30" height="100.4" fill="#13838F"><title>Abr: 95,6%</title></rect><rect x="232" y="100.6" width="30" height="99.4" fill="#13838F"><title>Mai: 95,5%</title></rect><rect x="280" y="102.8" width="30" height="97.2" fill="#13838F"><title>Jun: 95,4%</title></rect><rect x="328" y="63.9" width="30" height="136.1" fill="#13838F"><title>Jul: 97,6%</title></rect><rect x="376" y="74.0" width="30" height="126.0" fill="#13838F"><title>Ago: 97,0%</title></rect><rect x="424" y="116.5" width="30" height="83.5" fill="#13838F"><title>Set: 94,6%</title></rect><rect x="472" y="136.9" width="30" height="63.1" fill="#13838F"><title>Out: 93,5%</title></rect><rect x="520" y="52.5" width="30" height="147.5" fill="#13838F"><title>Nov: 98,2%</title></rect><rect x="568" y="140.4" width="30" height="59.6" fill="#13838F"><title>Dez: 93,3%</title></rect><text x="55" y="218" text-anchor="middle" font-size="11">Jan</text><text x="55" y="111.7" text-anchor="middle" font-size="9">94,6</text><text x="103" y="218" text-anchor="middle" font-size="11">Fev</text><text x="103" y="103.2" text-anchor="middle" font-size="9">95,0</text><text x="151" y="218" text-anchor="middle" font-size="11">Mar</text><text x="151" y="90.4" text-anchor="middle" font-size="9">95,8</text><text x="199" y="218" text-anchor="middle" font-size="11">Abr</text><text x="199" y="93.6" text-anchor="middle" font-size="9">95,6</text><text x="247" y="218" text-anchor="middle" font-size="11">Mai</text><text x="247" y="94.6" text-anchor="middle" font-size="9">95,5</text><text x="295" y="218" text-anchor="middle" font-size="11">Jun</text><text x="295" y="96.8" text-anchor="middle" font-size="9">95,4</text><text x="343" y="218" text-anchor="middle" font-size="11">Jul</text><text x="343" y="57.9" text-anchor="middle" font-size="9">97,6</text><text x="391" y="218" text-anchor="middle" font-size="11">Ago</text><text x="391" y="68.0" text-anchor="middle" font-size="9">97,0</text><text x="439" y="218" text-anchor="middle" font-size="11">Set</text><text x="439" y="110.5" text-anchor="middle" font-size="9">94,6</text><text x="487" y="218" text-anchor="middle" font-size="11">Out</text><text x="487" y="130.9" text-anchor="middle" font-size="9">93,5</text><text x="535" y="218" text-anchor="middle" font-size="11">Nov</text><text x="535" y="46.5" text-anchor="middle" font-size="9">98,2</text><text x="583" y="218" text-anchor="middle" font-size="11">Dez</text><text x="583" y="134.4" text-anchor="middle" font-size="9">93,3</text></svg>
+  <figcaption>Figura 1 — Percentual de entregas realizadas dentro do prazo em 2025, por mês.</figcaption>
+</figure>
+<p>Em média, 96,2% das entregas de 2025 aconteceram dentro do prazo informado no momento da compra. O índice é mais baixo em novembro e dezembro, quando o volume de pedidos de comércio eletrônico chega a ser 2,4&times; maior do que a média do ano.</p>
+</section>
+
+<section id="status">
+<h2>Status do rastreamento</h2>
+<p>Cada evento tem um código de três letras. A tabela abaixo lista os mais comuns e indica quais deles geram notificação automática para o destinatário.</p>
+<table class="data">
+<thead><tr><th>Código</th><th>Status</th><th>O que significa</th><th>Notifica o destinatário?</th></tr></thead>
+<tbody><tr><td><code>COL</code></td><td><strong>Coletado</strong></td><td>A carga foi retirada no remetente e está a caminho do centro de distribuição de origem.</td><td>Não</td></tr><tr><td><code>CDO</code></td><td><strong>No CD de origem</strong></td><td>Volume conferido, etiquetado e aguardando consolidação na rota.</td><td>Não</td></tr><tr><td><code>TRF</code></td><td><strong>Em transferência</strong></td><td>A carga está em viagem entre centros de distribuição.</td><td>Não</td></tr><tr><td><code>CDD</code></td><td><strong>No CD de destino</strong></td><td>Chegou à filial responsável pela entrega final.</td><td>Não</td></tr><tr><td><code>ROT</code></td><td><strong>Em rota de entrega</strong></td><td>O volume saiu para entrega com o motorista; a janela estimada aparece no app.</td><td>Sim</td></tr><tr><td><code>ENT</code></td><td><strong>Entregue</strong></td><td>Entrega concluída, com foto do canhoto e geolocalização registradas.</td><td>Sim</td></tr><tr><td><code>AUS</code></td><td><strong>Destinatário ausente</strong></td><td>Nova tentativa automática no próximo dia útil (máximo de 3 tentativas).</td><td>Sim</td></tr><tr><td><code>END</code></td><td><strong>Endereço não localizado</strong></td><td>Precisamos de complemento; responda o SMS ou WhatsApp recebido.</td><td>Sim</td></tr><tr><td><code>AVA</code></td><td><strong>Avaria em análise</strong></td><td>Volume com dano aparente segregado para análise; o remetente é avisado.</td><td>Sim</td></tr><tr><td><code>DEV</code></td><td><strong>Em devolução</strong></td><td>A carga está retornando ao remetente.</td><td>Sim</td></tr></tbody>
+</table>
+<h3>Status que exigem ação sua</h3>
+<ul>
+  <li><strong>AUS — Destinatário ausente:</strong> confirme se haverá alguém no endereço ou indique um ponto de retirada.</li>
+  <li><strong>END — Endereço não localizado:</strong> responda à mensagem com o complemento (bloco, apartamento, ponto de referência).</li>
+  <li><strong>AVA — Avaria em análise:</strong> nenhuma ação é necessária; o remetente decide entre reenvio e reembolso.</li>
+</ul>
+</section>
+
+<section id="prazos">
+<h2>Prazos por região</h2>
+<p>O prazo de entrega é contado em <strong>dias úteis</strong> a partir da coleta — não da compra. Os valores abaixo são médias e servem apenas como referência.</p>
+<table class="data"><caption>Prazos médios de entrega a partir da filial de origem (dias úteis)</caption><thead><tr><th rowspan="2">Região</th><th rowspan="2">Filial</th><th rowspan="2">UF</th><th colspan="2">Prazo</th><th rowspan="2">Entrega aos sábados</th></tr><tr><th>Capital</th><th>Interior</th></tr></thead><tbody><tr><th scope="rowgroup" rowspan="8">Nordeste</th><td>Salvador</td><td>BA</td><td>D+3</td><td>D+3</td><td>Sim</td></tr><tr><td>Feira de Santana</td><td>BA</td><td>D+2</td><td>D+4</td><td>Não</td></tr><tr><td>Recife</td><td>PE</td><td>D+3</td><td>D+6</td><td>Sim</td></tr><tr><td>Fortaleza</td><td>CE</td><td>D+1</td><td>D+3</td><td>Sim</td></tr><tr><td>São Luís</td><td>MA</td><td>D+1</td><td>D+3</td><td>Sim</td></tr><tr><td>Natal</td><td>RN</td><td>D+2</td><td>D+7</td><td>Sim</td></tr><tr><td>Maceió</td><td>AL</td><td>D+3</td><td>D+4</td><td>Sim</td></tr><tr><td>Aracaju</td><td>SE</td><td>D+1</td><td>D+6</td><td>Sim</td></tr><tr><th scope="rowgroup" rowspan="7">Sudeste</th><td>São Paulo</td><td>SP</td><td>D+2</td><td>D+5</td><td>Sim</td></tr><tr><td>Campinas</td><td>SP</td><td>D+3</td><td>D+7</td><td>Sim</td></tr><tr><td>Ribeirão Preto</td><td>SP</td><td>D+1</td><td>D+4</td><td>Sim</td></tr><tr><td>Rio de Janeiro</td><td>RJ</td><td>D+1</td><td>D+7</td><td>Não</td></tr><tr><td>Belo Horizonte</td><td>MG</td><td>D+2</td><td>D+4</td><td>Não</td></tr><tr><td>Uberlândia</td><td>MG</td><td>D+1</td><td>D+3</td><td>Não</td></tr><tr><td>Vitória</td><td>ES</td><td>D+1</td><td>D+3</td><td>Sim</td></tr><tr><th scope="rowgroup" rowspan="4">Sul</th><td>Curitiba</td><td>PR</td><td>D+3</td><td>D+7</td><td>Sim</td></tr><tr><td>Joinville</td><td>SC</td><td>D+3</td><td>D+2</td><td>Não</td></tr><tr><td>Porto Alegre</td><td>RS</td><td>D+1</td><td>D+2</td><td>Não</td></tr><tr><td>Caxias do Sul</td><td>RS</td><td>D+1</td><td>D+6</td><td>Sim</td></tr><tr><th scope="rowgroup" rowspan="3">Centro-Oeste</th><td>Goiânia</td><td>GO</td><td>D+2</td><td>D+6</td><td>Sim</td></tr><tr><td>Brasília</td><td>DF</td><td>D+2</td><td>D+2</td><td>Sim</td></tr><tr><td>Cuiabá</td><td>MT</td><td>D+3</td><td>D+5</td><td>Sim</td></tr><tr><th scope="rowgroup" rowspan="2">Norte</th><td>Manaus</td><td>AM</td><td>D+2</td><td>D+3</td><td>Sim</td></tr><tr><td>Belém</td><td>PA</td><td>D+3</td><td>D+5</td><td>Sim</td></tr></tbody><tfoot><tr><td colspan="6">* Prazos podem variar em feriados regionais e em áreas de restrição de entrega (áreas de risco).</td></tr></tfoot></table>
+</section>
+
+<section id="atrasos">
+<h2>Atrasos e ocorrências</h2>
+<p>Se o prazo estimado venceu e o status não mudou, siga estes passos:</p>
+<ol>
+  <li>Verifique se há um aviso regional no topo desta página;</li>
+  <li>Confirme o endereço cadastrado no pedido com o <strong>remetente</strong> (a loja onde você comprou);</li>
+  <li>Abra um chamado em <a href="/fale-conosco">Fale conosco</a> informando o código de rastreio.</li>
+</ol>
+<div class="callout warn" role="note"><p><strong>Atenção:</strong> a Maré Alta <u>nunca</u> pede pagamento de taxas por SMS, e-mail ou WhatsApp para liberar entregas. Mensagens assim são tentativas de golpe — não clique em links nem informe dados de cartão.</p></div>
+<blockquote cite="https://ajuda.marealta.example/depoimentos"><p>“Recebi o aviso de ausente, reagendei pelo WhatsApp e a entrega chegou no dia seguinte, antes do almoço.”</p><footer>— Cliente de Feira de Santana/BA, via pesquisa de satisfação</footer></blockquote>
+<div hidden class="promo-legacy"><p>Promoção encerrada: frete grátis para todo o Brasil até 31/12/2023. Use o cupom FRETE2023.</p></div>
+<div style="display:none" aria-hidden="true">texto-de-teste-ab variante=B experimento=rastreio-v2</div>
+</section>
+
+<section id="api">
+<h2>Rastreamento via API</h2>
+<p>Clientes corporativos podem consultar eventos pela API REST. O <em>endpoint</em> abaixo retorna todos os eventos de uma remessa em ordem cronológica:</p>
+<pre><code class="language-bash">curl -s https://api.marealta.example/v3/remessas/MA123456789BR/eventos \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Accept: application/json"</code></pre>
+<p>Exemplo de resposta (resumida):</p>
+<pre><code class="language-json">{
+  "codigo": "MA123456789BR",
+  "status_atual": "ROT",
+  "previsao_entrega": "2025-11-24",
+  "eventos": [
+    { "codigo": "COL", "data": "2025-11-19T16:02:11-03:00", "local": "Campinas/SP" },
+    { "codigo": "TRF", "data": "2025-11-20T03:40:57-03:00", "local": "Campinas/SP &rarr; Salvador/BA" },
+    { "codigo": "ROT", "data": "2025-11-24T07:15:30-03:00", "local": "Salvador/BA" }
+  ]
+}</code></pre>
+<p>Para receber eventos em tempo real, cadastre um <i>webhook</i> no portal do desenvolvedor. Limites: 600 requisições por minuto por chave; respostas com <code>429</code> devem ser repetidas com <em>backoff</em> exponencial.</p>
+<p>Códigos HTTP mais comuns: <code>200</code> sucesso · <code>401</code> token inválido · <code>404</code> remessa não encontrada · <code>429</code> limite excedido.</p>
+<iframe title="Vídeo: como usar o rastreamento" width="560" height="315" src="https://video.example/embed/rastreio-tutorial" loading="lazy" allowfullscreen></iframe>
+</section>
+
+<section id="faq">
+<h2>Perguntas frequentes</h2>
+<details><summary>Por que meu rastreamento não atualiza há mais de 24 horas?</summary><p>Em trechos de transferência longos — por exemplo, São Paulo → Manaus — a carga pode passar até 72 horas sem novo evento, porque só há leitura de código de barras ao chegar no próximo CD. Se o prazo estimado ainda não venceu, não há motivo para preocupação.</p></details><details><summary>Posso alterar o endereço depois que o pedido foi coletado?</summary><p>Sim, enquanto o status for anterior a <em>Em rota de entrega</em>. A alteração é feita pelo remetente no portal do cliente e pode gerar cobrança de frete adicional se mudar a cidade de destino.</p></details><details><summary>O que significa o código de rastreio começar com “MA” e terminar com “BR”?</summary><p>É o padrão das remessas nacionais. Remessas de logística reversa começam com “RV”, e cargas fracionadas corporativas usam o número da nota fiscal com a série, por exemplo <code>NF-001-0048213</code>.</p></details><details><summary>Como funciona a entrega de medicamentos refrigerados?</summary><p>Esses volumes viajam em baús com temperatura controlada entre 2&nbsp;°C e 8&nbsp;°C e não podem ser deixados com porteiros ou vizinhos: a entrega exige a presença do destinatário ou de pessoa autorizada com documento.</p></details>
+</section>
+
+<div class="feedback"><p>Este artigo foi útil?</p><button>👍 Sim</button><button>👎 Não</button><p class="small">312 de 347 pessoas acharam útil</p></div>
+<p class="tags">Tags: <a href="/tag/rastreio">#rastreio</a> <a href="/tag/prazos">#prazos</a> <a href="/tag/entregas">#entregas</a> <a href="/tag/api">#api</a></p>
+</article>
+</main>
+
+<aside class="sidebar" aria-label="Conteúdo relacionado">
+  <section><h3>Artigos relacionados</h3><ul><li><a href="/ajuda/artigos/4100">Como agendar uma coleta</a></li><li><a href="/ajuda/artigos/4101">Prazos de entrega por região</a></li><li><a href="/ajuda/artigos/4102">Política de indenização por avaria</a></li><li><a href="/ajuda/artigos/4103">Como emitir a segunda via do CT-e</a></li><li><a href="/ajuda/artigos/4104">Entregas em condomínios</a></li><li><a href="/ajuda/artigos/4105">Logística reversa: passo a passo</a></li><li><a href="/ajuda/artigos/4106">Integração com marketplaces</a></li><li><a href="/ajuda/artigos/4107">Regras para transporte de baterias de lítio</a></li></ul></section>
+  <section class="ad" data-ad-slot="sidebar-1"><p class="ad-label">Publicidade</p><a href="/promo/armazenagem"><img src="/img/banner-armazenagem.webp" alt="Armazenagem com 30% de desconto nos 3 primeiros meses"></a></section>
+  <section class="newsletter"><h3>Receba novidades</h3><form><label for="nl">E-mail</label><input id="nl" type="email" placeholder="voce@empresa.com"><button>Assinar</button></form></section>
+</aside>
+</div>
+
+<footer class="site-footer">
+  <div class="cols"><div class="col"><h4>Institucional</h4><ul><li><a href="#">Quem somos</a></li><li><a href="#">Governança</a></li><li><a href="#">Código de conduta</a></li><li><a href="#">Canal de denúncias</a></li><li><a href="#">Imprensa</a></li></ul></div><div class="col"><h4>Serviços</h4><ul><li><a href="#">Armazenagem</a></li><li><a href="#">Transporte</a></li><li><a href="#">Farma</a></li><li><a href="#">E-commerce</a></li><li><a href="#">Reversa</a></li><li><a href="#">Comércio exterior</a></li></ul></div><div class="col"><h4>Atendimento</h4><ul><li><a href="#">Central de ajuda</a></li><li><a href="#">Ouvidoria</a></li><li><a href="#">WhatsApp: (71) 0000-0000</a></li><li><a href="#">SAC 0800 000 0000</a></li></ul></div><div class="col"><h4>Legal</h4><ul><li><a href="#">Política de privacidade</a></li><li><a href="#">Termos de uso</a></li><li><a href="#">Preferências de cookies</a></li><li><a href="#">LGPD — seus direitos</a></li></ul></div></div>
+  <p>&copy; 2025 Grupo Maré Alta Logística S.A. (empresa fictícia) &middot; CNPJ 00.000.000/0001-00 &middot; Todos os direitos reservados.</p>
+  <p>Av. Tancredo Neves, 1.500 &ndash; Caminho das Árvores &ndash; Salvador/BA &ndash; CEP 41820-021</p>
+</footer>
+
+<div class="cookie" role="dialog" aria-label="Aviso de cookies">
+  <p>Usamos cookies para melhorar sua experiência, personalizar anúncios e analisar o tráfego. Ao continuar navegando, você concorda com a nossa <a href="/privacidade">Política de Privacidade</a>.</p>
+  <button>Aceitar todos</button> <button>Configurar</button> <button>Rejeitar</button>
+</div>
+
+<div id="chat-widget" data-bot="true"><button aria-label="Abrir chat">💬 Precisa de ajuda? Fale com a Marina, nossa assistente virtual</button></div>
+
+<script>
+  window.__INITIAL_STATE__ = {"user": null, "experiments": {"newTracking": "B", "chatbot": true}, "i18n": {"pt-BR": {"track": "Rastrear", "empty": "Nenhum resultado encontrado"}}, "featured": ["Como rastrear pedidos com vários volumes", "Mudança de endereço"]};
+  document.documentElement.classList.remove('no-js');
+  document.querySelectorAll('.has-sub > button').forEach(function (b) {
+    b.addEventListener('click', function () { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); });
+  });
+  const msg = `Olá! Você está lendo "Como funciona o rastreamento". Precisa de ajuda?`;
+</script>
+<script src="/js/vendor.4f9a1c.min.js" defer></script>
+<script src="/js/app.b7e2d0.min.js" defer></script>
+</body>
+</html>
