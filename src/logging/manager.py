@@ -5,7 +5,7 @@ Como testar, na raiz do repositório (sem custo, sem rede):
 
 Confere: sem variável vale WARNING; DEEP_AGENTS_LOG_LEVEL vence o nível do código; valor inválido
 vira aviso e fallback; nível inválido no código é recusado; dois setup não duplicam linhas;
-httpx continua em WARNING mesmo com DEBUG.
+httpx continua em WARNING mesmo com DEBUG; avisos do Python (warnings.warn) saem como WARN, uma vez só.
 Esperado: "manager: ok".
 Sem environ, a variável vem do terminal ou, se não estiver lá, do .env da raiz.
 
@@ -16,6 +16,7 @@ Para ver capa e um log de cada nível com o nível da variável de ambiente:
 import logging
 import os
 import sys
+import warnings
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -36,6 +37,7 @@ DEFAULT_LEVEL = "WARNING"
 LEVEL_NAMES = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 DOTENV_PATH = _ROOT / ".env"
 QUIET_LOGGERS = {"httpx": "WARNING", "httpcore": "WARNING"}
+WARNINGS_LOGGER = "warnings"
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,7 @@ class LogManager:
                 load_dotenv(DOTENV_PATH, override=False)
             levelno, warning = self._resolve_level(level)
             self._install(ConsoleHandler(self._console, self._theme))
+            self._capture_warnings()
             logging.getLogger().setLevel(levelno)
             for name, quiet in QUIET_LOGGERS.items():
                 logging.getLogger(name).setLevel(max(levelno, self._parse_level(quiet)))
@@ -104,6 +107,28 @@ class LogManager:
         if isinstance(value, str) and value.strip().upper() in LEVEL_NAMES:
             return logging.getLevelNamesMapping()[value.strip().upper()]
         raise LoggingSetupError(f"invalid log level: {value!r} (use {', '.join(LEVEL_NAMES)})")
+
+    def _capture_warnings(self) -> None:
+        """Desvia os avisos do Python (ex.: LangChainBetaWarning) para os logs, como WARN no logger "warnings".
+
+        A mensagem sai como "Categoria: texto (arquivo:linha)"; com o nível em ERROR eles somem, como qualquer WARN.
+        Chamar de novo não empilha desvios; um aviso com destino explícito (file=) segue o caminho original.
+        """
+        previous = warnings.showwarning
+        if getattr(previous, "_deep_agents", False):
+            return
+
+        def show(message, category, filename, lineno, file=None, line=None) -> None:
+            if file is not None:
+                return previous(message, category, filename, lineno, file, line)
+            try:
+                origin = Path(filename).resolve().relative_to(_ROOT).as_posix()
+            except (ValueError, OSError):
+                origin = filename
+            logging.getLogger(WARNINGS_LOGGER).warning("%s: %s  (%s:%d)", category.__name__, message, origin, lineno)
+
+        show._deep_agents = True
+        warnings.showwarning = show
 
     def _install(self, handler: ConsoleHandler) -> None:
         """Troca o handler do módulo na raiz por handler, sem mexer nos handlers de outros."""
@@ -172,4 +197,11 @@ if __name__ == "__main__":
     manager.setup()
     manager.show_banner(Banner("Banner", colors=("no such color",)))
     assert "failed to show the banner" in buffer.getvalue(), buffer.getvalue()
+    manager, buffer = make({})
+    manager.setup()
+    manager.setup()
+    warnings.simplefilter("always")
+    warnings.warn("class X is in beta", UserWarning)
+    assert buffer.getvalue().count("UserWarning: class X is in beta") == 1, buffer.getvalue()
+    assert "manager.py" in buffer.getvalue(), buffer.getvalue()
     print("manager: ok")

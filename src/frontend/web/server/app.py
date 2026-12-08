@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -98,13 +99,36 @@ class Handler(SimpleHTTPRequestHandler):
 
     policy = CONTENT_SECURITY_POLICY
 
+    _started: float | None = 0.0   # início do pedido; None = resposta em fluxo, sem duração a informar
+
     def parse_request(self) -> bool:
-        """Cada pedido começa com a política da página."""
+        """Cada pedido começa com a política da página e o relógio zerado."""
         self.policy = CONTENT_SECURITY_POLICY
+        self._started = time.perf_counter()
         return super().parse_request()
 
-    def log_message(self, format, *args) -> None:   # silencioso: o terminal é do `rich`/logs do agente
-        pass
+    def log_request(self, code="-", size="-") -> None:
+        """Uma linha por pedido: API em INFO, arquivos da página em DEBUG, 4xx em WARNING e 5xx em ERROR."""
+        target = getattr(self, "path", "")   # ausente se o pedido nem chegou a ser lido
+        try:
+            status = int(code)
+        except (TypeError, ValueError):
+            status = 0
+        if status >= 500:
+            level = logging.ERROR
+        elif status >= 400:
+            level = logging.WARNING
+        else:
+            level = logging.INFO if target.startswith("/api/") else logging.DEBUG
+        took = f" ({(time.perf_counter() - self._started) * 1000:.0f} ms)" if self._started is not None else ""
+        logger.log(level, "%s %s → %s%s", self.command or "?", target or "?", code, took)
+
+    def log_message(self, format, *args) -> None:
+        """Erros do próprio protocolo HTTP (pedido malformado, tempo esgotado): WARNING.
+        O "code 404, message ..." do `send_error` é ignorado: o `log_request` seguinte já registra o status."""
+        if format.startswith("code "):
+            return
+        logger.warning("http: %s", format % args)
 
     def end_headers(self) -> None:
         """Acrescenta a política de conteúdo a toda resposta e faz o navegador revalidar os arquivos da página."""
@@ -237,7 +261,6 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _application_call(self, call) -> None:
         """Roda uma chamada de aplicação e responde o JSON; falha prevista vira {"error"} com o status dela."""
-        started = time.perf_counter()
         try:
             result = call()
         except ApplicationError as e:
@@ -247,7 +270,6 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             logger.exception("%s -> falha inesperada na aplicação", self.path)
             return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
-        logger.info("%s -> 200 em %.1fs", self.path, time.perf_counter() - started)
         self._json(result)
 
     def _images(self) -> None:
@@ -270,6 +292,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if not self._same_origin():
+            logger.warning("blocked a POST to %s from another origin: %s", self.path, self.headers.get("Origin"))
             return self._json({"error": "origin not allowed"}, HTTPStatus.FORBIDDEN)
         route = self.path.split("?")[0]
         parts = route.strip("/").split("/")
@@ -320,6 +343,7 @@ class Handler(SimpleHTTPRequestHandler):
         events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
         if events is None:
             return self._json({"error": "a response is already in progress"}, HTTPStatus.CONFLICT)
+        self._started = None
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -331,6 +355,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionError):
+            logger.info("the browser closed the stream: the turn will finish and be saved anyway")
             for _ in events:   # esgota a fila: a thread do turno não pode ficar bloqueada
                 pass
         self.close_connection = True
@@ -347,3 +372,12 @@ class _Server(ThreadingHTTPServer):
     # No Windows, SO_REUSEADDR deixa DOIS processos escutarem a mesma porta (um deles responde às cegas):
     # desligado, uma segunda instância falha na hora com "porta já em uso".
     allow_reuse_address = False
+
+    def handle_error(self, request, client_address) -> None:
+        """Erro ao atender uma conexão, pelos logs (o padrão imprime o traceback cru no terminal).
+        O navegador cortar a conexão é rotina e fica em DEBUG; o resto é ERROR, com a caixa de detalhes."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (ConnectionError, TimeoutError)):
+            logger.debug("connection from %s dropped: %s", client_address[0], type(error).__name__)
+            return
+        logger.exception("unhandled error serving %s", client_address[0])

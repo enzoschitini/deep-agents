@@ -19,6 +19,7 @@ from datetime import datetime
 from typing import Any, Callable, Iterator
 
 from src.agents.catalog import load_agent
+from src.frontend.web.server.audit import TurnAudit
 from src.frontend.web.server.usage import UsageReport
 from src.harness.model.catalog import AVAILABLE_MODELS, resolve_choice
 from src.harness.model.metrics import format_metrics
@@ -63,6 +64,7 @@ class ChatService:
         self._stop = threading.Event()
         self._handle: Any = None
         self._usage: UsageReport | None = None
+        self._audit = TurnAudit()
         self.attachments = getattr(backend, "attachments", None)
 
     # ------------------------------------------------------------------ estado
@@ -125,15 +127,18 @@ class ChatService:
             current = self.backend.gateway.config
             new_config = resolve_choice(choice, AVAILABLE_MODELS, current)
             if new_config is None:
+                logger.warning("model change refused: %r is not in the provider:model format", choice)
                 return "invalid model: use the provider:model format"
             if new_config.spec == current.spec:
                 return None
             try:
                 agent, gateway = self.backend.create_agent(new_config)
             except Exception as e:
+                logger.exception("could not switch the model to %s", new_config.spec)
                 return f"cannot use {new_config.spec}: {type(e).__name__}: {str(e).strip()[:200]}"
             self.backend.agent, self.backend.gateway = agent, gateway
             self.backend.startup_error = None
+            logger.info("model changed: %s → %s", current.spec, new_config.spec)
             return None
         finally:
             self._busy.release()
@@ -152,15 +157,18 @@ class ChatService:
             try:
                 spec = load_agent(agent_id)
             except Exception as e:
+                logger.warning("agent switch refused: %r: %s", agent_id, e)
                 return f"invalid agent: {str(e).strip()[:200]}"
-            if spec.id == getattr(self.backend.spec, "id", None):
+            previous = getattr(self.backend.spec, "id", None)
+            if spec.id == previous:
                 return None
             runtime = self._runtimes.get(spec.id)
             if runtime is None:
+                logger.info("starting agent %s", spec.id)
                 try:
                     runtime = self._start_runtime(spec)
                 except Exception as e:
-                    logger.exception("falha ao subir o agente %s", spec.id)
+                    logger.exception("could not start agent %s", spec.id)
                     return f"cannot start {spec.id}: {type(e).__name__}: {str(e).strip()[:200]}"
                 self._runtimes[spec.id] = runtime
             runtime.memory.new_session()
@@ -168,6 +176,7 @@ class ChatService:
             self.messages = []
             self.attachments = getattr(runtime, "attachments", None)
             self._usage = None
+            logger.info("agent changed: %s → %s · new session %s", previous, spec.id, getattr(runtime.memory, "session_id", "?"))
             return None
         finally:
             self._busy.release()
@@ -178,6 +187,7 @@ class ChatService:
         try:
             self.messages = []
             self.memory.new_session()
+            logger.info("new session %s", getattr(self.memory, "session_id", "?"))
             return True
         finally:
             self._busy.release()
@@ -186,6 +196,7 @@ class ChatService:
         if not any(s.id == session_id for s in self.memory.sessions()):
             return False
         self.memory.rename_session(session_id, title)
+        logger.info("session %s renamed to %r", session_id, _clip(title, 60) or "(automatic)")
         return True
 
     def star_session(self, session_id: str, starred: bool) -> bool:
@@ -194,9 +205,10 @@ class ChatService:
             if not any(s.id == session_id for s in self.memory.sessions()):
                 return False
             self.memory.star_session(session_id, starred)
+            logger.info("session %s %s", session_id, "pinned" if starred else "unpinned")
             return True
         except (OSError, StorageError):
-            logger.exception("falha ao fixar a sessão %s", session_id)
+            logger.exception("could not pin session %s", session_id)
             return False
 
     def can_replace(self) -> bool:
@@ -216,6 +228,7 @@ class ChatService:
             handle = self._handle
             if handle is not None:
                 handle.cancel()
+            logger.info("stop requested for the running turn")
             return True
         except Exception:
             logger.exception("falha ao interromper o turno")
@@ -260,6 +273,7 @@ class ChatService:
             self._prune_files()
             if was_current:
                 self.messages = []
+            logger.info("session %s deleted%s", session_id, " (it was the open one)" if was_current else "")
             return True
         finally:
             self._busy.release()
@@ -271,6 +285,7 @@ class ChatService:
             self.memory.delete_all_sessions()
             self._prune_files()
             self.messages = []
+            logger.info("all sessions deleted")
             return True
         finally:
             self._busy.release()
@@ -282,6 +297,7 @@ class ChatService:
             if not self.memory.resume(session_id):
                 return False
             self.messages = self.memory.history()
+            logger.info("session %s resumed · %d messages", session_id, len(self.messages))
             return True
         finally:
             self._busy.release()
@@ -316,8 +332,13 @@ class ChatService:
         history = previous[:-2] if replace_last else previous
         self.messages = [*history, {"role": "user", "content": text}]
         started = time.time() - CLOCK_SLACK_SECONDS
+        clock = time.perf_counter()
         touched: dict[str, bool] = {}
         try:
+            logger.info("turn started · agent %s · model %s · session %s · %d chars%s", getattr(backend.spec, "id", "?"),
+                        backend.gateway.config.spec if backend.gateway else "?", getattr(backend.memory, "session_id", "?"), len(text),
+                        " · regenerating" if replace_last else "")
+            logger.debug("user message: %s", _clip(text, 300))
             if backend.agent is None:
                 raise RuntimeError(f"the model is not available ({backend.startup_error}). Check the API key of the provider.")
             streamer = AgentStreamer(backend.agent, backend.gateway, options=backend.stream_options, channel=backend.toolkit.channel,
@@ -330,6 +351,7 @@ class ChatService:
             run_end: dict[str, Any] | None = None
             partial: dict[str, str] = {}
             for ev in handle:
+                self._audit.record(ev)
                 if ev.kind == EventKind.RUN:
                     if ev.phase == Phase.END:
                         run_end = ev.to_dict()   # segurado: só sai depois de gravar a sessão e com as métricas
@@ -343,6 +365,7 @@ class ChatService:
                 raise res.error
             if res.cancelled:
                 self._finish_cancelled(text, handle, partial, previous, replace_last, events, touched, started)
+                logger.info("turn cancelled by the user after %.1f s", time.perf_counter() - clock)
                 return
             manage_result_json(res.state)
             answer = res.answer
@@ -356,14 +379,25 @@ class ChatService:
             end["data"] = {**(end.get("data") or {}), "answer": answer, "sources": res.sources,
                            "metrics": format_metrics(res.report, res.stats), "attachments": files}
             events.put(end)
+            logger.info("turn finished in %.1f s%s", time.perf_counter() - clock, self._stats_line(res.stats, len(answer), files))
         except Exception as e:
-            logger.exception("falha no turno")
+            logger.exception("turn failed after %.1f s", time.perf_counter() - clock)
             self.messages = previous   # mantém o histórico consistente
             events.put(_own_event(EventKind.RUN, Phase.ERROR, error=f"{type(e).__name__}: {str(e).strip() or '(no message)'}"))
         finally:
             self._handle = None
             self._busy.release()
             events.put(None)
+
+    @staticmethod
+    def _stats_line(stats: Any, answer_chars: int, files: list[dict[str, Any]]) -> str:
+        """Resumo do turno para o log: " · 3 model calls · 2 tools · ..." (o que for zero não aparece)."""
+        counts = [(getattr(stats, "n_llm_calls", 0), "model calls"), (getattr(stats, "n_tools", 0), "tools"),
+                  (getattr(stats, "n_subagents", 0) + getattr(stats, "n_dynamic_subagents", 0), "subagents"),
+                  (getattr(stats, "errors", 0), "errors"), (len(files), "files")]
+        parts = [f"{n} {name}" for n, name in counts if n]
+        parts.append(f"answer {answer_chars} chars")
+        return " · " + " · ".join(parts)
 
     def _finish_cancelled(self, text: str, handle: Any, partial: dict[str, str], previous: list[dict[str, str]],
                           replace_last: bool, events: queue.Queue, touched: dict[str, bool], started: float) -> None:
