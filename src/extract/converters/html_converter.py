@@ -1,7 +1,7 @@
 """HTML em Markdown: só o conteúdo principal, sem menu, rodapé, cookies, anúncios, chat e scripts.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/converters/html_converter.py
+    uv run python src/extract/converters/html_converter.py
 
 Confere, na página de teste: título, seções, listas aninhadas, tabelas com mescla, bloco de código com linguagem,
 citação, e nada de menu, cookies, chat, propaganda ou texto escondido. Esperado na última linha: "html_converter: ok".
@@ -12,17 +12,17 @@ import re
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag  # noqa: E402
 
-from src.embedding.extract.common.table import MarkdownTable, SpanCell  # noqa: E402
-from src.embedding.extract.common.text import decode_text  # noqa: E402
-from src.embedding.extract.errors import guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable, SpanCell  # noqa: E402
+from src.extract.common.text import decode_text  # noqa: E402
+from src.extract.errors import guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.html")
+logger = logging.getLogger("extract.html")
 
 NOISE_TAGS = ("script", "style", "noscript", "template", "iframe", "form", "button", "input", "select", "textarea",
               "object", "embed", "canvas")
@@ -236,7 +236,7 @@ class HtmlConverter:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.CRITICAL)
-    sample = _ROOT / "src/embedding/files_from_test/central_ajuda_rastreamento.html"
+    sample = _ROOT / "src/extract/files_from_test/central_ajuda_rastreamento.html"
     markdown = HtmlConverter().convert(sample.read_bytes())
     assert markdown.startswith("# Como funciona o rastreamento de cargas"), markdown[:200]
     assert "## Visão geral" in markdown and "### Status que exigem ação sua" in markdown

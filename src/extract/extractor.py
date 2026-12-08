@@ -1,11 +1,11 @@
-"""Extração do conteúdo de arquivos já formatado em Markdown (títulos, listas, tabelas), para o embedding.
+"""Extração do conteúdo de arquivos já formatado em Markdown (títulos, listas, tabelas), para embedding e outros usos.
 
 Só biblioteca: sem CLI, sem teste, sem configuração de log (quem usa decide).
     FileContentExtractor(BytesIO(dados), "pdf").extract()  ->  {"file_content": "<markdown>"}
 
 Para testar o fluxo (uma pasta, um arquivo ou o teste rápido) veja runner.py, nesta mesma pasta;
 os testes automatizados ficam em tests/test_extractor.py.
-Os logs seguem o logger "embedding.extract.extractor"; o conteúdo dos arquivos nunca vai para o log.
+Os logs seguem o logger "extract.extractor"; o conteúdo dos arquivos nunca vai para o log.
 """
 
 import logging
@@ -13,27 +13,27 @@ import time
 from collections.abc import Callable
 from io import BytesIO
 
-from src.embedding.extract.common.text import tidy_markdown
-from src.embedding.extract.converters.base import DocumentConverter
-from src.embedding.extract.converters.docx_converter import DocxConverter
-from src.embedding.extract.converters.html_converter import HtmlConverter
-from src.embedding.extract.converters.pdf_converter import PdfConverter
-from src.embedding.extract.converters.pptx_converter import PptxConverter
-from src.embedding.extract.converters.table_converter import (
+from src.extract.common.text import tidy_markdown
+from src.extract.converters.base import DocumentConverter
+from src.extract.converters.docx_converter import DocxConverter
+from src.extract.converters.html_converter import HtmlConverter
+from src.extract.converters.pdf_converter import PdfConverter
+from src.extract.converters.pptx_converter import PptxConverter
+from src.extract.converters.table_converter import (
     DelimitedTextConverter,
     SpreadsheetConverter,
 )
-from src.embedding.extract.converters.text_converter import (
+from src.extract.converters.text_converter import (
     JsonConverter,
     MarkdownFileConverter,
     PlainTextConverter,
 )
-from src.embedding.extract.errors import (
+from src.extract.errors import (
     UnsupportedFormatError,
     guarded,
 )
 
-logger = logging.getLogger("embedding.extract.extractor")
+logger = logging.getLogger("extract.extractor")
 
 CONVERTERS: dict[str, Callable[[], DocumentConverter]] = {
     "pdf": PdfConverter,

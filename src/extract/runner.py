@@ -2,11 +2,11 @@
 
 Nada aqui é usado pelo fluxo de produção; o extrator não conhece este arquivo.
 
-    uv run python -m src.embedding.extract.runner                    # todos os arquivos de files_from_test
-    uv run python -m src.embedding.extract.runner PASTA              # todos os arquivos de uma pasta
-    uv run python -m src.embedding.extract.runner PASTA --only a.pdf # só um arquivo da pasta (--only repete)
-    uv run python -m src.embedding.extract.runner ARQUIVO            # um arquivo, mostra o início
-    uv run python -m src.embedding.extract.runner --out PASTA        # grava os .md aqui (padrão: não grava)
+    uv run python -m src.extract.runner                    # todos os arquivos de files_from_test
+    uv run python -m src.extract.runner PASTA              # todos os arquivos de uma pasta
+    uv run python -m src.extract.runner PASTA --only a.pdf # só um arquivo da pasta (--only repete)
+    uv run python -m src.extract.runner ARQUIVO            # um arquivo, mostra o início
+    uv run python -m src.extract.runner --out PASTA        # grava os .md aqui (padrão: não grava)
 
 Por arquivo: caracteres, títulos, linhas de tabela e segundos; sai com código 1 se algum falhar.
 Os logs seguem DEEP_AGENTS_LOG_LEVEL (padrão WARNING).
@@ -18,14 +18,14 @@ import time
 from io import BytesIO
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[3]
+_ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from src.embedding.extract.errors import ExtractionError  # noqa: E402
-from src.embedding.extract.extractor import FileContentExtractor  # noqa: E402
+from src.extract.errors import ExtractionError  # noqa: E402
+from src.extract.extractor import FileContentExtractor  # noqa: E402
 
-DEFAULT_FOLDER = _ROOT / "src/embedding/files_from_test"
+DEFAULT_FOLDER = Path(__file__).resolve().parent / "files_from_test"
 PREVIEW_CHARS = 1500
 
 

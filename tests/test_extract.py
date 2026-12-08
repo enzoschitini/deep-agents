@@ -4,9 +4,9 @@ from io import BytesIO
 
 import pytest
 
-from src.embedding.extract.errors import ConversionError, UnsupportedFormatError
-from src.embedding.extract.extractor import FileContentExtractor
-from src.embedding.extract.runner import collect_files, run
+from src.extract.errors import ConversionError, UnsupportedFormatError
+from src.extract.extractor import FileContentExtractor
+from src.extract.runner import collect_files, run
 
 
 def test_markdown_contract_and_extension_with_dot_and_case():

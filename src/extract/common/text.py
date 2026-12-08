@@ -1,7 +1,7 @@
 """Leitura de bytes como texto e acabamento do Markdown final.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/common/text.py
+    uv run python src/extract/common/text.py
 
 Confere: BOM UTF-8 e UTF-16, UTF-8 sem BOM, Windows-1252 e o acabamento (espaços no fim, linhas em branco
 repetidas, blocos de código preservados). Esperado na última linha: "text: ok".
@@ -13,13 +13,13 @@ import re
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from src.embedding.extract.errors import guarded  # noqa: E402
+from src.extract.errors import guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.text")
+logger = logging.getLogger("extract.text")
 
 FENCE = re.compile(r"^\s*(```|~~~)")
 

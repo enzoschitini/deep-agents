@@ -1,7 +1,7 @@
 """PDF em Markdown com o pymupdf4llm (modo layout): títulos, colunas, listas e tabelas.
 
 Como testar, na raiz do repositório (~20 s, lê o PDF de teste):
-    uv run python src/embedding/extract/converters/pdf_converter.py
+    uv run python src/extract/converters/pdf_converter.py
 
 Confere: títulos e tabelas presentes, sem marca d'água, aviso da página escaneada, campos do formulário,
 marcador de página e PDF inválido recusado como ConversionError. Esperado na última linha: "pdf_converter: ok".
@@ -13,17 +13,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import pymupdf  # noqa: E402
 import pymupdf4llm  # noqa: E402
 
-from src.embedding.extract.common.table import MarkdownTable  # noqa: E402
-from src.embedding.extract.errors import ConversionError, guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable  # noqa: E402
+from src.extract.errors import ConversionError, guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.pdf")
+logger = logging.getLogger("extract.pdf")
 
 HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 LEADER_DOTS = re.compile(r"(?:\.\s*){4,}(?:<br>)?")
@@ -128,7 +128,7 @@ class PdfConverter:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.CRITICAL)
-    sample = _ROOT / "src/embedding/files_from_test/relatorio_anual_2025.pdf"
+    sample = _ROOT / "src/extract/files_from_test/relatorio_anual_2025.pdf"
     markdown = PdfConverter().convert(sample.read_bytes())
     headings = [line for line in markdown.splitlines() if HEADING.match(line)]
     assert len(headings) >= 10, headings

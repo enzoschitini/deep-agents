@@ -1,7 +1,7 @@
 """PPTX em Markdown: uma seção por slide, com o título do slide, tópicos por nível, tabelas e notas.
 
 Como testar, na raiz do repositório (monta uma apresentação em memória):
-    uv run python src/embedding/extract/converters/pptx_converter.py
+    uv run python src/extract/converters/pptx_converter.py
 
 Confere: título do slide, tópicos aninhados, tabela e notas do apresentador. Esperado: "pptx_converter: ok".
 """
@@ -11,17 +11,17 @@ import sys
 from io import BytesIO
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from pptx import Presentation  # noqa: E402
 from pptx.shapes.group import GroupShape  # noqa: E402
 
-from src.embedding.extract.common.table import MarkdownTable  # noqa: E402
-from src.embedding.extract.errors import guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable  # noqa: E402
+from src.extract.errors import guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.pptx")
+logger = logging.getLogger("extract.pptx")
 
 
 class PptxConverter:

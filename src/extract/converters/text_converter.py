@@ -4,7 +4,7 @@ TXT: lê a codificação certa, tira cabeçalho e rodapé repetidos em cada pág
 com +---+ e blocos separados por tabulação, marca títulos sublinhados (=== e ---) e junta linhas quebradas.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/converters/text_converter.py
+    uv run python src/extract/converters/text_converter.py
 
 Confere, na ata de teste (Windows-1252): título, seções, tabela, pendências, falas reunidas numa linha, sem
 cabeçalho/rodapé de página; e Markdown e JSON (válido e inválido). Esperado na última linha: "text_converter: ok".
@@ -18,15 +18,15 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from src.embedding.extract.common.table import MarkdownTable  # noqa: E402
-from src.embedding.extract.common.text import decode_text  # noqa: E402
-from src.embedding.extract.errors import ConversionError, guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable  # noqa: E402
+from src.extract.common.text import decode_text  # noqa: E402
+from src.extract.errors import ConversionError, guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.text")
+logger = logging.getLogger("extract.text")
 
 INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"), None) | {0xA0: " ", 0x202F: " "}
 FURNITURE_LINES = 3
@@ -247,7 +247,7 @@ class JsonConverter:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.CRITICAL)
-    sample = _ROOT / "src/embedding/files_from_test/ata_reuniao_diretoria_2025-11.txt"
+    sample = _ROOT / "src/extract/files_from_test/ata_reuniao_diretoria_2025-11.txt"
     markdown = PlainTextConverter().convert(sample.read_bytes())
     lines = markdown.splitlines()
     assert "# ATA DA 11ª REUNIÃO ORDINÁRIA DA DIRETORIA EXECUTIVA - 2025" in lines, lines[:12]

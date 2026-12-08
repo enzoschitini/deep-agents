@@ -1,7 +1,7 @@
 """Tabela em Markdown (pipe table), usada por todos os conversores.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/common/table.py
+    uv run python src/extract/common/table.py
 
 Confere: escape de "|" e quebras de linha, linhas curtas e longas, cabeçalho múltiplo, mescla (colspan/rowspan)
 e divisão em blocos com cabeçalho repetido. Esperado na última linha: "table: ok".
@@ -12,13 +12,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from src.embedding.extract.errors import ConversionError, guarded  # noqa: E402
+from src.extract.errors import ConversionError, guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.table")
+logger = logging.getLogger("extract.table")
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ CSV: detecta o separador, mantém células com quebra de linha e não descarta l
 CSV_BLOCK_ROWS linhas, cada um com o cabeçalho, para que cada pedaço do embedding se explique sozinho.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/converters/table_converter.py
+    uv run python src/extract/converters/table_converter.py
 
 Confere: o CSV de teste com todas as 4.206 linhas e 27 colunas, separadores ";" "," e tab, célula com quebra de
 linha e "|", e uma planilha XLSX com duas abas. Esperado na última linha: "table_converter: ok".
@@ -17,17 +17,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import pandas as pd  # noqa: E402
 
-from src.embedding.extract.common.table import MarkdownTable  # noqa: E402
-from src.embedding.extract.common.text import decode_text  # noqa: E402
-from src.embedding.extract.errors import ConversionError, guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable  # noqa: E402
+from src.extract.common.text import decode_text  # noqa: E402
+from src.extract.errors import ConversionError, guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.table_converter")
+logger = logging.getLogger("extract.table_converter")
 
 CSV_BLOCK_ROWS = 100
 SNIFF_BYTES = 64 * 1024
@@ -111,7 +111,7 @@ class SpreadsheetConverter:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.CRITICAL)
-    sample = _ROOT / "src/embedding/files_from_test/pedidos_2025.csv"
+    sample = _ROOT / "src/extract/files_from_test/pedidos_2025.csv"
     markdown = DelimitedTextConverter().convert(sample.read_bytes())
     body = [line for line in markdown.splitlines() if line.startswith("| ") and not line.startswith("| ---")]
     blocks = markdown.split("\n\n")

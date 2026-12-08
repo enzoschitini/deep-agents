@@ -1,7 +1,7 @@
 """Erros da extração e a política única de tratamento e registro.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/errors.py
+    uv run python src/extract/errors.py
 
 Confere: uma falha inesperada chega como ConversionError, com a causa encadeada, e é registrada uma vez só.
 Esperado na última linha: "errors: ok".
@@ -11,7 +11,7 @@ import functools
 import logging
 from collections.abc import Callable
 
-LOGGER_NAME = "embedding.extract"
+LOGGER_NAME = "extract"
 
 
 class ExtractionError(ValueError):

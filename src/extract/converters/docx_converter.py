@@ -3,7 +3,7 @@
 Revisões entram na versão final (inserções sim, exclusões não); texto oculto e o sumário automático ficam de fora.
 
 Como testar, na raiz do repositório:
-    uv run python src/embedding/extract/converters/docx_converter.py
+    uv run python src/extract/converters/docx_converter.py
 
 Confere, no contrato de teste: títulos, listas, link, tabela, inserção presente, exclusão e nota oculta ausentes,
 comentário no fim; e um DOCX inválido recusado como ConversionError. Esperado na última linha: "docx_converter: ok".
@@ -16,7 +16,7 @@ import sys
 from io import BytesIO
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[4]
+_ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
@@ -26,10 +26,10 @@ from docx.oxml.ns import qn  # noqa: E402
 from docx.table import Table, _Cell  # noqa: E402
 from docx.text.paragraph import Paragraph  # noqa: E402
 
-from src.embedding.extract.common.table import MarkdownTable, SpanCell  # noqa: E402
-from src.embedding.extract.errors import guarded  # noqa: E402
+from src.extract.common.table import MarkdownTable, SpanCell  # noqa: E402
+from src.extract.errors import guarded  # noqa: E402
 
-logger = logging.getLogger("embedding.extract.docx")
+logger = logging.getLogger("extract.docx")
 
 HEADING_STYLE = re.compile(r"^(?:heading|título|titulo)\s*(\d)$", re.IGNORECASE)
 LIST_STYLE = re.compile(r"^list\s+(bullet|number)(?:\s+(\d))?$", re.IGNORECASE)
@@ -307,10 +307,10 @@ class DocxConverter:
 
 
 if __name__ == "__main__":
-    from src.embedding.extract.errors import ConversionError
+    from src.extract.errors import ConversionError
 
     logging.basicConfig(level=logging.CRITICAL)
-    sample = _ROOT / "src/embedding/files_from_test/contrato_prestacao_servicos_logisticos.docx"
+    sample = _ROOT / "src/extract/files_from_test/contrato_prestacao_servicos_logisticos.docx"
     markdown = DocxConverter().convert(sample.read_bytes())
     lines = markdown.splitlines()
     assert sum(line.startswith("# ") for line in lines) >= 10, "títulos"
