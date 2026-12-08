@@ -27,9 +27,9 @@ def open_browser(url: str) -> None:
     """Abre a página no navegador padrão; se não der, o endereço impresso continua valendo."""
     try:
         if not webbrowser.open(url):
-            logging.getLogger(__name__).warning("nenhum navegador foi aberto; use o endereço impresso: %s", url)
+            logging.getLogger(__name__).warning("no browser was opened; use the printed address: %s", url)
     except Exception:
-        logging.getLogger(__name__).exception("falha ao abrir o navegador em %s", url)
+        logging.getLogger(__name__).exception("failed to open the browser at %s", url)
 
 
 def main(argv: list[str] | None = None) -> None:

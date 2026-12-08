@@ -100,7 +100,7 @@ class ChatService:
                 if same and message["role"] == "assistant" and record.id in files:
                     message["attachments"] = files[record.id]
         except Exception:
-            logger.exception("falha ao juntar os anexos às mensagens")
+            logger.exception("failed to attach the files to the messages")
         return messages
 
     def _prune_files(self) -> None:
@@ -110,7 +110,7 @@ class ChatService:
         try:
             self.attachments.prune({record.id for record in self.memory.storage.get_messages()})
         except Exception:
-            logger.exception("falha ao limpar os anexos")
+            logger.exception("failed to clean up the attachments")
 
     def model_specs(self) -> list[str]:
         """Modelos oferecidos (os mesmos do /modello da CLI); o atual entra na lista mesmo se não for um deles."""
@@ -216,7 +216,7 @@ class ChatService:
         try:
             return [m.get("role") for m in self.messages[-2:]] == ["user", "assistant"]
         except Exception:
-            logger.exception("falha ao verificar o último turno")
+            logger.exception("failed to check the last turn")
             return False
 
     def stop(self) -> bool:
@@ -231,7 +231,7 @@ class ChatService:
             logger.info("stop requested for the running turn")
             return True
         except Exception:
-            logger.exception("falha ao interromper o turno")
+            logger.exception("failed to stop the turn")
             return False
 
     def usage(self, period: str) -> dict[str, Any]:
@@ -242,7 +242,7 @@ class ChatService:
                 self._usage = UsageReport(getattr(options, "base_dir", None), getattr(options, "enabled", False))
             return self._usage.build(period)
         except Exception:
-            logger.exception("falha ao calcular o uso")
+            logger.exception("failed to compute the usage")
             raise
 
     def export(self) -> dict[str, Any]:
@@ -258,7 +258,7 @@ class ChatService:
                 ],
             }
         except Exception:
-            logger.exception("falha ao exportar as conversas")
+            logger.exception("failed to export the conversations")
             raise
 
     def delete_session(self, session_id: str) -> bool:
@@ -416,7 +416,7 @@ class ChatService:
                 data.update(discarded=True, answer="")
             events.put(_own_event(EventKind.RUN, Phase.END, data=data))
         except Exception:
-            logger.exception("falha ao encerrar o turno interrompido")
+            logger.exception("failed to wrap up the stopped turn")
             raise
 
     def _collect_partial(self, partial: dict[str, str], ev: Any) -> None:
@@ -429,7 +429,7 @@ class ChatService:
             elif ev.phase == Phase.END and ev.data.get("final") is False:
                 partial.pop(ev.id, None)
         except Exception:
-            logger.exception("falha ao acumular o texto parcial")
+            logger.exception("failed to accumulate the partial text")
 
     def _collect_file(self, touched: dict[str, bool], ev: Any) -> None:
         """Anota em `touched` (caminho -> precisa ter mudado) os arquivos gravados ou anexados com sucesso."""
@@ -441,7 +441,7 @@ class ChatService:
             elif ev.kind == EventKind.TOOL and ev.name == ATTACH_TOOL and (ev.args or {}).get("path"):
                 touched[str(ev.args["path"])] = False
         except Exception:
-            logger.exception("falha ao anotar o arquivo do evento")
+            logger.exception("failed to note the file of the event")
 
     def _capture(self, touched: dict[str, bool], started: float) -> list[dict[str, Any]]:
         """Copia os arquivos anotados no estado em que terminaram o turno."""
@@ -463,5 +463,5 @@ class ChatService:
                 if replace_last:
                     self._prune_files()
         except Exception as e:
-            logger.exception("falha ao gravar a sessão")
+            logger.exception("failed to save the session")
             events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"saving failed: {e}"}))

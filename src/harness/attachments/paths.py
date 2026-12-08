@@ -35,6 +35,6 @@ def resolve(virtual_path: object, root: Path, max_bytes: int = MAX_BYTES) -> Pat
         if target.stat().st_size > max_bytes:
             raise ValueError("file too large")
     except OSError as error:
-        logger.warning("falha ao ler %s: %s", text, error)
+        logger.warning("failed to read %s: %s", text, error)
         raise ValueError("file unreadable") from error
     return target

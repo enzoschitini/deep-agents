@@ -50,7 +50,7 @@ class Tracer:
 
     def _fail(self, where: str, error: BaseException) -> None:
         self.last_error = error
-        log.warning("tracing: falha em %s: %s: %s", where, type(error).__name__, error)
+        log.warning("tracing: failure in %s: %s: %s", where, type(error).__name__, error)
 
     # ------------------------------------------------------------------ início
     def begin_run(

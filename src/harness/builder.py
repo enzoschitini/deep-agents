@@ -110,7 +110,7 @@ class AgentBuilder:
             with harness_profile_scope(self.config.spec, self.spec.profile):
                 agent = create_deep_agent(**arguments)
         except Exception as error:
-            logger.debug("falha ao montar o agente %s: %s", self.spec.id, error)
+            logger.debug("failed to build agent %s: %s", self.spec.id, error)
             raise
         return agent, self.gateway
 

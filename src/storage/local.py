@@ -36,7 +36,7 @@ class LocalJsonDatabase:
     def collection(self, name: str) -> Collection:
         """A coleção `name` (letras minúsculas, dígitos e `_`)."""
         if not _NAME.match(str(name)):
-            logger.error("nome de coleção inválido: %r", name)
+            logger.error("invalid collection name: %r", name)
             raise StorageError(f"nome de coleção inválido: {name!r}")
         with self._lock:
             if name not in self._collections:
@@ -67,7 +67,7 @@ class LocalJsonCollection:
         """Acrescenta `document`; `id` ausente ou repetido é `StorageError`."""
         document_id = document.get("id")
         if not isinstance(document_id, str) or not document_id:
-            logger.error("documento sem id em %s", self.name)
+            logger.error("document without id in %s", self.name)
             raise StorageError(f"documento sem id em {self.name}")
         with self._exclusive():
             documents = self._read()
@@ -114,16 +114,16 @@ class LocalJsonCollection:
         except FileNotFoundError:
             return []
         except OSError as error:
-            logger.exception("falha ao ler a coleção %s", self._path)
+            logger.exception("failed to read collection %s", self._path)
             raise StorageError(f"falha ao ler {self._path}: {error}") from error
         try:
             data = json.loads(text)
         except ValueError as error:
-            logger.error("coleção corrompida %s: %s", self._path, error)
+            logger.error("corrupted collection %s: %s", self._path, error)
             raise StorageError(f"coleção corrompida: {self._path}") from error
         documents = data.get("documents") if isinstance(data, dict) else None
         if not isinstance(documents, list):
-            logger.error("coleção sem lista documents: %s", self._path)
+            logger.error("collection without a documents list: %s", self._path)
             raise StorageError(f"coleção sem lista documents: {self._path}")
         return documents
 
@@ -138,7 +138,7 @@ class LocalJsonCollection:
             self._replace(temporary)
         except (OSError, TypeError, ValueError) as error:
             temporary.unlink(missing_ok=True)
-            logger.exception("falha ao gravar a coleção %s", self._path)
+            logger.exception("failed to write collection %s", self._path)
             raise StorageError(f"falha ao gravar {self._path}: {error}") from error
 
     def _replace(self, temporary: Path) -> None:
@@ -150,7 +150,7 @@ class LocalJsonCollection:
                 return
             except PermissionError:
                 if time.monotonic() >= deadline:
-                    logger.error("arquivo ocupado, não foi possível substituir %s", self._path)
+                    logger.error("file busy, could not replace %s", self._path)
                     raise
                 time.sleep(0.01)
 
@@ -180,7 +180,7 @@ class LocalJsonCollection:
         try:
             lock_path.parent.mkdir(parents=True, exist_ok=True)
         except OSError as error:
-            logger.exception("falha ao criar a pasta de %s", self._path)
+            logger.exception("failed to create the folder of %s", self._path)
             raise StorageError(f"falha ao criar a pasta de {self._path}: {error}") from error
         while True:
             try:
@@ -193,10 +193,10 @@ class LocalJsonCollection:
                     continue
             except OSError as error:
                 if not isinstance(error, PermissionError):
-                    logger.exception("falha ao criar a trava %s", lock_path)
+                    logger.exception("failed to create lock %s", lock_path)
                     raise StorageError(f"falha ao criar a trava {lock_path}: {error}") from error
             if time.monotonic() >= deadline:
-                logger.error("coleção ocupada por outro processo: %s", lock_path)
+                logger.error("collection locked by another process: %s", lock_path)
                 raise StorageError(f"coleção ocupada por outro processo: {self._path}")
             time.sleep(self.POLL)
 
@@ -236,7 +236,7 @@ class LocalFileStore:
             shutil.copyfile(source, target)
             return target.stat().st_size
         except OSError as error:
-            logger.exception("falha ao gravar o arquivo %s", key)
+            logger.exception("failed to write file %s", key)
             raise StorageError(f"falha ao gravar {key}: {error}") from error
 
     def read(self, key: str) -> bytes | None:
@@ -247,7 +247,7 @@ class LocalFileStore:
         except FileNotFoundError:
             return None
         except OSError as error:
-            logger.exception("falha ao ler o arquivo %s", key)
+            logger.exception("failed to read file %s", key)
             raise StorageError(f"falha ao ler {key}: {error}") from error
 
     def delete(self, key: str) -> bool:
@@ -259,7 +259,7 @@ class LocalFileStore:
         except FileNotFoundError:
             return False
         except OSError as error:
-            logger.exception("falha ao apagar o arquivo %s", key)
+            logger.exception("failed to delete file %s", key)
             raise StorageError(f"falha ao apagar {key}: {error}") from error
 
     def keys(self, prefix: str) -> list[str]:
@@ -270,7 +270,7 @@ class LocalFileStore:
             found = (path.relative_to(self._root).as_posix() for path in self._root.rglob("*") if path.is_file())
             return sorted(key for key in found if key.startswith(prefix))
         except OSError as error:
-            logger.exception("falha ao listar %s", self._root)
+            logger.exception("failed to list %s", self._root)
             raise StorageError(f"falha ao listar {self._root}: {error}") from error
 
     def _path(self, key: str) -> Path:
@@ -278,11 +278,11 @@ class LocalFileStore:
         parts = PurePosixPath(str(key)).parts if key else ()
         if (not parts or "\\" in str(key) or str(key).startswith("/")
                 or any(part in ("", "..") or part.startswith(".") or ":" in part for part in parts)):
-            logger.error("chave de arquivo inválida: %r", key)
+            logger.error("invalid file key: %r", key)
             raise StorageError(f"chave de arquivo inválida: {key!r}")
         base = self._root.resolve()
         target = base.joinpath(*parts).resolve()
         if not target.is_relative_to(base):
-            logger.error("chave fora da raiz: %r", key)
+            logger.error("key outside the root: %r", key)
             raise StorageError(f"chave de arquivo inválida: {key!r}")
         return target

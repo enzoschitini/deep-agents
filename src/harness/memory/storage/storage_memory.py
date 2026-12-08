@@ -86,7 +86,7 @@ class StorageMemory:
         try:
             self._sessions.upsert(session_id, {"title": " ".join(title.split())[:80]})
         except base.StorageError:
-            logger.exception("falha ao renomear a sessão %s", session_id)
+            logger.exception("failed to rename session %s", session_id)
             raise
 
     def star_session(self, session_id: str, starred: bool) -> None:
@@ -94,7 +94,7 @@ class StorageMemory:
         try:
             self._sessions.upsert(session_id, {"starred": bool(starred)})
         except base.StorageError:
-            logger.exception("falha ao fixar a sessão %s", session_id)
+            logger.exception("failed to pin session %s", session_id)
             raise
 
     def _session_meta(self) -> dict[str, dict]:
@@ -102,7 +102,7 @@ class StorageMemory:
         try:
             return {str(item.get("id")): item for item in self._sessions.find({})}
         except base.StorageError:
-            logger.exception("falha ao ler os dados das sessões")
+            logger.exception("failed to read the session data")
             raise
 
     def delete_messages(self, record_ids: Collection[str]) -> int:
@@ -110,7 +110,7 @@ class StorageMemory:
         try:
             return self._db_instance.delete_messages(record_ids)
         except Exception:
-            logger.exception("falha ao apagar mensagens %s", list(record_ids))
+            logger.exception("failed to delete messages %s", list(record_ids))
             raise
 
     def delete_session(self, session_id: str) -> int:
@@ -120,7 +120,7 @@ class StorageMemory:
             self._sessions.delete({"id": session_id})
             return removed
         except Exception:
-            logger.exception("falha ao apagar a sessão %s", session_id)
+            logger.exception("failed to delete session %s", session_id)
             raise
 
     def delete_all(self) -> int:
@@ -130,7 +130,7 @@ class StorageMemory:
             self._sessions.delete({})
             return removed
         except Exception:
-            logger.exception("falha ao apagar todas as sessões")
+            logger.exception("failed to delete all sessions")
             raise
 
     def get_message(self, record_id: str) -> MemoryRecord | None:

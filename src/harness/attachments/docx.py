@@ -30,7 +30,7 @@ def docx_to_html(data: bytes) -> str:
         body = ElementTree.fromstring(xml).find(f"{W}body")
         return _blocks(body) if body is not None else ""
     except (OSError, KeyError, zipfile.BadZipFile, ElementTree.ParseError) as error:
-        logger.warning("docx ilegível: %s", error)
+        logger.warning("unreadable docx: %s", error)
         raise ValueError("not a readable Word document") from error
 
 

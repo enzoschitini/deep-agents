@@ -38,5 +38,5 @@ class UserInstructionsMiddleware(AgentMiddleware):
             blocks.append({"type": "text", "text": f"\n\n{HEADING}{text}"})
             return request.override(system_message=SystemMessage(content=blocks))
         except Exception:
-            logger.exception("falha ao aplicar as preferências do usuário")
+            logger.exception("failed to apply the user's preferences")
             return request

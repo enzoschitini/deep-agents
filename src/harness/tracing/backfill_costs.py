@@ -67,7 +67,7 @@ class RunCostCalculator:
         try:
             folder = self.store.run_dir(run_id)
             if not (folder / "llm_calls.json").exists():
-                logger.info("run %s ainda sem llm_calls.json: ignorado", run_id)
+                logger.info("run %s has no llm_calls.json yet: skipped", run_id)
                 return None
             llm = self._read(folder / "llm_calls.json")
             added = self._price_calls(llm["calls"], unpriced)
@@ -83,13 +83,13 @@ class RunCostCalculator:
             files["run.json"] = run
             return RunCosts(run_id, files, added)
         except Exception:
-            logger.exception("falha ao calcular o custo do run %s", run_id)
+            logger.exception("failed to compute the cost of run %s", run_id)
             raise
 
     def _read(self, path: Path) -> dict[str, Any]:
         doc = self.store.read_json(path)
         if not isinstance(doc, dict):
-            logger.error("arquivo ilegível: %s", path)
+            logger.error("unreadable file: %s", path)
             raise ValueError(f"arquivo ilegível: {path}")
         return doc
 
@@ -111,7 +111,7 @@ class RunCostCalculator:
                     unpriced.add(next((name for name in names if name), "?"))
             return added
         except Exception:
-            logger.exception("falha ao calcular o custo das chamadas")
+            logger.exception("failed to compute the cost of the calls")
             raise
 
     def _update_run(self, run: dict, calls: list[dict]) -> None:
@@ -126,7 +126,7 @@ class RunCostCalculator:
                 mine = [c["cost_usd"] for c in calls if c.get("agent") == name and c.get("cost_usd") is not None]
                 agent["cost_usd"] = round(sum(mine), 6) if mine else None
         except Exception:
-            logger.exception("falha ao atualizar os totais do run %s", run.get("run_id"))
+            logger.exception("failed to update the totals of run %s", run.get("run_id"))
             raise
 
     def _update_subagents(self, doc: dict, calls: list[dict]) -> dict:
@@ -137,7 +137,7 @@ class RunCostCalculator:
                     delegation["totals"]["cost_usd"] = round(sum(by_id.get(i, 0) for i in delegation["llm_call_ids"]), 6)
             return doc
         except Exception:
-            logger.exception("falha ao atualizar o custo dos subagents do run %s", doc.get("run_id"))
+            logger.exception("failed to update the subagent costs of run %s", doc.get("run_id"))
             raise
 
     def _update_events(self, doc: dict, total: float | None) -> dict:
@@ -148,7 +148,7 @@ class RunCostCalculator:
                     metrics["cost_usd"] = total
             return doc
         except Exception:
-            logger.exception("falha ao atualizar o custo nos eventos do run %s", doc.get("run_id"))
+            logger.exception("failed to update the costs in the events of run %s", doc.get("run_id"))
             raise
 
 
@@ -184,7 +184,7 @@ class CostBackfill:
             result.total_cost_usd = sum(p.added_usd for p in plans)
             return result
         except Exception:
-            logger.exception("falha ao preencher o custo em %s", self.store.base_dir)
+            logger.exception("failed to fill in the cost in %s", self.store.base_dir)
             raise
 
     def _backup(self) -> Path:
@@ -195,7 +195,7 @@ class CostBackfill:
             logger.info("backup em %s", target)
             return target
         except Exception:
-            logger.exception("falha ao fazer o backup de %s: nada foi alterado", self.store.base_dir)
+            logger.exception("failed to back up %s: nothing was changed", self.store.base_dir)
             raise
 
     def _write(self, plan: RunCosts, result: BackfillResult) -> bool:
@@ -212,7 +212,7 @@ class CostBackfill:
             logger.info("run %s: US$ %.6f", plan.run_id, plan.added_usd)
             return True
         except Exception:
-            logger.exception("falha ao gravar o run %s", plan.run_id)
+            logger.exception("failed to save run %s", plan.run_id)
             result.failed.append(plan.run_id)
             return False
 
@@ -220,7 +220,7 @@ class CostBackfill:
         try:
             doc = self.store.read_json(self.store.sessions_path)
             if not isinstance(doc, dict):
-                logger.info("sem sessions.json para atualizar")
+                logger.info("no sessions.json to update")
                 return
             runs = (self.store.read_json(self.store.index_path) or {}).get("runs", [])
             for session_id in session_ids:
@@ -231,7 +231,7 @@ class CostBackfill:
             doc["updated_at"] = iso(time.time())
             self.store.write_json(self.store.sessions_path, doc)
         except Exception:
-            logger.exception("falha ao atualizar o custo das sessões")
+            logger.exception("failed to update the session costs")
             raise
 
 
@@ -243,12 +243,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING if args.quiet else logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     if not (args.data_dir / "runs").is_dir():
-        logger.error("pasta sem runs/: %s", args.data_dir)
+        logger.error("folder without runs/: %s", args.data_dir)
         return 1
     try:
         result = CostBackfill(args.data_dir).run(dry_run=args.dry_run)
     except Exception:
-        logger.error("o preenchimento não terminou")
+        logger.error("the backfill did not finish")
         return 1
     print(f"runs lidos: {result.scanned}")
     print(f"runs {'a atualizar' if args.dry_run else 'atualizados'}: {result.updated}")

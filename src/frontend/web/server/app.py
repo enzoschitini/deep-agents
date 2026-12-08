@@ -137,7 +137,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.path.startswith("/api/"):
                 self.send_header("Cache-Control", "no-cache")
         except Exception:
-            logger.exception("falha ao montar os cabeçalhos")
+            logger.exception("failed to build the response headers")
         super().end_headers()
 
     # ------------------------------------------------------------------ helpers
@@ -216,9 +216,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionError):
-            logger.info("o navegador fechou a conexão do anexo")
+            logger.info("the browser closed the connection while receiving the attachment")
         except Exception:
-            logger.exception("falha ao enviar o anexo")
+            logger.exception("failed to send the attachment")
             self._json({"error": "file unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _preview(self, meta: dict, body: bytes) -> None:
@@ -237,7 +237,7 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError as e:
             self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
         except Exception:
-            logger.exception("falha ao responder o uso")
+            logger.exception("failed to answer the usage summary")
             self._json({"error": "summary unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _agents(self, build) -> None:
@@ -245,7 +245,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             payload = build()
         except Exception:
-            logger.exception("falha ao montar o catálogo de agentes")
+            logger.exception("failed to build the agent catalog")
             return self._json({"error": "agents unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         if payload is None:
             return self._json({"error": "agent not found"}, HTTPStatus.NOT_FOUND)
@@ -256,7 +256,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self._json(list_applications())
         except Exception:
-            logger.exception("falha ao listar as aplicações")
+            logger.exception("failed to list the applications")
             self._json({"error": "applications unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _application_call(self, call) -> None:
@@ -264,11 +264,11 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             result = call()
         except ApplicationError as e:
-            cause = f" | causa: {type(e.__cause__).__name__}: {e.__cause__}" if e.__cause__ else ""
-            logger.warning("%s -> %s %s%s", self.path, e.status, e.message, cause)
+            cause = f" | cause: {type(e.__cause__).__name__}: {e.__cause__}" if e.__cause__ else ""
+            logger.warning("%s → %s %s%s", self.path, e.status, e.message, cause)
             return self._json({"error": e.message}, e.status)
         except Exception:
-            logger.exception("%s -> falha inesperada na aplicação", self.path)
+            logger.exception("%s → unexpected application error", self.path)
             return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         self._json(result)
 
@@ -279,7 +279,7 @@ class Handler(SimpleHTTPRequestHandler):
                            if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES and not f.name.startswith((".", "profile"))) if IMAGE_DIR.is_dir() else []
             self._json({"images": names})
         except Exception:
-            logger.exception("falha ao listar as imagens")
+            logger.exception("failed to list the images")
             self._json({"error": "images unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _export(self) -> None:
@@ -287,7 +287,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self._json(self.service.export(), filename="deep-agents-chat.json")
         except Exception:
-            logger.exception("falha ao exportar")
+            logger.exception("failed to export")
             self._json({"error": "export failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def do_POST(self) -> None:

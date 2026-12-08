@@ -98,7 +98,7 @@ class TextParser:
     def parse(self, text: str, system_prompt: str, schema: type[BaseModel]) -> dict:
         """Extrai de text o que schema descreve, seguindo system_prompt, e devolve o JSON como dict."""
         self._check_text(text)
-        logger.info("início: schema=%s caracteres=%d", schema.__name__, len(text))
+        logger.info("start: schema=%s characters=%d", schema.__name__, len(text))
         result = self._invoke(self._agent_for(system_prompt, schema), text, schema.__name__)
         return result.model_dump(mode="json")
 
@@ -161,8 +161,8 @@ class TextParser:
     @guarded(ExtractionError)
     def _retry_message(self, error: Exception) -> str:
         """Registra a saída inválida e devolve ao modelo o pedido de correção."""
-        logger.warning("saída inválida do modelo (%s)", type(error).__name__)
-        logger.debug("detalhe da saída inválida: %s", error)
+        logger.warning("invalid model output (%s)", type(error).__name__)
+        logger.debug("invalid output detail: %s", error)
         return f"Error: {error}\n Please fix your mistakes."
 
     @guarded()
@@ -172,7 +172,7 @@ class TextParser:
         if report is None:
             return
         logger.info(
-            "modelo=%s chamadas=%d tokens_entrada=%d tokens_saida=%d tempo=%.2fs",
+            "model=%s calls=%d input_tokens=%d output_tokens=%d time=%.2fs",
             self._config.model,
             report.n_calls,
             report.input_tokens,
