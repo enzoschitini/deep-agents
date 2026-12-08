@@ -1,0 +1,279 @@
+<section data-section="summary">
+<p><strong>Problema.</strong> O extrator de <code>src/embedding/extract/file_content_extractor.py</code> devolve texto cru: nos arquivos de teste, o PDF de 17 páginas sai com <strong>zero títulos e zero tabelas</strong>. O TXT em Windows-1252 nem abre (<code>UnicodeDecodeError</code>). O DOCX entrega a nota interna oculta e perde a cláusula corrigida em revisão. O HTML traz menu, banner de cookies e chat junto com o artigo. Para o LLM que vai ler esses pedaços depois do embedding, isso é ruído sem estrutura.</p>
+<p><strong>Solução.</strong></p>
+<ul>
+<li>Um conversor por formato, todos com a mesma operação <code>convert(bytes) → str</code> que devolve <strong>Markdown</strong>: títulos viram <code>#</code>, tabelas viram tabelas, listas, links, código e citações são mantidos.</li>
+<li><strong>PDF</strong> com a análise de layout do <code>pymupdf4llm</code>, que já vem instalado com o <code>pymupdf</code> 2.2. Ela acerta colunas, títulos e tabelas (medido: 19 títulos e 141 linhas de tabela). O conversor tira o cabeçalho, o rodapé e a marca d'água, e sinaliza a página escaneada.</li>
+<li><strong>DOCX</strong> lido pela estrutura do Word, com o texto final das revisões, sem texto oculto, com listas por estilo, links, tabelas mescladas e comentários.</li>
+<li><strong>HTML</strong>: tira o ruído, escolhe o <code>&lt;main&gt;</code>/<code>&lt;article&gt;</code> e traduz elemento por elemento. <strong>TXT</strong>: decodifica certo, tira cabeçalho e rodapé repetidos, converte tabelas desenhadas e junta as linhas quebradas. <strong>CSV</strong>: lido com a biblioteca <code>csv</code>, sem descartar linhas, em tabelas de 100 linhas com o cabeçalho repetido.</li>
+<li>Peças comuns num lugar só: <code>MarkdownTable</code> (escape, mesclagem, blocos), <code>decode_text</code> (BOM → UTF-8 → Windows-1252) e o decorador <code>guarded</code> (erro traduzido e registrado uma vez).</li>
+</ul>
+<p><strong>O que não muda:</strong> <code>FileContentExtractor(BytesIO, extensão).extract()</code> continua devolvendo <code>{"file_content": str}</code>; o comando <code>python -m src.embedding.extract.file_content_extractor</code> continua valendo; nenhuma dependência nova (docling fora, como pedido).</p>
+</section>
+
+<section data-section="problem">
+<h3>Como funciona hoje</h3>
+<p>Um arquivo só, com uma classe por formato (<code>FileProcessorStrategy</code>), uma fábrica por extensão e a fachada <code>FileContentExtractor</code>. Cada classe tira o texto da forma mais direta que a biblioteca oferece: <code>page.get_text()</code> no PDF, <code>paragraph.text</code> no DOCX, <code>soup.get_text()</code> no HTML, <code>decode("utf-8")</code> no TXT. Nenhum código fora do próprio arquivo o importa ainda, então o contrato a preservar é o da assinatura e o do comando.</p>
+<h3>O que dá errado, medido nos arquivos de teste</h3>
+<p>Rodei o extrator atual nos seis arquivos de <code>src/embedding/files_from_test/</code> (script em scratch, sem alterar nada):</p>
+<div class="scroll"><table>
+<tr><th>Formato</th><th>Dor</th><th>Onde</th><th>Medida</th></tr>
+<tr><td>PDF</td><td>Texto corrido, sem títulos nem tabelas; rodapé, cabeçalho e "CONFIDENCIAL" a cada página</td><td><code>file_content_extractor.py:17-21</code></td><td>26.376 caracteres, 0 títulos, 0 <code>|</code></td></tr>
+<tr><td>TXT</td><td>Não abre: arquivo em Windows-1252</td><td><code>file_content_extractor.py:120-123</code></td><td><code>UnicodeDecodeError</code> no byte 195</td></tr>
+<tr><td>DOCX</td><td>Inclui o texto oculto e o aviso do sumário automático; perde a inserção de revisão ("até&nbsp;&nbsp;dias"); célula mesclada repetida 5 vezes; tabelas vão para o fim, fora de ordem</td><td><code>file_content_extractor.py:24-33</code></td><td>"NOTA INTERNA OCULTA" presente; "28 (vinte e oito)" ausente</td></tr>
+<tr><td>CSV</td><td><code>on_bad_lines="skip"</code> descarta linhas sem avisar; quebra de linha dentro da célula parte a tabela</td><td><code>file_content_extractor.py:61-79</code></td><td>4.887 linhas de saída para 4.206 registros + cabeçalho; 454 células com quebra</td></tr>
+<tr><td>HTML</td><td>Menu inteiro, aviso de cookies, chat, promoção escondida e variante de teste A/B no texto</td><td><code>file_content_extractor.py:110-118</code></td><td>Primeiras 30 linhas são só menu</td></tr>
+<tr><td>MD</td><td>Funciona com UTF-8; quebra em Windows-1252 como o TXT</td><td><code>file_content_extractor.py:51-54</code></td><td>lido no código</td></tr>
+<tr><td>XLSX</td><td>Só a primeira aba é lida</td><td><code>file_content_extractor.py:89</code></td><td>lido no código (<code>read_excel</code> sem <code>sheet_name</code>)</td></tr>
+<tr><td>.doc/.ppt</td><td>Mapeados para <code>python-docx</code>/<code>python-pptx</code>, que não leem esses formatos binários</td><td><code>file_content_extractor.py:138-141</code></td><td>lido no código</td></tr>
+</table></div>
+<h3>Causa</h3>
+<p>Cada processador pede à biblioteca "o texto" e descarta a estrutura que ela conhece (estilo do parágrafo, posição da fonte, tag HTML). A saída em Markdown precisa justamente dessa estrutura.</p>
+<h3>Limites do que foi medido</h3>
+<p>Medi o extrator atual nos seis formatos e as bibliotecas da solução no PDF (<code>pymupdf4llm</code>: tempo, títulos, tabelas, marca d'água, página escaneada, formulário), no DOCX (<code>python-docx</code>: revisões, comentários, mesclagem, oculto, listas) e na decodificação do TXT e do CSV. O conversor HTML não foi testado, porque é código a escrever. O comportamento esperado na página de teste está marcado como "assumido" nos cenários.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivo</h3>
+<p>Que o texto que vai para o embedding seja Markdown legível: estrutura do documento preservada, ruído fora, nenhum conteúdo visível perdido.</p>
+<h3>Fora do escopo</h3>
+<ul>
+<li>Dividir o texto em pedaços (chunking) e gerar os vetores: é o próximo passo do pipeline. Este desenho só garante que tabelas grandes já venham em blocos com o cabeçalho repetido.</li>
+<li>OCR: não há Tesseract instalado. Página escaneada é sinalizada, não lida.</li>
+<li>Formatos binários antigos (<code>.doc</code>, <code>.ppt</code>): passam a ser recusados com uma mensagem clara.</li>
+</ul>
+<h3>Anti-objetivos</h3>
+<ul>
+<li>Não reinterpretar o que já é Markdown: o <code>.md</code> passa como está.</li>
+<li>Não reimplementar análise de layout de PDF: usar a do <code>pymupdf4llm</code> e só corrigir o que se mediu de errado.</li>
+<li>Não descartar dado em silêncio: linha de CSV torta, página sem texto e decodificação incerta aparecem no log.</li>
+</ul>
+{{requirements}}
+{{constraints}}
+<h3>Contrato preservado e mudanças de comportamento</h3>
+<ul>
+<li><strong>Preservado:</strong> assinatura de <code>FileContentExtractor</code>, chave <code>file_content</code>, falha por extensão no construtor, comando <code>python -m</code>.</li>
+<li><strong>Muda:</strong> o conteúdo de <code>file_content</code> (Markdown em vez de texto cru); os erros passam a ser <code>UnsupportedFormatError</code>/<code>ConversionError</code>, ambos subclasses de <code>ValueError</code>, para quem captura <code>ValueError</code> continuar funcionando; <code>.doc</code> e <code>.ppt</code> passam a ser recusados no construtor; <code>htm</code> e <code>tsv</code> passam a ser aceitos.</li>
+</ul>
+</section>
+
+<section data-section="approaches">
+<h3>1. Como converter o PDF</h3>
+<div class="scroll"><table>
+<tr><th>Abordagem</th><th>Como seria</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Texto cru (hoje)</td><td><code>page.get_text()</code></td><td>0,05 s</td><td>Sem estrutura nenhuma</td><td>É o problema</td></tr>
+<tr><td>Heurística própria</td><td>Tamanho de fonte → título; <code>page.find_tables()</code> → tabela</td><td>Controle total</td><td>Reimplementa o que a biblioteca já faz; colunas e ordem de leitura ficam por nossa conta</td><td>Rejeitada</td></tr>
+<tr><td><code>pymupdf4llm</code> clássico</td><td><code>use_layout(False)</code></td><td>5,6 s</td><td>Medido: cada linha das duas colunas vira um parágrafo; gráfico vira lixo (<code>80 ~~0~~</code>); tabela de filiais some</td><td>Rejeitada</td></tr>
+<tr><td><strong><code>pymupdf4llm</code> com layout</strong></td><td>Padrão quando <code>pymupdf-layout</code> está presente (está)</td><td>Medido: parágrafos inteiros, títulos certos, tabelas que atravessam página, cabeçalho/rodapé removíveis</td><td>~19 s para 17 páginas; deixa a marca d'água vazar em 3 pontos</td><td><strong>Escolhida</strong>, com limpeza</td></tr>
+<tr><td>docling</td><td>Modelo de layout dedicado</td><td>Qualidade alta</td><td>Dependência pesada</td><td>Vetado pelo usuário</td></tr>
+</table></div>
+<h3>2. Como converter o DOCX</h3>
+<div class="scroll"><table>
+<tr><th>Abordagem</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Reusar <code>docx_to_html</code> (harness) + HTML→Markdown</td><td>Código existente</td><td>Inclui texto oculto, não vê listas por estilo nem links, não trata colspan; corrigir muda a pré-visualização de outra camada</td><td>Rejeitada</td></tr>
+<tr><td>Só a API do <code>python-docx</code></td><td>Simples</td><td>Medido: <code>paragraph.text</code> perde as inserções de revisão e inclui o oculto; <code>row.cells</code> repete mescladas</td><td>Rejeitada</td></tr>
+<tr><td><strong><code>python-docx</code> para navegar + XML do parágrafo e da tabela</strong></td><td>Ordem do corpo e estilos pela API; revisões, oculto, campos, links e mesclagem pelo XML</td><td>Código de XML (<code>w:ins</code>, <code>w:del</code>, <code>w:vanish</code>, <code>gridSpan</code>, <code>vMerge</code>)</td><td><strong>Escolhida</strong></td></tr>
+</table></div>
+<h3>3. Como converter o HTML</h3>
+<p><strong>Conversor próprio sobre BeautifulSoup</strong> (escolhido) contra <strong>markdownify</strong>. O markdownify traduz tags, mas não remove ruído, não escolhe a região principal e não trata rowspan. Essas três coisas seriam escritas aqui de qualquer jeito, e o resto é uma recursão com um <code>match</code> por tag. Ficar com <code>get_text</code> (hoje) não é opção: é o que traz o menu.</p>
+<h3>4. Como ler CSV</h3>
+<p><strong>Biblioteca <code>csv</code></strong> (escolhida) contra <strong>pandas</strong> (hoje). O pandas obriga a escolher entre descartar linhas tortas (<code>on_bad_lines="skip"</code>) e falhar, e não ajuda a desenhar a tabela. O <code>csv.reader</code> lê aspas e quebras de linha certo, e o <code>csv.Sniffer</code> acertou o <code>;</code> do arquivo de teste (medido). Planilhas continuam no pandas, que é quem lê xlsx.</p>
+<h3>5. Como decodificar texto</h3>
+<p><strong>Ordem fixa BOM → UTF-8 → Windows-1252 → Latin-1</strong> (escolhida) contra <strong>charset-normalizer</strong>, que já está instalado. Medido: o charset-normalizer escolheu <code>cp1250</code> para a ata e trocou letras. UTF-8 estrito quase nunca dá falso positivo, e Windows-1252 é a codificação legada dominante em arquivos brasileiros.</p>
+<h3>6. Tamanho da solução</h3>
+<p>Muito simples seria trocar só o PDF pelo <code>pymupdf4llm</code>: resolve o caso mais visível e deixa o TXT quebrando e o HTML com ruído. Muito robusto seria criar um modelo intermediário de documento (árvore de blocos) com um renderizador Markdown separado. Isso só valeria se houvesse uma segunda saída (HTML, JSON), e não há. O escolhido fica no meio: cada conversor escreve Markdown direto e as regras repetidas (tabela, decodificação, acabamento, erro) ficam em peças comuns.</p>
+</section>
+
+<section data-section="architecture">
+<h3>Arquivos</h3>
+<pre>src/embedding/extract/
+├── file_content_extractor.py   FileContentExtractor (fachada + CONVERTERS + _converter_for) e run_cli (__main__)
+├── errors.py                   ExtractionError, UnsupportedFormatError, ConversionError, guarded
+├── converters/
+│   ├── __init__.py             vazio
+│   ├── base.py                 DocumentConverter (Protocol)
+│   ├── pdf_converter.py        PdfConverter
+│   ├── docx_converter.py       DocxConverter
+│   ├── html_converter.py       HtmlConverter (+ NOISE_TERMS)
+│   ├── text_converter.py       PlainTextConverter, MarkdownFileConverter, JsonConverter
+│   ├── table_converter.py      DelimitedTextConverter (+ CSV_BLOCK_ROWS), SpreadsheetConverter
+│   └── pptx_converter.py       PptxConverter
+└── common/
+    ├── __init__.py             vazio
+    ├── table.py                MarkdownTable, SpanCell
+    └── text.py                 decode_text, tidy_markdown</pre>
+<p>Os nomes terminam em <code>_converter</code> de propósito. Rodar <code>converters/docx_converter.py</code> pelo botão Play põe a pasta <code>converters/</code> no <code>sys.path</code>, e um arquivo chamado <code>docx.py</code> ou <code>html.py</code> esconderia a biblioteca <code>docx</code> ou o módulo <code>html</code> da biblioteca padrão. Pelo mesmo motivo a pasta comum se chama <code>common/</code>, não <code>markdown/</code>.</p>
+{{layers}}
+<h3>Onde as coisas são montadas</h3>
+<p>Só <code>FileContentExtractor._converter_for</code> instancia conversores, a partir do dicionário <code>CONVERTERS</code>. Os conversores não têm dependências injetadas: cada um usa uma biblioteca local, rápida e determinística. Por isso o teste de cada um roda o próprio arquivo de exemplo, sem fakes.</p>
+<h3>Decisões técnicas</h3>
+<ul>
+<li><strong><code>pymupdf4llm.to_markdown(page_chunks=True, header=False, footer=False, use_ocr=False)</code></strong>: <code>page_chunks</code> dá o texto por página, o que permite avisar a página vazia; <code>header</code>/<code>footer=False</code> removeu as 15 repetições do rodapé (medido); <code>use_ocr=False</code> porque não há Tesseract e a tentativa só gasta tempo.</li>
+<li><strong>Marcador <code>&lt;!-- página N --&gt;</code></strong> antes de cada página do PDF: comentário HTML, invisível ao renderizar, mas permite ao chunking guardar a página como metadado para citar a fonte.</li>
+<li><strong>Marca d'água detectada, não fixada</strong>: linhas de texto girado que se repetem em pelo menos metade das páginas. Rótulo girado de gráfico aparece em uma página e não entra.</li>
+<li><strong>CSV em blocos de 100 linhas</strong> (<code>CSV_BLOCK_ROWS</code>): 4.206 registros viram 43 tabelas. Cada bloco tem ~30 KB, o bastante para o chunking cortar entre blocos sem perder o nome das colunas.</li>
+<li><strong>Mesclagem</strong>: colspan deixa as colunas seguintes vazias, rowspan repete o valor. Repetir no rowspan custa alguns bytes e deixa cada linha da tabela de prazos ("Nordeste | Salvador | BA") legível sozinha.</li>
+<li><strong>Cabeçalho de várias linhas</strong> (HTML <code>thead</code> com duas linhas): os textos da mesma coluna são unidos por <code> / </code> ("Prazo / Capital"), porque Markdown aceita uma linha de cabeçalho só.</li>
+<li><strong>Decodificação</strong>: BOM UTF-8, BOM UTF-16, UTF-8 estrito, Windows-1252 estrito, Latin-1 com aviso.</li>
+<li><strong>Logger</strong> <code>embedding.extract.*</code>; o nível vem de <code>DEEP_AGENTS_LOG_LEVEL</code> pelo <code>LogManager</code> que a CLI configura. O pipeline que importar a fachada configura os próprios logs.</li>
+</ul>
+</section>
+
+<section data-section="flow">
+<p>O fluxo principal é o mesmo para todos os formatos; o passo "Converter o formato em Markdown" se abre num fluxo por formato. PPTX, planilhas, JSON e MD não têm desenho próprio: são uma linha reta (abrir, percorrer, escrever).</p>
+{{flow:main}}
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que passa</th></tr>
+<tr><td>Chamador → fachada</td><td><code>BytesIO</code> e a extensão (<code>"pdf"</code>, <code>".PDF"</code>…)</td></tr>
+<tr><td>Fachada → conversor</td><td><code>bytes</code> lidos do início do buffer</td></tr>
+<tr><td>Conversor → acabamento</td><td>Markdown (<code>str</code>), ainda com espaçamento irregular</td></tr>
+<tr><td>Fachada → chamador</td><td><code>{"file_content": markdown}</code></td></tr>
+</table></div>
+{{flow:pdf}}
+{{flow:docx}}
+{{flow:html}}
+{{flow:txt}}
+{{flow:csv}}
+<h3>Análise</h3>
+<ul>
+<li><strong>Pontos de custo:</strong> a análise de layout do PDF (~1,1 s por página, medido) é o único passo lento. A extensão é validada antes, no construtor, e o arquivo nem é lido se o formato não for aceito. Nada é pago nem usa rede.</li>
+<li><strong>Pontos de compromisso:</strong> nenhum. A extração não grava nada (só a CLI com <code>--out</code>), então repetir dá o mesmo resultado.</li>
+<li><strong>Estado:</strong> nenhum entre chamadas. Cada <code>extract</code> lê o buffer do início, e chamar duas vezes devolve o mesmo texto.</li>
+<li><strong>Concorrência:</strong> os conversores não têm estado; dois arquivos podem ser extraídos em threads diferentes. A exceção é o <code>pymupdf4llm.use_layout</code>, uma chave global que o desenho não altera: usa o padrão da biblioteca.</li>
+<li><strong>Costuras:</strong> o que muda com a biblioteca de cada formato (os conversores) e o que é regra de texto (tabela, decodificação, acabamento) são grupos separados.</li>
+</ul>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo. Na linha de cima, a fachada e a CLI. Embaixo dela, o tipo <code>DocumentConverter</code>, que a fachada conhece, e as nove implementações, uma por biblioteca de leitura. Na base ficam as peças comuns que os conversores usam e que não dependem de nenhum. A ideia que organiza tudo: <strong>a biblioteca de cada formato aparece em um arquivo só</strong>, e toda regra que vale para mais de um formato aparece uma vez.</p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Regras que valem para todas as classes e não se repetem abaixo:</p>
+<ul>
+<li>Todo método, público e privado, é decorado com <code>@guarded()</code>; o tipo de falha é <code>ConversionError</code>, salvo <code>_converter_for</code> (<code>UnsupportedFormatError</code>).</li>
+<li>Os métodos marcados como "WARNING e texto vazio" (<code>_watermark_texts</code>, <code>_form_fields</code>, <code>_comments</code>) capturam a própria falha, registram em WARNING e devolvem vazio: são partes acessórias e não derrubam o documento.</li>
+<li>Cada arquivo de conversor termina com <code>if __name__ == "__main__":</code> que converte o arquivo de teste do formato e confere as marcas descritas em "teste isolado", imprimindo <code>&lt;nome&gt;: ok</code>.</li>
+</ul>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+<p><strong>Extrair um PDF.</strong> A extensão é resolvida no construtor; a leitura e a conversão só acontecem em <code>extract</code>. Repare que a marca d'água é descoberta uma vez, antes das páginas, e cada página é limpa com o mesmo conjunto.</p>
+{{sequence:success}}
+<p><strong>Tabela do DOCX.</strong> O caso mais trabalhoso do Word. O texto de cada célula passa pelo mesmo <code>_inline</code> dos parágrafos, então revisões e texto oculto são tratados também dentro de tabelas. A expansão da mesclagem é da <code>MarkdownTable</code>, a mesma do HTML.</p>
+{{sequence:docx-table}}
+<p><strong>Falha.</strong> O erro nasce no conversor e é registrado ali, uma vez, pelo <code>guarded</code>. A fachada o deixa passar sem registrar de novo.</p>
+{{sequence:failure}}
+</section>
+
+<section data-section="errors">
+{{errors}}
+<ul>
+<li><strong>Onde nascem:</strong> <code>UnsupportedFormatError</code> em <code>_converter_for</code>; <code>ConversionError</code> no conversor, seja explícito (senha, JSON inválido) ou traduzido pelo <code>guarded</code> a partir da exceção da biblioteca (<code>pymupdf.FileDataError</code>, <code>zipfile.BadZipFile</code>, <code>KeyError</code> do XML…), com a causa encadeada.</li>
+<li><strong>Onde são mostrados:</strong> no chamador. A CLI imprime <code>&lt;arquivo&gt;: falhou — &lt;mensagem&gt;</code> e segue para o próximo; o pipeline decide marcar o arquivo como falho.</li>
+<li><strong>Repetição:</strong> nenhuma. Uma falha de leitura de arquivo local não melhora tentando de novo.</li>
+<li><strong>Estado após falha:</strong> nenhum; nada foi gravado.</li>
+<li><strong>Logs:</strong> ERROR uma vez onde o erro nasce, com traceback só em DEBUG; WARNING para conteúdo degradado (página sem texto, linhas de CSV ajustadas, decodificação incerta, parte acessória que falhou, texto final vazio); INFO uma linha por arquivo (formato, caracteres, segundos). <strong>Nunca</strong> se registra conteúdo do arquivo: só contagens e nomes de campos, porque os documentos podem ter dados pessoais (o contrato de teste tem nomes e CNPJs fictícios).</li>
+<li><strong>Sinais fatais:</strong> <code>KeyboardInterrupt</code> e <code>SystemExit</code> não são capturados pelo <code>guarded</code>, que só trata <code>Exception</code>.</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>O que a pessoa vê</th><th>O que faz</th></tr>
+<tr><td>Extensão <code>.doc</code></td><td><code>UnsupportedFormatError: formato 'doc' não suportado; salve como .docx. Aceitos: csv, docx, …</code></td><td>Salva como .docx e reenvia</td></tr>
+<tr><td>PDF com senha</td><td><code>ConversionError: PDF protegido por senha</code></td><td>Remove a senha ou descarta</td></tr>
+<tr><td>DOCX baixado pela metade</td><td><code>ConversionError: DOCX ilegível (BadZipFile)</code></td><td>Baixa de novo</td></tr>
+<tr><td>PDF escaneado</td><td>Texto com o aviso por página; WARNING no log</td><td>Sabe que precisa de OCR</td></tr>
+</table></div>
+</section>
+
+<section data-section="usage">
+<h3>Comandos (a partir da raiz do repositório, sem custo, sem rede)</h3>
+<pre>python -m src.embedding.extract.file_content_extractor
+    # converte os 6 arquivos de src/embedding/files_from_test e mostra uma linha por arquivo
+
+python -m src.embedding.extract.file_content_extractor src/embedding/files_from_test/relatorio_anual_2025.pdf --out C:/temp/md
+    # um arquivo: mostra o começo do Markdown e grava C:/temp/md/relatorio_anual_2025.md
+
+DEEP_AGENTS_LOG_LEVEL=INFO python -m src.embedding.extract.file_content_extractor
+    # mesmo, com tempo e avisos no log
+
+uv run python src/embedding/extract/converters/docx_converter.py
+    # teste isolado de um conversor (vale para cada arquivo de converters/ e common/); esperado: "docx_converter: ok"</pre>
+<h3>No código</h3>
+<pre>from io import BytesIO
+from src.embedding.extract.file_content_extractor import FileContentExtractor
+
+markdown = FileContentExtractor(BytesIO(data), "docx").extract()["file_content"]</pre>
+<h3>Extensões</h3>
+<div class="scroll"><table>
+<tr><th>Preciso de…</th><th>Faço…</th><th>Não mexo em…</th></tr>
+<tr><td>Um formato novo (ex.: EPUB, RTF)</td><td>Crio <code>converters/epub_converter.py</code> com <code>convert(data) → str</code> e uma linha em <code>CONVERTERS</code></td><td>Fachada, outros conversores</td></tr>
+<tr><td>OCR de páginas escaneadas</td><td>Instalo Tesseract e troco <code>use_ocr=False</code> por <code>True</code> em <code>PdfConverter._render_pages</code>; o aviso de página vazia continua para quando o OCR não achar nada</td><td>Resto do PDF</td></tr>
+<tr><td>Metadados (título, autor, páginas) para o embedding</td><td>Novo método no Protocol (<code>metadata(data)</code>) e uma chave a mais no dicionário de <code>extract</code></td><td>Conversão em Markdown</td></tr>
+<tr><td>Tirar mais ruído de páginas web</td><td>Acrescento termos em <code>NOISE_TERMS</code></td><td>Renderização</td></tr>
+<tr><td>Blocos de CSV de outro tamanho</td><td>Mudo <code>CSV_BLOCK_ROWS</code></td><td><code>MarkdownTable</code></td></tr>
+<tr><td>Notas de rodapé do Word</td><td>Método <code>_footnotes</code> no <code>DocxConverter</code>, chamado em <code>convert</code> como <code>_comments</code></td><td>Demais conversores</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+<li><strong>Docstrings em português, nomes em inglês, nenhum comentário</strong> (<code>src/CLAUDE.md</code> e preferência do usuário). Toda classe tem uma docstring curta com o que faz e o que recebe. Verificar: busca por <code>#</code> fora de strings nos arquivos novos.</li>
+<li><strong>Docstring do módulo é o guia de teste</strong>: comando completo a partir da raiz, o que confere, saída esperada, "sem custo". Verificar: abrir cada arquivo e rodar o comando da docstring.</li>
+<li><strong>Erros:</strong> todo método com <code>@guarded()</code>; nenhum <code>try/except</code> solto, exceto nas três partes acessórias que viram WARNING. Verificar: a falha de propósito no teste de <code>errors.py</code> gera exatamente um registro.</li>
+<li><strong>Logs</strong> por <code>logging.getLogger("embedding.extract…")</code>, nunca <code>print</code>, exceto na saída da <code>run_cli</code>, que é o produto dela. Conteúdo de arquivo nunca vai para o log.</li>
+<li><strong>Pontos de entrada</strong> (<code>file_content_extractor.py</code> e cada conversor com teste) põem a raiz no <code>sys.path</code> antes dos imports de <code>src</code>, com <code># noqa: E402</code>, para o botão Play funcionar.</li>
+<li><strong>Teste no fim do arquivo</strong>, sem rede, usando os arquivos de <code>src/embedding/files_from_test/</code> ou bytes montados em memória.</li>
+<li><strong>Sem dependência nova</strong>: <code>pymupdf4llm</code> e <code>pymupdf-layout</code> vêm com o <code>pymupdf</code> 2.2 (conferido com <code>uv tree</code>); o resto já está no <code>pyproject.toml</code>.</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>O que a segunda passada mudou</h3>
+<p>A primeira versão tinha a escolha de conversor como função separada e o escape de célula como método próprio. Os dois foram absorvidos por quem os chama, porque não tinham outro usuário. Também caíram três opções que ninguém mudaria: injetar a tabela de conversores, ligar OCR e escolher o tamanho do bloco do CSV. Os conversores pequenos (Markdown, JSON) foram questionados e ficaram, porque precisam caber no mesmo tipo da tabela de formatos.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<h3>Antes de começar</h3>
+<p>Guardar a saída atual dos seis arquivos (o script de medição já gravou <code>cur_*.txt</code> no scratch). Assim dá para comparar antes e depois e provar que nada visível foi perdido: cada número do relatório e cada nome de filial do PDF precisa continuar presente.</p>
+<ol>
+<li><strong><code>errors.py</code> e <code>common/</code></strong> (<code>MarkdownTable</code>, <code>SpanCell</code>, <code>decode_text</code>, <code>tidy_markdown</code>). Verificação: o teste no fim de cada arquivo imprime <code>ok</code>.</li>
+<li><strong><code>converters/base.py</code>, <code>text_converter.py</code>, <code>table_converter.py</code></strong>. Verificação: a ata sai com acentos, sem "Página n de m" e com a tabela; o CSV sai com 43 cabeçalhos e 4.206 linhas.</li>
+<li><strong><code>pdf_converter.py</code></strong>. Verificação: as marcas do teste isolado, e os números da DRE e das 72 linhas de filiais presentes.</li>
+<li><strong><code>docx_converter.py</code></strong>. Verificação: as marcas do teste isolado (revisão, oculto, listas, link, comentário).</li>
+<li><strong><code>html_converter.py</code></strong>. Verificação: as marcas do teste isolado; ler o resultado inteiro uma vez procurando ruído que passou.</li>
+<li><strong><code>pptx_converter.py</code></strong> e as planilhas, com arquivos montados em memória.</li>
+<li><strong><code>file_content_extractor.py</code></strong>: fachada, <code>CONVERTERS</code>, <code>run_cli</code>; apagar as classes antigas. Verificação: o comando sem argumentos converte os seis arquivos sem falha; <code>.doc</code> é recusado com a mensagem.</li>
+<li>Atualizar a linha de <code>src/CLAUDE.md</code> se o usuário pedir (não há entrada para <code>embedding/</code> hoje).</li>
+</ol>
+<h3>Resultado</h3>
+<p><em>A preencher depois da implementação.</em></p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>PDF levando ~19 s para 17 páginas.</strong> A análise de layout custa ~1,1 s por página (medido). O modo clássico leva 5,6 s, mas parte os parágrafos das duas colunas linha a linha. Escolhi qualidade. Se o embedding for interativo (usuário esperando o upload), dá para usar o modo clássico só em PDFs grandes.</li>
+<li><strong>Marcador <code>&lt;!-- página N --&gt;</code> no texto do PDF.</strong> Serve para citar a página depois. Se o chunking não for usá-lo, é ruído e pode sair.</li>
+<li><strong>Comentários do DOCX no fim do texto</strong>, numa seção "Comentários de revisão". A alternativa é deixá-los fora, se forem considerados rascunho e não conteúdo.</li>
+<li><strong>Revisões do DOCX na versão final</strong>: inserções entram, exclusões saem, como o Word mostra com "Aceitar todas". A alternativa seria marcar as duas.</li>
+<li><strong>Cabeçalho e rodapé do DOCX não entram</strong>: são o mesmo texto em toda página ("MINUTA — CONFIDENCIAL", "Página X de Y").</li>
+<li><strong><code>.doc</code> e <code>.ppt</code> passam a ser recusados</strong> no construtor. Hoje eles passam do construtor e falham na leitura.</li>
+<li><strong>Erros mudam de nome</strong> (<code>UnsupportedFormatError</code>, <code>ConversionError</code>), mas continuam sendo <code>ValueError</code>.</li>
+<li><strong>Rowspan repete o valor</strong> nas linhas de baixo, em vez de deixar vazio.</li>
+<li><strong>Limitações conhecidas do PDF</strong> (medidas): letras da marca d'água caídas dentro de células de tabela permanecem; gráficos vetoriais saem como "texto de imagem" com os números soltos; a última linha da DRE resumida, que continua na página seguinte, sai como texto de imagem.</li>
+<li><strong>Tabelas separadas por tabulação no TXT</strong> (a lista de pendências da ata) continuam como texto. Converter exigiria adivinhar colunas por tabulação, o que erra com frequência.</li>
+<li><strong>Fora do escopo, visto no caminho:</strong> a pré-visualização de DOCX em <code>src/harness/attachments/docx.py</code> mostra texto oculto ao usuário e perde listas por estilo. Ela poderia passar a usar o <code>DocxConverter</code> com um renderizador HTML.</li>
+<li><strong>Metadados</strong> (título, autor, data, páginas) seriam úteis como filtros no embedding, mas mudariam o contrato e ninguém pediu. A seção 11 diz onde entram.</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Pasta <code>src/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>, como os desenhos anteriores do projeto (<code>2026-12-07-refatoracao-local-database</code>). <code>index.html</code> é gerado e não se edita à mão; o modelo fica em <code>source/design.json</code>, a primeira passada congelada em <code>source/design-pass1.json</code> e esta prosa em <code>source/content.html</code>. Refatorações enfatizam a tabela de dores com <code>arquivo:linha</code> e o contrato preservado. O status passa de "aguardando aprovação" para "aprovado" e depois "implementado". Um desenho implementado não é reescrito: a próxima mudança ganha a sua própria pasta.</p>
+</section>

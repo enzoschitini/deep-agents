@@ -1,0 +1,3039 @@
+{
+  "meta": {
+    "title": "Extração de arquivos em Markdown estruturado para o embedding",
+    "language": "pt-BR",
+    "type": "refactoring",
+    "subject": "extracao-markdown",
+    "date": "2026-12-08",
+    "status": "aguardando aprovação",
+    "scope": "src/embedding/extract (arquivo único hoje: file_content_extractor.py)"
+  },
+  "sources": [
+    {
+      "id": "chat",
+      "kind": "chat",
+      "path": "conversa de 2026-12-08",
+      "used_for": "Pedido: extrair em Markdown legível (tabela vira tabela, título vira título); não usar docling."
+    },
+    {
+      "id": "code-extractor",
+      "kind": "code",
+      "path": "src/embedding/extract/file_content_extractor.py",
+      "used_for": "Contrato atual (FileContentExtractor, extensões aceitas, comando) e dores medidas."
+    },
+    {
+      "id": "data-files",
+      "kind": "data",
+      "path": "src/embedding/files_from_test/",
+      "used_for": "Seis arquivos de teste (PDF, DOCX, CSV, TXT, HTML, MD) com os casos difíceis; todas as medições foram feitas neles."
+    },
+    {
+      "id": "code-docx-preview",
+      "kind": "code",
+      "path": "src/harness/attachments/docx.py",
+      "used_for": "Conversor DOCX→HTML da pré-visualização, avaliado para reuso e descartado."
+    },
+    {
+      "id": "code-parser-errors",
+      "kind": "code",
+      "path": "src/applications/parser/errors.py",
+      "used_for": "Política de erros já usada no projeto (decorador `guarded`, erro registrado uma vez), copiada no formato."
+    },
+    {
+      "id": "code-logging",
+      "kind": "code",
+      "path": "src/logging/manager.py",
+      "used_for": "Nível de log por `DEEP_AGENTS_LOG_LEVEL`; o extrator só usa `logging.getLogger`."
+    },
+    {
+      "id": "lib-pymupdf4llm",
+      "kind": "doc",
+      "path": ".venv/Lib/site-packages/pymupdf4llm/__init__.py",
+      "used_for": "Opções reais de `to_markdown` (layout, `page_chunks`, `header`/`footer`, `use_ocr`), lidas no código instalado (2.2)."
+    },
+    {
+      "id": "conv-claude-md",
+      "kind": "convention",
+      "path": "src/CLAUDE.md",
+      "used_for": "Docstrings em português, nomes em inglês; `sys.path` + `# noqa: E402` nos pontos de entrada."
+    },
+    {
+      "id": "conv-memory",
+      "kind": "convention",
+      "path": "memória do usuário (padrões de código Python)",
+      "used_for": "Docstring curta, sem comentários, erro tratado e logado em todo método, classes testáveis com teste no fim do arquivo, docstring do módulo com o comando de teste."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Títulos do documento viram títulos Markdown (`#`…`######`) no PDF, DOCX, HTML e TXT.",
+      "source": "chat",
+      "covered_by": [
+        "PdfConverter._render_pages",
+        "DocxConverter._paragraph",
+        "HtmlConverter._render_blocks",
+        "PlainTextConverter._mark_headings"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "Tabelas viram tabelas Markdown em todos os formatos que as têm (PDF, DOCX, HTML, TXT com tabela desenhada, CSV, planilhas, PPTX).",
+      "source": "chat",
+      "covered_by": [
+        "MarkdownTable",
+        "PdfConverter._render_pages",
+        "DocxConverter._table",
+        "HtmlConverter._render_table",
+        "PlainTextConverter._convert_grid_tables",
+        "DelimitedTextConverter.convert",
+        "SpreadsheetConverter.convert",
+        "PptxConverter.convert"
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "Listas (com nível), negrito/itálico, links, citações e blocos de código são mantidos quando o formato de origem os tem.",
+      "source": "chat",
+      "covered_by": [
+        "DocxConverter._inline",
+        "DocxConverter._list_marker",
+        "HtmlConverter._render_blocks",
+        "HtmlConverter._render_inline"
+      ]
+    },
+    {
+      "id": "R4",
+      "text": "Os seis formatos de teste (PDF, TXT, DOCX, CSV, HTML, Markdown) são convertidos sem erro.",
+      "source": "data-files",
+      "covered_by": [
+        "PdfConverter",
+        "PlainTextConverter",
+        "DocxConverter",
+        "DelimitedTextConverter",
+        "HtmlConverter",
+        "MarkdownFileConverter",
+        "run_cli.run_cli"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "Os demais formatos aceitos hoje continuam aceitos: pptx, xlsx, xls, xml, json, markdown.",
+      "source": "code-extractor",
+      "covered_by": [
+        "converter_for.converter_for",
+        "PptxConverter",
+        "SpreadsheetConverter",
+        "JsonConverter",
+        "MarkdownFileConverter"
+      ]
+    },
+    {
+      "id": "R6",
+      "text": "O contrato não muda: `FileContentExtractor(BytesIO, extensão).extract()` devolve `{\"file_content\": str}`, e `python -m src.embedding.extract.file_content_extractor` continua funcionando.",
+      "source": "code-extractor",
+      "covered_by": [
+        "FileContentExtractor",
+        "run_cli.run_cli"
+      ]
+    },
+    {
+      "id": "R7",
+      "text": "Não entra no texto o que o leitor do documento não vê ou que é ruído repetido: texto oculto e trechos excluídos em revisão (DOCX), menus, cookies, scripts e elementos escondidos (HTML), cabeçalho e rodapé de página (PDF, TXT), marca d'água (PDF), resultado de campo de sumário automático (DOCX).",
+      "source": "data-files",
+      "covered_by": [
+        "DocxConverter._inline",
+        "DocxConverter._paragraph",
+        "HtmlConverter._drop_noise",
+        "HtmlConverter._main_root",
+        "PdfConverter._render_pages",
+        "PdfConverter._clean_page",
+        "PlainTextConverter._strip_page_furniture"
+      ]
+    },
+    {
+      "id": "R8",
+      "text": "Nenhum conteúdo visível é perdido: inserções de revisão, comentários de revisores, campos de formulário, linhas de CSV com quebra de linha dentro da célula ou com colunas a mais/a menos.",
+      "source": "data-files",
+      "covered_by": [
+        "DocxConverter._inline",
+        "DocxConverter._comments",
+        "PdfConverter._form_fields",
+        "DelimitedTextConverter.convert",
+        "MarkdownTable._normalized_rows"
+      ]
+    },
+    {
+      "id": "R9",
+      "text": "Textos em UTF-8, UTF-8 com BOM, UTF-16 com BOM e Windows-1252 são lidos corretamente.",
+      "source": "data-files",
+      "covered_by": [
+        "decode_text.decode_text"
+      ]
+    },
+    {
+      "id": "R10",
+      "text": "Páginas de PDF sem texto (escaneadas) são sinalizadas no Markdown em vez de sumirem em silêncio.",
+      "source": "data-files",
+      "covered_by": [
+        "PdfConverter.convert"
+      ]
+    },
+    {
+      "id": "R11",
+      "text": "Cada classe pode ser testada sozinha, sem rede nem custo, com um teste no fim do próprio arquivo e o comando na docstring do módulo.",
+      "source": "conv-memory",
+      "covered_by": [
+        "run_cli.run_cli",
+        "PdfConverter",
+        "DocxConverter",
+        "HtmlConverter",
+        "PlainTextConverter",
+        "DelimitedTextConverter",
+        "MarkdownTable"
+      ]
+    },
+    {
+      "id": "R12",
+      "text": "Todo método trata e registra o erro, uma única vez, e o nível de log é configurável.",
+      "source": "conv-memory",
+      "covered_by": [
+        "guarded.guarded"
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C1",
+      "source": "chat",
+      "statement": "Não usar docling.",
+      "status": "accepted",
+      "how": "O PDF usa `pymupdf4llm`, que já vem com o `pymupdf` 2.2 instalado (dependência existente); DOCX, HTML, TXT e CSV usam `python-docx`, `beautifulsoup4` e a biblioteca padrão.",
+      "elements": [
+        "PdfConverter._render_pages",
+        "DocxConverter",
+        "HtmlConverter",
+        "PlainTextConverter",
+        "DelimitedTextConverter"
+      ]
+    },
+    {
+      "id": "C2",
+      "source": "conv-memory",
+      "statement": "Docstring curta em toda classe, sem comentários, erro tratado e logado em todo método, teste no fim do arquivo.",
+      "status": "accepted",
+      "how": "Todo método público e privado leva `@guarded(...)`; cada arquivo de conversor termina com um bloco `if __name__ == \"__main__\"` que converte o arquivo de teste do seu formato e confere marcas no resultado.",
+      "elements": [
+        "guarded.guarded",
+        "run_cli.run_cli"
+      ]
+    },
+    {
+      "id": "C3",
+      "source": "conv-claude-md",
+      "statement": "Docstrings em português, nomes de código em inglês; pontos de entrada ajustam `sys.path` com `# noqa: E402` para rodar pelo botão Play.",
+      "status": "accepted",
+      "how": "Vale para todos os arquivos novos; `file_content_extractor.py` e cada conversor inserem a raiz no `sys.path` antes dos imports de `src`.",
+      "elements": [
+        "run_cli.run_cli",
+        "FileContentExtractor"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "main",
+      "title": "Extrair um arquivo em Markdown",
+      "caption": "Vale para todos os formatos; o passo de conversão é detalhado por formato nos fluxos seguintes.",
+      "nodes": [
+        {
+          "id": "m_start",
+          "kind": "start",
+          "text": "Chamador entrega bytes + extensão (pipeline de embedding ou CLI)",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "m_known",
+          "kind": "decision",
+          "text": "Extensão suportada?",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "converter_for.converter_for"
+          ]
+        },
+        {
+          "id": "m_f_ext",
+          "kind": "fail",
+          "text": "UnsupportedFormatError, antes de ler o arquivo",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "m_read",
+          "kind": "step",
+          "text": "Ler os bytes desde o início do buffer",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "FileContentExtractor.extract"
+          ]
+        },
+        {
+          "id": "m_convert",
+          "kind": "step",
+          "text": "Converter o formato em Markdown",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "DocumentConverter.convert"
+          ]
+        },
+        {
+          "id": "m_ok",
+          "kind": "decision",
+          "text": "Conversão terminou?",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "FileContentExtractor.extract"
+          ]
+        },
+        {
+          "id": "m_f_conv",
+          "kind": "fail",
+          "text": "ConversionError: arquivo ilegível ou corrompido",
+          "row": 4,
+          "col": 2
+        },
+        {
+          "id": "m_tidy",
+          "kind": "step",
+          "text": "Arrumar o Markdown (linhas em branco, espaços, fim de linha)",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "tidy_markdown.tidy_markdown"
+          ]
+        },
+        {
+          "id": "m_empty",
+          "kind": "decision",
+          "text": "Sobrou texto?",
+          "row": 6,
+          "col": 1,
+          "implemented_by": [
+            "FileContentExtractor.extract"
+          ]
+        },
+        {
+          "id": "m_end_empty",
+          "kind": "end",
+          "text": "Texto vazio + aviso no log",
+          "row": 6,
+          "col": 2
+        },
+        {
+          "id": "m_end",
+          "kind": "end",
+          "text": "Devolve {\"file_content\": markdown}",
+          "row": 7,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "m_start",
+          "to": "m_known"
+        },
+        {
+          "from": "m_known",
+          "to": "m_f_ext",
+          "label": "não"
+        },
+        {
+          "from": "m_known",
+          "to": "m_read",
+          "label": "sim"
+        },
+        {
+          "from": "m_read",
+          "to": "m_convert"
+        },
+        {
+          "from": "m_convert",
+          "to": "m_ok"
+        },
+        {
+          "from": "m_ok",
+          "to": "m_f_conv",
+          "label": "não"
+        },
+        {
+          "from": "m_ok",
+          "to": "m_tidy",
+          "label": "sim"
+        },
+        {
+          "from": "m_tidy",
+          "to": "m_empty"
+        },
+        {
+          "from": "m_empty",
+          "to": "m_end_empty",
+          "label": "não"
+        },
+        {
+          "from": "m_empty",
+          "to": "m_end",
+          "label": "sim"
+        }
+      ]
+    },
+    {
+      "id": "pdf",
+      "title": "PDF",
+      "caption": "A análise de layout do pymupdf4llm decide títulos, colunas e tabelas; o conversor limpa o que ela deixa passar.",
+      "nodes": [
+        {
+          "id": "p_start",
+          "kind": "start",
+          "text": "Bytes de um PDF",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "p_open",
+          "kind": "decision",
+          "text": "Abre sem senha?",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter.convert"
+          ]
+        },
+        {
+          "id": "p_f_open",
+          "kind": "fail",
+          "text": "ConversionError: corrompido ou protegido",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "p_wm",
+          "kind": "step",
+          "text": "Achar textos girados (marca d'água)",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter._watermark_texts"
+          ]
+        },
+        {
+          "id": "p_render",
+          "kind": "step",
+          "text": "Converter cada página com análise de layout, sem cabeçalho e rodapé",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter._render_pages"
+          ]
+        },
+        {
+          "id": "p_has_text",
+          "kind": "decision",
+          "text": "Página tem texto?",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter.convert"
+          ]
+        },
+        {
+          "id": "p_note",
+          "kind": "step",
+          "text": "Marcar página como imagem sem texto",
+          "row": 4,
+          "col": 0,
+          "implemented_by": [
+            "PdfConverter.convert"
+          ]
+        },
+        {
+          "id": "p_clean",
+          "kind": "step",
+          "text": "Limpar a página: marca d'água, negrito dentro de títulos",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter._clean_page"
+          ]
+        },
+        {
+          "id": "p_join",
+          "kind": "step",
+          "text": "Juntar as páginas com o marcador de página",
+          "row": 6,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter.convert"
+          ]
+        },
+        {
+          "id": "p_form",
+          "kind": "step",
+          "text": "Acrescentar os campos de formulário, se houver",
+          "row": 7,
+          "col": 1,
+          "implemented_by": [
+            "PdfConverter._form_fields"
+          ]
+        },
+        {
+          "id": "p_end",
+          "kind": "end",
+          "text": "Markdown do PDF",
+          "row": 8,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_start",
+          "to": "p_open"
+        },
+        {
+          "from": "p_open",
+          "to": "p_f_open",
+          "label": "não"
+        },
+        {
+          "from": "p_open",
+          "to": "p_wm",
+          "label": "sim"
+        },
+        {
+          "from": "p_wm",
+          "to": "p_render"
+        },
+        {
+          "from": "p_render",
+          "to": "p_has_text"
+        },
+        {
+          "from": "p_has_text",
+          "to": "p_note",
+          "label": "não"
+        },
+        {
+          "from": "p_has_text",
+          "to": "p_clean",
+          "label": "sim"
+        },
+        {
+          "from": "p_note",
+          "to": "p_join",
+          "from_side": "bottom",
+          "to_side": "left"
+        },
+        {
+          "from": "p_clean",
+          "to": "p_join"
+        },
+        {
+          "from": "p_join",
+          "to": "p_form"
+        },
+        {
+          "from": "p_form",
+          "to": "p_end"
+        }
+      ]
+    },
+    {
+      "id": "docx",
+      "title": "DOCX",
+      "caption": "O corpo é percorrido na ordem do documento; tabelas e parágrafos saem intercalados como no Word.",
+      "nodes": [
+        {
+          "id": "d_start",
+          "kind": "start",
+          "text": "Bytes de um DOCX",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "d_open",
+          "kind": "decision",
+          "text": "É um DOCX legível?",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "DocxConverter.convert"
+          ]
+        },
+        {
+          "id": "d_f_open",
+          "kind": "fail",
+          "text": "ConversionError: arquivo inválido",
+          "row": 1,
+          "col": 2
+        },
+        {
+          "id": "d_next",
+          "kind": "step",
+          "text": "Pegar o próximo bloco do corpo",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "DocxConverter.convert"
+          ]
+        },
+        {
+          "id": "d_kind",
+          "kind": "decision",
+          "text": "Parágrafo ou tabela?",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "DocxConverter.convert"
+          ]
+        },
+        {
+          "id": "d_para",
+          "kind": "step",
+          "text": "Parágrafo: título, item de lista ou texto; versão final das revisões, sem oculto nem sumário automático",
+          "row": 4,
+          "col": 0,
+          "implemented_by": [
+            "DocxConverter._paragraph",
+            "DocxConverter._inline",
+            "DocxConverter._list_marker"
+          ]
+        },
+        {
+          "id": "d_table",
+          "kind": "step",
+          "text": "Tabela: grade com células mescladas; tabela interna vira texto da célula",
+          "row": 4,
+          "col": 2,
+          "implemented_by": [
+            "DocxConverter._table"
+          ]
+        },
+        {
+          "id": "d_more",
+          "kind": "decision",
+          "text": "Há mais blocos?",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "DocxConverter.convert"
+          ]
+        },
+        {
+          "id": "d_comments",
+          "kind": "step",
+          "text": "Acrescentar os comentários dos revisores",
+          "row": 6,
+          "col": 1,
+          "implemented_by": [
+            "DocxConverter._comments"
+          ]
+        },
+        {
+          "id": "d_end",
+          "kind": "end",
+          "text": "Markdown do DOCX",
+          "row": 7,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "d_start",
+          "to": "d_open"
+        },
+        {
+          "from": "d_open",
+          "to": "d_f_open",
+          "label": "não"
+        },
+        {
+          "from": "d_open",
+          "to": "d_next",
+          "label": "sim"
+        },
+        {
+          "from": "d_next",
+          "to": "d_kind"
+        },
+        {
+          "from": "d_kind",
+          "to": "d_para",
+          "label": "parágrafo"
+        },
+        {
+          "from": "d_kind",
+          "to": "d_table",
+          "label": "tabela"
+        },
+        {
+          "from": "d_para",
+          "to": "d_more",
+          "from_side": "bottom",
+          "to_side": "left"
+        },
+        {
+          "from": "d_table",
+          "to": "d_more",
+          "from_side": "bottom",
+          "to_side": "right"
+        },
+        {
+          "from": "d_more",
+          "to": "d_next",
+          "label": "sim",
+          "from_side": "left",
+          "to_side": "left"
+        },
+        {
+          "from": "d_more",
+          "to": "d_comments",
+          "label": "não"
+        },
+        {
+          "from": "d_comments",
+          "to": "d_end"
+        }
+      ]
+    },
+    {
+      "id": "html",
+      "title": "HTML",
+      "caption": "Primeiro tira o que não é conteúdo, depois escolhe a região principal, depois converte elemento a elemento.",
+      "nodes": [
+        {
+          "id": "h_start",
+          "kind": "start",
+          "text": "Bytes de uma página HTML",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "h_decode",
+          "kind": "step",
+          "text": "Decodificar o texto (BOM, UTF-8, Windows-1252)",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "decode_text.decode_text"
+          ]
+        },
+        {
+          "id": "h_noise",
+          "kind": "step",
+          "text": "Remover scripts, estilos, elementos escondidos, menus, rodapé, cookies, formulários",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "HtmlConverter._drop_noise"
+          ]
+        },
+        {
+          "id": "h_main",
+          "kind": "decision",
+          "text": "Tem <main>, <article> ou role=main?",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "HtmlConverter._main_root"
+          ]
+        },
+        {
+          "id": "h_body",
+          "kind": "step",
+          "text": "Usar o <body> já limpo",
+          "row": 3,
+          "col": 2,
+          "implemented_by": [
+            "HtmlConverter._main_root"
+          ]
+        },
+        {
+          "id": "h_render",
+          "kind": "step",
+          "text": "Converter blocos: títulos, parágrafos, listas, tabelas, código, citações",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "HtmlConverter._render_blocks",
+            "HtmlConverter._render_inline",
+            "HtmlConverter._render_table"
+          ]
+        },
+        {
+          "id": "h_title",
+          "kind": "decision",
+          "text": "Há um título nível 1?",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "HtmlConverter.convert"
+          ]
+        },
+        {
+          "id": "h_add_title",
+          "kind": "step",
+          "text": "Pôr o <title> da página como título",
+          "row": 5,
+          "col": 2,
+          "implemented_by": [
+            "HtmlConverter.convert"
+          ]
+        },
+        {
+          "id": "h_end",
+          "kind": "end",
+          "text": "Markdown da página",
+          "row": 6,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "h_start",
+          "to": "h_decode"
+        },
+        {
+          "from": "h_decode",
+          "to": "h_noise"
+        },
+        {
+          "from": "h_noise",
+          "to": "h_main"
+        },
+        {
+          "from": "h_main",
+          "to": "h_render",
+          "label": "sim"
+        },
+        {
+          "from": "h_main",
+          "to": "h_body",
+          "label": "não"
+        },
+        {
+          "from": "h_body",
+          "to": "h_render",
+          "from_side": "bottom",
+          "to_side": "right"
+        },
+        {
+          "from": "h_render",
+          "to": "h_title"
+        },
+        {
+          "from": "h_title",
+          "to": "h_end",
+          "label": "sim"
+        },
+        {
+          "from": "h_title",
+          "to": "h_add_title",
+          "label": "não"
+        },
+        {
+          "from": "h_add_title",
+          "to": "h_end",
+          "from_side": "bottom",
+          "to_side": "right"
+        }
+      ]
+    },
+    {
+      "id": "txt",
+      "title": "TXT",
+      "caption": "Texto sem marcação: o conversor só reconhece estruturas que o próprio texto desenha.",
+      "nodes": [
+        {
+          "id": "t_start",
+          "kind": "start",
+          "text": "Bytes de um texto simples",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "t_decode",
+          "kind": "step",
+          "text": "Decodificar e normalizar (fim de linha, espaço não separável, caracteres invisíveis)",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "decode_text.decode_text",
+            "PlainTextConverter.convert"
+          ]
+        },
+        {
+          "id": "t_pages",
+          "kind": "decision",
+          "text": "Tem quebras de página?",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "PlainTextConverter.convert"
+          ]
+        },
+        {
+          "id": "t_furniture",
+          "kind": "step",
+          "text": "Tirar cabeçalho e rodapé repetidos em cada página",
+          "row": 2,
+          "col": 2,
+          "implemented_by": [
+            "PlainTextConverter._strip_page_furniture"
+          ]
+        },
+        {
+          "id": "t_tables",
+          "kind": "step",
+          "text": "Converter tabelas desenhadas com + - |",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "PlainTextConverter._convert_grid_tables"
+          ]
+        },
+        {
+          "id": "t_headings",
+          "kind": "step",
+          "text": "Marcar títulos sublinhados com === ou ---",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "PlainTextConverter._mark_headings"
+          ]
+        },
+        {
+          "id": "t_reflow",
+          "kind": "step",
+          "text": "Juntar linhas quebradas na largura fixa em parágrafos",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "PlainTextConverter._reflow"
+          ]
+        },
+        {
+          "id": "t_end",
+          "kind": "end",
+          "text": "Markdown do texto",
+          "row": 6,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "t_start",
+          "to": "t_decode"
+        },
+        {
+          "from": "t_decode",
+          "to": "t_pages"
+        },
+        {
+          "from": "t_pages",
+          "to": "t_furniture",
+          "label": "sim"
+        },
+        {
+          "from": "t_pages",
+          "to": "t_tables",
+          "label": "não"
+        },
+        {
+          "from": "t_furniture",
+          "to": "t_tables",
+          "from_side": "bottom",
+          "to_side": "right"
+        },
+        {
+          "from": "t_tables",
+          "to": "t_headings"
+        },
+        {
+          "from": "t_headings",
+          "to": "t_reflow"
+        },
+        {
+          "from": "t_reflow",
+          "to": "t_end"
+        }
+      ]
+    },
+    {
+      "id": "csv",
+      "title": "CSV",
+      "caption": "Nenhuma linha é descartada: linha torta é completada ou cortada e contada no log.",
+      "nodes": [
+        {
+          "id": "c_start",
+          "kind": "start",
+          "text": "Bytes de um CSV",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "c_decode",
+          "kind": "step",
+          "text": "Decodificar o texto",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "decode_text.decode_text"
+          ]
+        },
+        {
+          "id": "c_dialect",
+          "kind": "step",
+          "text": "Descobrir o separador (; , tab |) e as aspas",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "DelimitedTextConverter._dialect"
+          ]
+        },
+        {
+          "id": "c_rows",
+          "kind": "step",
+          "text": "Ler as linhas, aceitando quebra de linha dentro de aspas",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "DelimitedTextConverter.convert"
+          ]
+        },
+        {
+          "id": "c_empty",
+          "kind": "decision",
+          "text": "Tem alguma linha?",
+          "row": 4,
+          "col": 1,
+          "implemented_by": [
+            "DelimitedTextConverter.convert"
+          ]
+        },
+        {
+          "id": "c_end_empty",
+          "kind": "end",
+          "text": "Texto vazio",
+          "row": 4,
+          "col": 2
+        },
+        {
+          "id": "c_table",
+          "kind": "step",
+          "text": "Montar tabelas em blocos de 100 linhas, repetindo o cabeçalho",
+          "row": 5,
+          "col": 1,
+          "implemented_by": [
+            "MarkdownTable.render"
+          ]
+        },
+        {
+          "id": "c_end",
+          "kind": "end",
+          "text": "Markdown da planilha",
+          "row": 6,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "c_start",
+          "to": "c_decode"
+        },
+        {
+          "from": "c_decode",
+          "to": "c_dialect"
+        },
+        {
+          "from": "c_dialect",
+          "to": "c_rows"
+        },
+        {
+          "from": "c_rows",
+          "to": "c_empty"
+        },
+        {
+          "from": "c_empty",
+          "to": "c_end_empty",
+          "label": "não"
+        },
+        {
+          "from": "c_empty",
+          "to": "c_table",
+          "label": "sim"
+        },
+        {
+          "from": "c_table",
+          "to": "c_end"
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "kind": "main",
+      "situation": "`relatorio_anual_2025.pdf` (17 páginas, duas colunas, tabelas que quebram página, página em paisagem).",
+      "expected": "Títulos `#`/`##` nas seções do sumário, texto das duas colunas em ordem de leitura, tabela de filiais e anexo mensal como tabelas Markdown, sem as linhas de cabeçalho/rodapé; cerca de 19 s.",
+      "handled_by": [
+        "PdfConverter.convert",
+        "PdfConverter._render_pages",
+        "PdfConverter._clean_page"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S2",
+      "kind": "main",
+      "situation": "`contrato_prestacao_servicos_logisticos.docx` com revisões, comentário, texto oculto, listas, tabela mesclada e tabela interna.",
+      "expected": "Cláusulas como `#`, subtítulos `##`, listas `-` e `1.` com recuo, \"28 (vinte e oito)\" presente e \"45 (quarenta e cinco)\" ausente, sem \"NOTA INTERNA OCULTA\" nem o aviso do sumário, comentário de Lívia Moraes no fim.",
+      "handled_by": [
+        "DocxConverter.convert",
+        "DocxConverter._paragraph",
+        "DocxConverter._inline",
+        "DocxConverter._table",
+        "DocxConverter._comments"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S3",
+      "kind": "main",
+      "situation": "`pedidos_2025.csv`: 4.206 linhas, `;`, BOM, 454 células com quebra de linha.",
+      "expected": "43 tabelas de até 100 linhas, cada uma com o cabeçalho; quebras viram `<br>`; 4.206 linhas de dados no total.",
+      "handled_by": [
+        "DelimitedTextConverter.convert",
+        "MarkdownTable.render"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S4",
+      "kind": "main",
+      "situation": "`central_ajuda_rastreamento.html` com menu, cookies, chat, anúncio, JSON-LD e conteúdo escondido.",
+      "expected": "Só o artigo: `# Como funciona o rastreamento de cargas`, seções `##`, tabela de prazos com a região repetida nas linhas, FAQ com a pergunta em negrito, códigos cercados com a linguagem; nenhum texto de menu, cookie, chat ou promoção escondida.",
+      "handled_by": [
+        "HtmlConverter.convert",
+        "HtmlConverter._drop_noise",
+        "HtmlConverter._main_root",
+        "HtmlConverter._render_blocks"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S5",
+      "kind": "main",
+      "situation": "`ata_reuniao_diretoria_2025-11.txt` em Windows-1252 com CRLF, 9 páginas separadas por form feed, tabela desenhada e falas quebradas em 78 colunas.",
+      "expected": "Texto legível com acentos, sem \"Ata DIREX 11/2025 … CONFIDENCIAL\" e \"Página n de m\" repetidos, tabela de filiais em Markdown, cada fala numa linha, títulos sublinhados como `##`.",
+      "handled_by": [
+        "PlainTextConverter.convert",
+        "decode_text.decode_text",
+        "PlainTextConverter._strip_page_furniture",
+        "PlainTextConverter._convert_grid_tables",
+        "PlainTextConverter._reflow"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S6",
+      "kind": "main",
+      "situation": "`manual_api_rastreamento.md` com front matter, mermaid e `#` dentro de blocos de código.",
+      "expected": "Conteúdo igual ao original, com fim de linha normalizado; nada é reinterpretado.",
+      "handled_by": [
+        "MarkdownFileConverter.convert"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S7",
+      "kind": "alternative",
+      "situation": "Página HTML sem `<main>` nem `<article>` (blog simples, e-mail salvo).",
+      "expected": "Usa o `<body>` depois de remover menus, rodapé e scripts.",
+      "handled_by": [
+        "HtmlConverter._main_root"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S8",
+      "kind": "alternative",
+      "situation": "PDF com página só de imagem (página 16 do relatório, ofício escaneado); Tesseract não está instalado.",
+      "expected": "No lugar da página: `> [Página 16: imagem sem texto extraível — precisa de OCR]`; o resto do documento sai normal e o log avisa.",
+      "handled_by": [
+        "PdfConverter.convert"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S9",
+      "kind": "alternative",
+      "situation": "Planilha `.xlsx` com várias abas.",
+      "expected": "Uma seção `## <nome da aba>` por aba, cada uma com sua tabela (hoje só a primeira aba é lida).",
+      "handled_by": [
+        "SpreadsheetConverter.convert"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S10",
+      "kind": "alternative",
+      "situation": "Apresentação `.pptx`.",
+      "expected": "Uma seção `## Slide n — <título>` por slide, textos como parágrafos e tabelas como tabelas.",
+      "handled_by": [
+        "PptxConverter.convert"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S11",
+      "kind": "edge",
+      "situation": "Arquivo de 0 bytes.",
+      "expected": "TXT, MD, CSV, HTML e JSON devolvem texto vazio com aviso; PDF, DOCX, PPTX e planilhas falham com `ConversionError` (não são arquivos válidos).",
+      "handled_by": [
+        "FileContentExtractor.extract"
+      ],
+      "error": "ConversionError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S12",
+      "kind": "edge",
+      "situation": "Extensão passada como \".PDF\" ou \"pdf\".",
+      "expected": "Aceita os dois: ponto e maiúsculas são ignorados.",
+      "handled_by": [
+        "converter_for.converter_for"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S13",
+      "kind": "edge",
+      "situation": "Célula com `|` ou quebra de linha (CSV, DOCX, HTML).",
+      "expected": "`|` vira `\\|`, quebra vira `<br>`; a tabela não se parte.",
+      "handled_by": [
+        "MarkdownTable._cell"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S14",
+      "kind": "edge",
+      "situation": "CSV com linhas de quantidades de colunas diferentes.",
+      "expected": "Linha curta é completada com células vazias, linha longa tem o excesso unido na última coluna; o log informa quantas linhas foram ajustadas.",
+      "handled_by": [
+        "MarkdownTable._normalized_rows"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S15",
+      "kind": "edge",
+      "situation": "Palavra do DOCX partida em vários trechos com formatação diferente (\"fat\" + **ura** + *mento*).",
+      "expected": "Trechos vizinhos com a mesma formatação são unidos antes de marcar a ênfase; a palavra continua inteira no texto.",
+      "handled_by": [
+        "DocxConverter._inline"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S16",
+      "kind": "edge",
+      "situation": "Tabela dentro de célula (DOCX) ou célula com rowspan/colspan (DOCX e HTML).",
+      "expected": "Tabela interna vira linhas \"BA · D+1 · D+3\" na célula; colspan deixa as células seguintes vazias; rowspan repete o valor nas linhas de baixo.",
+      "handled_by": [
+        "DocxConverter._table",
+        "MarkdownTable.from_spanned"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S17",
+      "kind": "edge",
+      "situation": "Letras da marca d'água caem dentro de células de tabela no PDF (\"**C**<br>PA\" na última linha da tabela de filiais).",
+      "expected": "Limitação conhecida: as linhas e trechos `<br>` iguais à marca d'água são removidos; letras soltas dentro de células permanecem.",
+      "handled_by": [
+        "PdfConverter._clean_page"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S18",
+      "kind": "edge",
+      "situation": "Gráfico vetorial no PDF (barras, pizza): o layout devolve os números como \"texto de imagem\".",
+      "expected": "Mantido como está, entre os comentários `<!-- Start/End of picture text -->` do pymupdf4llm; não vira tabela.",
+      "handled_by": [
+        "PdfConverter._render_pages"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S19",
+      "kind": "failure",
+      "situation": "Extensão desconhecida, ou `.doc`/`.ppt` (formatos binários antigos que nenhuma biblioteca instalada lê).",
+      "expected": "`UnsupportedFormatError` no construtor, com a lista de extensões aceitas e, para `.doc`/`.ppt`, a sugestão de salvar como `.docx`/`.pptx`.",
+      "handled_by": [
+        "converter_for.converter_for"
+      ],
+      "error": "UnsupportedFormatError",
+      "evidence": "read"
+    },
+    {
+      "id": "S20",
+      "kind": "failure",
+      "situation": "PDF corrompido ou protegido por senha.",
+      "expected": "`ConversionError` com o motivo (\"protegido por senha\" ou a mensagem do pymupdf); registrado uma vez.",
+      "handled_by": [
+        "PdfConverter.convert"
+      ],
+      "error": "ConversionError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S21",
+      "kind": "failure",
+      "situation": "DOCX que não é um zip válido (arquivo renomeado, download cortado).",
+      "expected": "`ConversionError` \"DOCX ilegível\" com a causa encadeada.",
+      "handled_by": [
+        "DocxConverter.convert"
+      ],
+      "error": "ConversionError",
+      "evidence": "assumed"
+    },
+    {
+      "id": "S22",
+      "kind": "failure",
+      "situation": "Falha numa parte acessória: comentários do DOCX, campos de formulário ou detecção de marca d'água do PDF.",
+      "expected": "Aviso no log e o documento sai sem aquela parte; a extração não falha por causa dela.",
+      "handled_by": [
+        "DocxConverter._comments",
+        "PdfConverter._form_fields",
+        "PdfConverter._watermark_texts"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S23",
+      "kind": "failure",
+      "situation": "Texto que não é UTF-8 nem Windows-1252 válido (ex.: UTF-16 sem BOM).",
+      "expected": "Decodificado como Latin-1 (nunca falha), com aviso no log de que o texto pode estar errado.",
+      "handled_by": [
+        "decode_text.decode_text"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S24",
+      "kind": "operational",
+      "situation": "Rodar `python -m src.embedding.extract.file_content_extractor` na raiz, sem argumentos.",
+      "expected": "Converte os seis arquivos de `src/embedding/files_from_test/` e mostra uma linha por arquivo: caracteres, títulos, linhas de tabela e segundos.",
+      "handled_by": [
+        "run_cli.run_cli"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S25",
+      "kind": "operational",
+      "situation": "Rodar com um arquivo e `--out pasta` para ler o Markdown gerado.",
+      "expected": "Grava `<nome>.md` na pasta e mostra o começo do texto.",
+      "handled_by": [
+        "run_cli.run_cli"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S26",
+      "kind": "operational",
+      "situation": "Botão Play do editor em `file_content_extractor.py` ou num conversor.",
+      "expected": "Funciona igual ao `python -m`, porque o arquivo põe a raiz no `sys.path`.",
+      "handled_by": [
+        "run_cli.run_cli"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S27",
+      "kind": "operational",
+      "situation": "`DEEP_AGENTS_LOG_LEVEL=INFO` ao rodar a extração.",
+      "expected": "Uma linha de log por arquivo com formato, tamanho e tempo; avisos de páginas sem texto, linhas ajustadas e decodificação incerta.",
+      "handled_by": [
+        "FileContentExtractor.extract"
+      ],
+      "evidence": "read"
+    },
+    {
+      "id": "S28",
+      "kind": "operational",
+      "situation": "PDF grande (200 páginas) no embedding em lote.",
+      "expected": "Cerca de 1,1 s por página (~4 min); o log mostra o tempo; nada trava a memória além do próprio documento.",
+      "handled_by": [
+        "PdfConverter._render_pages"
+      ],
+      "evidence": "measured"
+    }
+  ],
+  "layers": [
+    {
+      "name": "entrada",
+      "may_use": [
+        "conversores",
+        "comum"
+      ],
+      "why": "Fachada, escolha do conversor e CLI: o único lugar que conhece todos os formatos."
+    },
+    {
+      "name": "conversores",
+      "may_use": [
+        "comum"
+      ],
+      "why": "Cada conversor conhece uma biblioteca de leitura e nada da fachada; um não chama o outro."
+    },
+    {
+      "name": "comum",
+      "may_use": [],
+      "why": "Peças de texto, tabela e erros sem biblioteca de formato: usadas por vários conversores, não dependem de nenhum."
+    }
+  ],
+  "classes": [
+    {
+      "name": "FileContentExtractor",
+      "file": "src/embedding/extract/file_content_extractor.py",
+      "layer": "entrada",
+      "row": 0,
+      "col": 2,
+      "responsibility": "Ser a porta de entrada que transforma um arquivo em memória no dicionário com o Markdown.",
+      "changes_when": "O contrato com o pipeline de embedding mudar (ex.: devolver metadados).",
+      "why": "Preserva a assinatura que o pipeline e o comando de teste já usam, enquanto os conversores mudam por dentro.",
+      "isolated_test": "Construir com `BytesIO(b\"# t\\n\\n\\n\\nx\")` e \"md\"; `extract()` devolve `{\"file_content\": \"# t\\n\\nx\\n\"}`. Com \"exe\" o construtor levanta `UnsupportedFormatError`.",
+      "attributes": [
+        {
+          "name": "_file_bytes",
+          "type": "BytesIO",
+          "visibility": "-",
+          "why": "O buffer recebido; lido só em `extract`, não no construtor, para o construtor não fazer trabalho."
+        },
+        {
+          "name": "_extension",
+          "type": "str",
+          "visibility": "-",
+          "why": "Guardada para o log de `extract` dizer qual formato foi convertido."
+        },
+        {
+          "name": "_converter",
+          "type": "DocumentConverter",
+          "visibility": "-",
+          "why": "Resolvido no construtor para que extensão desconhecida falhe antes de qualquer leitura, como hoje."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "file_bytes",
+              "type": "BytesIO",
+              "why": "Contrato atual: o pipeline entrega o arquivo em memória."
+            },
+            {
+              "name": "file_extension",
+              "type": "str",
+              "why": "Contrato atual: decide o conversor; o conteúdo não é inspecionado para adivinhar o formato."
+            }
+          ],
+          "raises": [
+            "UnsupportedFormatError"
+          ],
+          "does": "Guarda o buffer e a extensão e pede o conversor a `converter_for`.",
+          "why": "Mantém o momento da falha por extensão (no construtor) que o código atual já tem.",
+          "used_by": [
+            "external:pipeline de embedding",
+            "run_cli.run_cli"
+          ]
+        },
+        {
+          "name": "extract",
+          "visibility": "+",
+          "params": [],
+          "returns": "dict[str, str]",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "Volta o buffer ao início, lê os bytes, chama `convert`, passa o resultado por `tidy_markdown`, registra em INFO formato/tamanho/tempo e, se o texto ficou vazio, um WARNING. Devolve `{\"file_content\": markdown}`.",
+          "why": "Único ponto onde todo formato passa: arrumação final, medição e aviso de vazio ficam aqui e não repetidos em nove conversores.",
+          "used_by": [
+            "external:pipeline de embedding",
+            "run_cli.run_cli"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "converter_for",
+      "stereotype": "function",
+      "file": "src/embedding/extract/file_content_extractor.py",
+      "layer": "entrada",
+      "row": 0,
+      "col": 1,
+      "responsibility": "Escolher o conversor pela extensão.",
+      "changes_when": "Um formato for acrescentado ou retirado.",
+      "why": "Substitui `FileProcessorFactory`: um dicionário constante `CONVERTERS` (extensão → classe) e uma função que normaliza a extensão e instancia; não há estado para justificar uma classe.",
+      "isolated_test": "`converter_for(\".PDF\")` devolve um `PdfConverter`; `converter_for(\"doc\")` levanta `UnsupportedFormatError` mencionando `.docx`.",
+      "methods": [
+        {
+          "name": "converter_for",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "extension",
+              "type": "str",
+              "why": "Vem do chamador, com ou sem ponto, em qualquer caixa."
+            }
+          ],
+          "returns": "DocumentConverter",
+          "raises": [
+            "UnsupportedFormatError"
+          ],
+          "does": "Tira o ponto e põe em minúsculas; procura em `CONVERTERS` (`pdf`, `docx`, `html`, `htm`, `txt`, `md`, `markdown`, `csv`, `tsv`, `xlsx`, `xls`, `xml`, `pptx`, `json`); `csv`/`tsv` instanciam `DelimitedTextConverter`, planilhas `SpreadsheetConverter(extensão)`. Para `doc` e `ppt` a mensagem sugere salvar no formato novo.",
+          "why": "A tabela de formatos fica num lugar só; acrescentar um formato é uma linha.",
+          "used_by": [
+            "FileContentExtractor.__init__"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "run_cli",
+      "stereotype": "function",
+      "file": "src/embedding/extract/file_content_extractor.py",
+      "layer": "entrada",
+      "row": 0,
+      "col": 3,
+      "responsibility": "Rodar a extração pelo terminal para inspecionar o resultado.",
+      "changes_when": "O jeito de testar à mão mudar.",
+      "why": "Substitui o bloco `__main__` atual, que só imprimia 500 caracteres do PDF; agora mede todos os arquivos de teste e permite gravar o Markdown.",
+      "isolated_test": "`run_cli([\"src/embedding/files_from_test/manual_api_rastreamento.md\"])` devolve 0 e imprime uma linha com o nome do arquivo.",
+      "methods": [
+        {
+          "name": "run_cli",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "argv",
+              "type": "list[str] | None",
+              "default": "None",
+              "why": "None lê `sys.argv` (terminal e botão Play); a lista explícita serve ao teste no fim do arquivo."
+            }
+          ],
+          "returns": "int",
+          "does": "Argumentos: caminhos de arquivos ou pastas (padrão: `src/embedding/files_from_test`) e `--out PASTA`. Configura os logs com `LogManager().setup()`, converte cada arquivo com `FileContentExtractor`, imprime nome, caracteres, nº de títulos, nº de linhas de tabela e segundos; com um arquivo só imprime também os primeiros 1.500 caracteres; com `--out` grava `<nome>.md`. Um arquivo que falha mostra o erro e não interrompe os outros; devolve 1 se algum falhou.",
+          "why": "Dá ao usuário o mesmo comando de hoje com uma saída que permite comparar a qualidade entre formatos.",
+          "used_by": [
+            "external:terminal / botão Play"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DocumentConverter",
+      "stereotype": "Protocol",
+      "file": "src/embedding/extract/converters/base.py",
+      "layer": "conversores",
+      "row": 1,
+      "col": 2,
+      "responsibility": "Definir o que a fachada pede a qualquer formato.",
+      "changes_when": "A fachada precisar de algo além do texto (ex.: metadados).",
+      "why": "Há nove implementações reais; a fachada e `converter_for` dependem só disto.",
+      "isolated_test": "Não se testa sozinho: cada implementação é verificada pelo seu próprio teste.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Bytes, e não `BytesIO`, para o conversor não depender da posição do buffer; a fachada lê uma vez."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "Devolve o Markdown do documento.",
+          "why": "A única operação que muda por formato.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:m_convert"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PdfConverter",
+      "file": "src/embedding/extract/converters/pdf_converter.py",
+      "layer": "conversores",
+      "row": 2,
+      "col": 0,
+      "responsibility": "Converter PDF em Markdown usando a análise de layout do pymupdf4llm.",
+      "changes_when": "O pymupdf4llm mudar ou aparecer um caso de PDF que ele trata mal.",
+      "why": "O PDF não tem estrutura: títulos, colunas e tabelas são inferidos da posição do texto, e o pymupdf4llm já faz isso (medido: 19 títulos e 141 linhas de tabela no relatório, contra 0 e 0 hoje).",
+      "isolated_test": "Converter `relatorio_anual_2025.pdf`: o texto contém `Mensagem da Presidência` numa linha começando com `#`, a linha `|Filial|Jan|`, o aviso da página 16, a tabela de campos com `nome_completo`, e não contém `Documento gerado em` nem `**Sumário**`.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "Abre com `pymupdf.open(stream=data, filetype=\"pdf\")`; se `needs_pass`, falha com \"PDF protegido por senha\". Pega as marcas d'água, renderiza as páginas, e para cada página: se o texto está vazio e a página tem imagens, escreve o aviso `> [Página N: imagem sem texto extraível — precisa de OCR]` e registra WARNING; senão limpa a página. Junta as páginas com `<!-- página N -->` antes de cada uma e acrescenta os campos de formulário.",
+          "why": "Orquestra os passos do PDF; o aviso de página vazia mora aqui porque depende da página inteira, não do texto.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:p_open",
+            "flow:p_has_text",
+            "flow:p_note",
+            "flow:p_join"
+          ]
+        },
+        {
+          "name": "_render_pages",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "pymupdf.Document",
+              "why": "Já aberto em `convert`, para não abrir duas vezes."
+            }
+          ],
+          "returns": "list[str]",
+          "does": "Chama `pymupdf4llm.to_markdown(document, page_chunks=True, header=False, footer=False, use_ocr=False, show_progress=False)` com o modo layout (padrão quando `pymupdf-layout` está presente) e devolve o `text` de cada página, na ordem.",
+          "why": "Isola a única chamada à biblioteca; trocar de biblioteca ou de opções mexe só aqui. `use_ocr=False` porque não há Tesseract (medido) e a tentativa só gasta tempo.",
+          "used_by": [
+            "PdfConverter.convert",
+            "flow:p_render"
+          ]
+        },
+        {
+          "name": "_watermark_texts",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "pymupdf.Document",
+              "why": "Lê as linhas de texto de todas as páginas."
+            }
+          ],
+          "returns": "set[str]",
+          "does": "Percorre `page.get_text(\"dict\")` e guarda o texto das linhas cuja direção não é horizontal (`abs(dir[1]) > 0.1`) e que aparecem em pelo menos metade das páginas. Em caso de erro, WARNING e conjunto vazio.",
+          "why": "Marca d'água é texto girado repetido; sem conhecê-la, `_clean_page` não sabe o que tirar. Detectar em vez de fixar \"CONFIDENCIAL\" vale para qualquer documento.",
+          "used_by": [
+            "PdfConverter.convert",
+            "flow:p_wm"
+          ]
+        },
+        {
+          "name": "_clean_page",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "text",
+              "type": "str",
+              "why": "Markdown de uma página vindo de `_render_pages`."
+            },
+            {
+              "name": "watermarks",
+              "type": "set[str]",
+              "why": "Vindo de `_watermark_texts`, uma vez por documento."
+            }
+          ],
+          "returns": "str",
+          "does": "Remove linhas iguais a uma marca d'água e as ocorrências `marca<br>`; tira `**` e `_` de ênfase dentro de linhas de título (`## **Sumário**` → `## Sumário`); apaga títulos vazios (`######` sozinho).",
+          "why": "Corrige o que o pymupdf4llm entrega e foi medido nos arquivos de teste, sem reimplementar a análise de layout.",
+          "used_by": [
+            "PdfConverter.convert",
+            "flow:p_clean"
+          ]
+        },
+        {
+          "name": "_form_fields",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "pymupdf.Document",
+              "why": "Os campos estão nos widgets das páginas."
+            }
+          ],
+          "returns": "str",
+          "does": "Lê `page.widgets()` de todas as páginas; se houver, devolve `## Campos do formulário` e uma `MarkdownTable` com Página, Campo, Tipo e Valor. Em caso de erro, WARNING e texto vazio.",
+          "why": "Os valores preenchidos não aparecem no texto da página (medido: o layout só traz os rótulos).",
+          "used_by": [
+            "PdfConverter.convert",
+            "flow:p_form"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DocxConverter",
+      "file": "src/embedding/extract/converters/docx_converter.py",
+      "layer": "conversores",
+      "row": 2,
+      "col": 1,
+      "responsibility": "Converter DOCX em Markdown lendo a estrutura do Word.",
+      "changes_when": "Aparecer um recurso do Word que precisa de tratamento (ex.: notas de rodapé).",
+      "why": "O DOCX já diz o que é título, lista e tabela; basta traduzir. O `python-docx` sozinho perde as inserções de revisão e repete células mescladas (medido), por isso parte da leitura vai ao XML.",
+      "isolated_test": "Converter o contrato de teste: contém `# Cláusula Primeira — Do Objeto`, `28 (vinte e oito)`, `- Manter equipe mínima`, `  - Boas Práticas`, `1. Fechamento`, `[condições gerais de contratação](https://example.com/condicoes-gerais-logistica)` e `Lívia Moraes`; não contém `45 (quarenta`, `NOTA INTERNA` nem `Atualizar campo`.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "Abre com `Document(BytesIO(data))` (zip inválido vira `ConversionError` \"DOCX ilegível\"), percorre `document.iter_inner_content()` chamando `_paragraph` ou `_table`, junta os blocos e acrescenta `_comments`. Itens de lista consecutivos ficam sem linha em branco entre si.",
+          "why": "Mantém a ordem real de parágrafos e tabelas, que `document.paragraphs` + `document.tables` (código atual) perde.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:d_open",
+            "flow:d_next",
+            "flow:d_kind",
+            "flow:d_more"
+          ]
+        },
+        {
+          "name": "_paragraph",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "paragraph",
+              "type": "Paragraph",
+              "why": "Um bloco do corpo."
+            }
+          ],
+          "returns": "str",
+          "does": "Ignora parágrafos com estilo `TOC n`. Texto vem de `_inline`; vazio devolve \"\". Estilo `Title` → `#`, `Heading n` (e nomes traduzidos `Título n`) → `#` × n; com marcador de `_list_marker` → item com recuo de dois espaços por nível; senão parágrafo.",
+          "why": "Decide o papel do parágrafo pelo estilo, que é a informação de estrutura do Word.",
+          "used_by": [
+            "DocxConverter.convert",
+            "flow:d_para"
+          ]
+        },
+        {
+          "name": "_inline",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "paragraph",
+              "type": "Paragraph",
+              "why": "O XML do parágrafo (`paragraph._p`) é percorrido direto."
+            }
+          ],
+          "returns": "str",
+          "does": "Percorre os `w:r` do parágrafo, inclusive dentro de `w:ins` e `w:hyperlink`; pula runs dentro de `w:del`, com `w:vanish`, e o resultado de campos `TOC` (entre `fldChar separate` e `end`). Une runs vizinhos com o mesmo negrito/itálico antes de marcar `**`/`*`; hyperlink vira `[texto](url)` pela relação `r:id`; `w:tab` vira espaço, `w:br` quebra de linha; imagem (`wp:docPr`) vira `[Imagem: descrição]`.",
+          "why": "É aqui que o Word esconde o que `paragraph.text` erra: revisões, oculto, campos e links. Unir runs antes de marcar evita `**fatu****ramento**`.",
+          "used_by": [
+            "DocxConverter._paragraph",
+            "DocxConverter._table",
+            "flow:d_para"
+          ]
+        },
+        {
+          "name": "_list_marker",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "paragraph",
+              "type": "Paragraph",
+              "why": "Lê estilo e `w:numPr`."
+            }
+          ],
+          "returns": "tuple[str, int] | None",
+          "does": "Estilo `List Bullet[ n]` → (\"-\", n-1); `List Number[ n]` → (\"1.\", n-1); com `w:numPr` → busca o `numFmt` do nível no `numbering.xml` (`bullet` → \"-\", outro → \"1.\") e o nível em `w:ilvl`; senão None.",
+          "why": "Os documentos reais usam os dois jeitos de fazer lista; o código de pré-visualização só vê `numPr` e perde as listas por estilo (medido no contrato).",
+          "used_by": [
+            "DocxConverter._paragraph",
+            "flow:d_para"
+          ]
+        },
+        {
+          "name": "_table",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "table",
+              "type": "Table",
+              "why": "Um bloco do corpo."
+            }
+          ],
+          "returns": "str",
+          "does": "Para cada `w:tc` da linha cria uma `SpanCell` com `colspan = grid_span`; célula com `vMerge` contínuo soma 1 ao `rowspan` da célula de cima na mesma coluna em vez de criar outra. Texto da célula: parágrafos via `_inline` unidos por quebra; tabela interna vira uma linha por linha com as células unidas por ` · `. Entrega a grade a `MarkdownTable.from_spanned(...).render()`.",
+          "why": "`row.cells` repete o texto da célula mesclada em todas as colunas (medido: 5 vezes); ler `w:tc` dá a mesclagem real.",
+          "used_by": [
+            "DocxConverter.convert",
+            "flow:d_table"
+          ]
+        },
+        {
+          "name": "_comments",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "document",
+              "type": "Document",
+              "why": "`document.comments` (python-docx 1.2)."
+            }
+          ],
+          "returns": "str",
+          "does": "Se houver comentários, devolve `## Comentários de revisão` e um item por comentário: `- **Autor**: texto`. Em caso de erro, WARNING e texto vazio.",
+          "why": "Comentário é conteúdo visível na margem do Word e não está no corpo.",
+          "used_by": [
+            "DocxConverter.convert",
+            "flow:d_comments"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HtmlConverter",
+      "file": "src/embedding/extract/converters/html_converter.py",
+      "layer": "conversores",
+      "row": 2,
+      "col": 2,
+      "responsibility": "Converter uma página HTML em Markdown do conteúdo principal.",
+      "changes_when": "Aparecer um tipo de página cujo ruído ou estrutura não é tratado.",
+      "why": "O HTML já tem a estrutura; o trabalho é separar conteúdo de ruído e traduzir os elementos.",
+      "isolated_test": "Converter `central_ajuda_rastreamento.html`: começa com `# Como funciona o rastreamento de cargas`; contém `| Nordeste | Salvador |`, `**Por que meu rastreamento`, ```` ```bash ````; não contém `Aceitar todos`, `FRETE2023`, `Marina`, `__INITIAL_STATE__` nem `Pular para o conteúdo`.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "does": "Decodifica com `decode_text`, monta `BeautifulSoup(texto, \"html.parser\")`, guarda o `<title>`, chama `_drop_noise`, `_main_root` e `_render_blocks`; se não houver linha `# ` no resultado e houver título, põe `# título` no começo.",
+          "why": "Ordem importa: limpar antes de escolher a região, senão um `<main>` dentro de algo escondido seria escolhido.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:h_title",
+            "flow:h_add_title"
+          ]
+        },
+        {
+          "name": "_drop_noise",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "soup",
+              "type": "BeautifulSoup",
+              "why": "Modificado no lugar."
+            }
+          ],
+          "returns": "None",
+          "does": "Remove `script`, `style`, `noscript`, `template`, `iframe`, `svg` (mantém o `<title>` do svg como texto), `form`, `button`, `input`, `select`; elementos com `hidden`, `aria-hidden=\"true\"` ou `display:none`/`visibility:hidden` no `style`; `nav` e `aside` em qualquer lugar; `header` e `footer` só fora de `main`/`article` (dentro deles costumam ter o `h1` e a assinatura do artigo); `role` em navigation/banner/contentinfo/complementary/search/dialog; e elementos cujo `class`/`id` tem um termo de `NOISE_TERMS` (cookie, consent, newsletter, advert, ad, promo, chat, share, social, breadcrumb, feedback), comparando por palavra inteira separada por `-`/`_`.",
+          "why": "O texto atual traz menu, cookies, chat e promoções escondidas (medido); é a maior fonte de ruído de página web.",
+          "used_by": [
+            "HtmlConverter.convert",
+            "flow:h_noise"
+          ]
+        },
+        {
+          "name": "_main_root",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "soup",
+              "type": "BeautifulSoup",
+              "why": "A árvore já sem ruído, para a escolha não cair num elemento escondido."
+            }
+          ],
+          "returns": "Tag",
+          "does": "Devolve o primeiro `<main>`, senão o primeiro `<article>`, senão `[role=main]`, senão `<body>` (ou o próprio documento).",
+          "why": "Páginas reais têm conteúdo lateral que os termos de ruído não pegam; a região principal declarada é o melhor sinal.",
+          "used_by": [
+            "HtmlConverter.convert",
+            "flow:h_main",
+            "flow:h_body"
+          ]
+        },
+        {
+          "name": "_render_blocks",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "node",
+              "type": "Tag",
+              "why": "Elemento cujos filhos são convertidos."
+            },
+            {
+              "name": "depth",
+              "type": "int",
+              "default": "0",
+              "why": "Nível de lista aninhada; `convert` omite, `_render_blocks` passa ao descer numa lista."
+            }
+          ],
+          "returns": "str",
+          "does": "Para cada filho: `h1`–`h6` → `#`; `p`/`div`/`section` → parágrafo (div e section descem recursivamente); `ul`/`ol` → itens `-`/`1.` com recuo por `depth`; `table` → `_render_table`; `pre` → bloco cercado com a linguagem de `class=\"language-x\"`; `blockquote` → `> `; `details` → `**summary**` + conteúdo; `figure` → conteúdo + `figcaption` em itálico; `dl` → `**termo**: definição`; `hr` → `---`; texto solto → `_render_inline`.",
+          "why": "Tradução dos elementos de bloco num lugar só; a recursão segue a árvore sem precisar de um visitante.",
+          "used_by": [
+            "HtmlConverter.convert",
+            "HtmlConverter._render_table",
+            "flow:h_render"
+          ]
+        },
+        {
+          "name": "_render_inline",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "node",
+              "type": "Tag | NavigableString",
+              "why": "Trecho dentro de um bloco."
+            }
+          ],
+          "returns": "str",
+          "does": "`strong`/`b` → `**`, `em`/`i` → `*`, `code` → crase, `a[href]` → `[texto](href)` (âncora `#x` fica só texto), `img` → `[Imagem: alt]`, `br` → quebra; espaços em sequência viram um; entidades já vêm decodificadas pelo parser.",
+          "why": "Separado dos blocos porque é usado também dentro de células e itens de lista.",
+          "used_by": [
+            "HtmlConverter._render_blocks",
+            "HtmlConverter._render_table",
+            "flow:h_render"
+          ]
+        },
+        {
+          "name": "_render_table",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "table",
+              "type": "Tag",
+              "why": "Elemento `<table>`."
+            }
+          ],
+          "returns": "str",
+          "does": "Monta `SpanCell`s com `colspan`/`rowspan` de cada `th`/`td` (texto via `_render_inline`); conta as linhas do `thead` como cabeçalho; `caption` vira linha em itálico antes; `tfoot` entra como linhas normais no fim. Entrega a `MarkdownTable.from_spanned(...).render()`.",
+          "why": "Tabelas HTML reais usam rowspan/colspan e cabeçalho de duas linhas (página de teste); a grade é da `MarkdownTable`.",
+          "used_by": [
+            "HtmlConverter._render_blocks",
+            "flow:h_render"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PlainTextConverter",
+      "file": "src/embedding/extract/converters/text_converter.py",
+      "layer": "conversores",
+      "row": 2,
+      "col": 3,
+      "responsibility": "Converter texto simples em Markdown reconhecendo a estrutura que o texto desenha.",
+      "changes_when": "Aparecer um padrão de texto exportado que não é reconhecido.",
+      "why": "TXT exportado de sistema tem páginas, tabelas e títulos feitos com caracteres; sem tratá-los o texto chega ao embedding com ruído e linhas cortadas.",
+      "isolated_test": "Converter a ata de teste: contém `# ATA DA 11ª REUNIÃO ORDINÁRIA` (acentos certos), `| Filial | UF |`, nenhuma linha `Página 3 de 9`, a fala de DCA sobre o incidente numa linha só e cada participante `[HBF]`, `[RPQ]`… na sua própria linha.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "does": "Decodifica com `decode_text`; troca `\\r\\n`/`\\r` por `\\n`, espaço não separável por espaço, remove caracteres de largura zero; separa páginas por `\\f`; se houver mais de uma, chama `_strip_page_furniture`; junta e aplica `_convert_grid_tables`, `_mark_headings` e `_reflow`, nessa ordem.",
+          "why": "Tabela primeiro para o reflow não juntar linhas de tabela; títulos antes do reflow para a linha sublinhada não virar parágrafo.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:t_decode",
+            "flow:t_pages"
+          ]
+        },
+        {
+          "name": "_strip_page_furniture",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "pages",
+              "type": "list[str]",
+              "why": "Texto de cada página."
+            }
+          ],
+          "returns": "list[str]",
+          "does": "Compara as 3 primeiras e 3 últimas linhas não vazias de cada página trocando dígitos por `#`; remove as que se repetem em pelo menos 60% das páginas.",
+          "why": "Cabeçalho e rodapé repetidos (\"Página 3 de 9\") quebram falas ao meio e poluem os pedaços do embedding.",
+          "used_by": [
+            "PlainTextConverter.convert",
+            "flow:t_furniture"
+          ]
+        },
+        {
+          "name": "_convert_grid_tables",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "lines",
+              "type": "list[str]",
+              "why": "Linhas do texto inteiro."
+            }
+          ],
+          "returns": "list[str]",
+          "does": "Acha sequências que começam com `+-` e cujas linhas começam com `|` ou `+`; separa células por `|`, descarta linhas de borda (`+---`, `+===`), usa a primeira linha como cabeçalho e troca o bloco por `MarkdownTable(...).render()`.",
+          "why": "É o pedido explícito: tabela vira tabela, também no TXT.",
+          "used_by": [
+            "PlainTextConverter.convert",
+            "flow:t_tables"
+          ]
+        },
+        {
+          "name": "_mark_headings",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "lines",
+              "type": "list[str]",
+              "why": "Linhas após as tabelas."
+            }
+          ],
+          "returns": "list[str]",
+          "does": "Linha de texto seguida de linha só com `=` (ao menos 3) vira `# texto`; seguida de só `-` vira `## texto`; linhas só de `=`/`-` soltas (molduras) são removidas.",
+          "why": "Sem isto o `---` vira linha horizontal ou título por acidente na leitura do Markdown.",
+          "used_by": [
+            "PlainTextConverter.convert",
+            "flow:t_headings"
+          ]
+        },
+        {
+          "name": "_reflow",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "lines",
+              "type": "list[str]",
+              "why": "Linhas depois de tabelas e títulos marcados, para o reflow saber o que não pode juntar."
+            }
+          ],
+          "returns": "list[str]",
+          "does": "Calcula a largura de quebra (percentil 90 do comprimento das linhas); junta uma linha à seguinte quando ela tem ao menos 75% dessa largura e a seguinte não está vazia, não contém tabulação e não começa (sem o recuo) com `[`, `-`, `*`, `#`, `|`, `+` ou número seguido de `)`/`.`; nenhuma das duas pode ser título ou linha de tabela já convertida. O recuo da linha juntada é removido.",
+          "why": "Fala cortada em 78 colunas com recuo de 16 espaços vira bloco de código em Markdown e parte a frase entre pedaços do embedding.",
+          "used_by": [
+            "PlainTextConverter.convert",
+            "flow:t_reflow"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MarkdownFileConverter",
+      "file": "src/embedding/extract/converters/text_converter.py",
+      "layer": "conversores",
+      "row": 3,
+      "col": 3,
+      "responsibility": "Devolver um arquivo Markdown como está, só decodificado.",
+      "changes_when": "Quiser tratar front matter ou comentários do Markdown de origem.",
+      "why": "O arquivo já está no formato de saída; reinterpretá-lo arrisca quebrar `#` dentro de blocos de código (caso do arquivo de teste).",
+      "isolated_test": "Converter `b\"\\xef\\xbb\\xbf# t\\r\\nx\"` devolve `\"# t\\nx\"`.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "does": "`decode_text(data)` e troca `\\r\\n` por `\\n`.",
+          "why": "Hoje o `.md` em Windows-1252 quebra com `UnicodeDecodeError`; agora passa pelo mesmo decodificador.",
+          "used_by": [
+            "FileContentExtractor.extract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DelimitedTextConverter",
+      "file": "src/embedding/extract/converters/table_converter.py",
+      "layer": "conversores",
+      "row": 3,
+      "col": 0,
+      "responsibility": "Converter CSV/TSV em tabelas Markdown.",
+      "changes_when": "Aparecer um dialeto de CSV que o sniffer não reconhece.",
+      "why": "O código atual usa pandas com `on_bad_lines=\"skip\"` (descarta linhas sem avisar) e o `to_markdown` deixa a quebra de linha da célula partir a tabela (medido: 4.887 linhas de saída para 4.207 de dados). A biblioteca `csv` lê as aspas certo e não precisa de pandas.",
+      "isolated_test": "Converter `pedidos_2025.csv`: 43 cabeçalhos `| id_pedido |`, 4.206 linhas de dados no total, nenhuma linha de tabela sem `|` no fim.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "does": "Decodifica, descobre o dialeto, lê tudo com `csv.reader(io.StringIO(texto), dialect)`, descarta linhas totalmente vazias; sem linhas devolve \"\"; senão `MarkdownTable(linhas).render(block_rows=CSV_BLOCK_ROWS)` com `CSV_BLOCK_ROWS = 100`.",
+          "why": "Blocos com cabeçalho repetido fazem cada pedaço do embedding saber o nome das colunas.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:c_rows",
+            "flow:c_empty"
+          ]
+        },
+        {
+          "name": "_dialect",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "sample",
+              "type": "str",
+              "why": "Primeiros 64 KB do texto: o bastante para o sniffer e barato."
+            }
+          ],
+          "returns": "type[csv.Dialect]",
+          "does": "`csv.Sniffer().sniff(sample, delimiters=\";,\\t|\")`; se falhar, escolhe entre `;`, `,`, tab e `|` o que mais aparece na primeira linha, com aspas `\"`.",
+          "why": "CSV brasileiro usa `;`; o sniffer acertou no arquivo de teste (medido) e o plano B cobre arquivos de uma coluna.",
+          "used_by": [
+            "DelimitedTextConverter.convert",
+            "flow:c_dialect"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SpreadsheetConverter",
+      "file": "src/embedding/extract/converters/table_converter.py",
+      "layer": "conversores",
+      "row": 3,
+      "col": 1,
+      "responsibility": "Converter planilhas (xlsx, xls) e XML tabular em tabelas Markdown.",
+      "changes_when": "O pandas ou as bibliotecas de planilha mudarem.",
+      "why": "Mantém os formatos do código atual (pandas + openpyxl/xlrd) com a mesma saída em tabela, agora lendo todas as abas.",
+      "isolated_test": "Montar um xlsx de duas abas em memória com `pandas.ExcelWriter`; o resultado tem `## Aba1` e `## Aba2`.",
+      "attributes": [
+        {
+          "name": "_kind",
+          "type": "str",
+          "visibility": "-",
+          "why": "`xlsx`, `xls` ou `xml`: decide a função de leitura do pandas, como hoje."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "kind",
+              "type": "str",
+              "why": "Vem de `converter_for`, que sabe a extensão."
+            }
+          ],
+          "does": "Guarda o tipo.",
+          "why": "Um conversor para três formatos que só diferem na função de leitura.",
+          "used_by": [
+            "converter_for.converter_for"
+          ]
+        },
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "`xlsx`/`xls`: `pd.read_excel(BytesIO(data), sheet_name=None)` → uma seção `## <aba>` por aba; `xls` que falha no xlrd é tentado como texto delimitado (comportamento atual); `xml`: `pd.read_xml`. Cada DataFrame vira `MarkdownTable` com `fillna(\"\")`.",
+          "why": "Corrige a perda das abas além da primeira sem mudar a biblioteca.",
+          "used_by": [
+            "FileContentExtractor.extract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PptxConverter",
+      "file": "src/embedding/extract/converters/pptx_converter.py",
+      "layer": "conversores",
+      "row": 3,
+      "col": 2,
+      "responsibility": "Converter apresentações PPTX em Markdown por slide.",
+      "changes_when": "O `python-pptx` mudar ou for preciso ler notas do apresentador.",
+      "why": "Formato aceito hoje; passa a dar título a cada slide e tabela às tabelas.",
+      "isolated_test": "Montar um pptx de dois slides com `python-pptx` em memória; o resultado tem `## Slide 1 — ` e `## Slide 2 — `.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "Para cada slide: `## Slide n — <título do placeholder de título>`; formas com texto → parágrafos (parágrafos com `level > 0` viram itens `-` recuados); formas com tabela → `MarkdownTable`.",
+          "why": "Hoje os slides são separados só por `---`, sem dizer de qual slide é cada texto.",
+          "used_by": [
+            "FileContentExtractor.extract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "JsonConverter",
+      "file": "src/embedding/extract/converters/text_converter.py",
+      "layer": "conversores",
+      "row": 3,
+      "col": 4,
+      "responsibility": "Devolver JSON formatado dentro de um bloco de código.",
+      "changes_when": "Quiser transformar JSON em texto descritivo.",
+      "why": "Formato aceito hoje; o bloco cercado diz ao leitor que é dado, não prosa.",
+      "isolated_test": "Converter `b'{\"a\":1}'` devolve ```` ```json\\n{\\n  \"a\": 1\\n}\\n``` ````.",
+      "methods": [
+        {
+          "name": "convert",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Contrato de `DocumentConverter`."
+            }
+          ],
+          "returns": "str",
+          "raises": [
+            "ConversionError"
+          ],
+          "does": "`json.loads(decode_text(data))` e `json.dumps(indent=2, ensure_ascii=False)` entre ```` ```json ```` e ```` ``` ````; JSON inválido vira `ConversionError`.",
+          "why": "Mesma saída de hoje, cercada.",
+          "used_by": [
+            "FileContentExtractor.extract"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MarkdownTable",
+      "file": "src/embedding/extract/common/table.py",
+      "layer": "comum",
+      "row": 4,
+      "col": 1,
+      "responsibility": "Desenhar uma grade de células como tabela Markdown válida.",
+      "changes_when": "A regra de escape, de mesclagem ou de blocos mudar.",
+      "why": "Sete conversores produzem tabelas; escape de `|`, quebra de linha, largura irregular e mesclagem são as mesmas regras em todos.",
+      "isolated_test": "`MarkdownTable([[\"a\",\"b\"],[\"1|2\",\"x\\ny\"],[\"z\"]]).render()` devolve `| a | b |\\n| --- | --- |\\n| 1\\|2 | x<br>y |\\n| z |  |`.",
+      "attributes": [
+        {
+          "name": "_rows",
+          "type": "list[list[str]]",
+          "visibility": "-",
+          "why": "Linhas já normalizadas na largura do cabeçalho."
+        },
+        {
+          "name": "_header_rows",
+          "type": "int",
+          "visibility": "-",
+          "why": "Quantas linhas iniciais formam o cabeçalho (HTML com `thead` de duas linhas)."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "rows",
+              "type": "list[list[str]]",
+              "why": "Grade de texto; a primeira linha é o cabeçalho."
+            },
+            {
+              "name": "header_rows",
+              "type": "int",
+              "default": "1",
+              "why": "HTML passa o tamanho do `thead`; os outros omitem."
+            }
+          ],
+          "does": "Guarda as linhas normalizadas por `_normalized_rows`.",
+          "why": "Recebe dado pronto; não faz trabalho.",
+          "used_by": [
+            "DocxConverter._table",
+            "PlainTextConverter._convert_grid_tables",
+            "DelimitedTextConverter.convert",
+            "SpreadsheetConverter.convert",
+            "PptxConverter.convert",
+            "PdfConverter._form_fields",
+            "MarkdownTable.from_spanned"
+          ]
+        },
+        {
+          "name": "from_spanned",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "rows",
+              "type": "list[list[SpanCell]]",
+              "why": "Células com colspan/rowspan, como DOCX e HTML as descrevem."
+            },
+            {
+              "name": "header_rows",
+              "type": "int",
+              "default": "1",
+              "why": "Repassado ao construtor."
+            }
+          ],
+          "returns": "MarkdownTable",
+          "does": "Classmethod. Expande numa grade: `colspan` deixa as colunas seguintes vazias; `rowspan` repete o texto nas linhas de baixo, deslocando as células delas.",
+          "why": "A regra de mesclagem é uma só para DOCX e HTML; repetir no rowspan mantém cada linha legível sozinha num pedaço do embedding.",
+          "used_by": [
+            "DocxConverter._table",
+            "HtmlConverter._render_table",
+            "flow:d_table"
+          ]
+        },
+        {
+          "name": "render",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "block_rows",
+              "type": "int | None",
+              "default": "None",
+              "why": "CSV passa 100 para dividir; os outros omitem e recebem uma tabela só."
+            }
+          ],
+          "returns": "str",
+          "does": "Junta as linhas de cabeçalho numa só (textos diferentes da mesma coluna unidos por ` / `), escreve `| … |`, a linha `| --- |` e as linhas de dados; com `block_rows`, uma tabela a cada N linhas, separadas por linha em branco, cada uma com o cabeçalho.",
+          "why": "Markdown só aceita uma linha de cabeçalho; a divisão em blocos é a mesma regra para qualquer tabela grande.",
+          "used_by": [
+            "DocxConverter._table",
+            "HtmlConverter._render_table",
+            "PlainTextConverter._convert_grid_tables",
+            "DelimitedTextConverter.convert",
+            "SpreadsheetConverter.convert",
+            "PptxConverter.convert",
+            "PdfConverter._form_fields",
+            "flow:c_table"
+          ]
+        },
+        {
+          "name": "_normalized_rows",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "rows",
+              "type": "list[list[str]]",
+              "why": "Grade recebida."
+            }
+          ],
+          "returns": "list[list[str]]",
+          "does": "Escapa cada célula com `_cell`; completa linhas curtas com \"\"; une o excesso das linhas longas na última coluna com ` `; registra em WARNING quantas linhas foram ajustadas.",
+          "why": "Tabela com linhas de larguras diferentes não é Markdown válido; descartar a linha perderia dado.",
+          "used_by": [
+            "MarkdownTable.__init__"
+          ]
+        },
+        {
+          "name": "_cell",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "text",
+              "type": "str",
+              "why": "Texto de uma célula."
+            }
+          ],
+          "returns": "str",
+          "does": "Tira espaços das pontas, troca `|` por `\\|` e quebras de linha por `<br>`.",
+          "why": "Sem isto a célula parte a tabela (medido no CSV).",
+          "used_by": [
+            "MarkdownTable._normalized_rows"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SpanCell",
+      "stereotype": "dataclass frozen",
+      "file": "src/embedding/extract/common/table.py",
+      "layer": "comum",
+      "row": 4,
+      "col": 2,
+      "responsibility": "Representar uma célula com sua extensão em linhas e colunas.",
+      "changes_when": "Nunca, salvo se a tabela ganhar outro atributo de célula.",
+      "why": "DOCX e HTML descrevem mesclagem do mesmo jeito; o tipo deixa `from_spanned` receber uma grade só.",
+      "isolated_test": "`SpanCell(\"x\", colspan=0)` levanta `ValueError`.",
+      "attributes": [
+        {
+          "name": "text",
+          "type": "str",
+          "visibility": "+",
+          "why": "Texto da célula."
+        },
+        {
+          "name": "colspan",
+          "type": "int",
+          "visibility": "+",
+          "default": "1",
+          "why": "Colunas ocupadas; validado ≥ 1."
+        },
+        {
+          "name": "rowspan",
+          "type": "int",
+          "visibility": "+",
+          "default": "1",
+          "why": "Linhas ocupadas; validado ≥ 1."
+        }
+      ],
+      "methods": []
+    },
+    {
+      "name": "decode_text",
+      "stereotype": "function",
+      "file": "src/embedding/extract/common/text.py",
+      "layer": "comum",
+      "row": 4,
+      "col": 3,
+      "responsibility": "Transformar bytes de texto em `str` com a codificação certa.",
+      "changes_when": "Aparecer uma codificação comum que a ordem atual erra.",
+      "why": "TXT, MD, CSV, HTML e JSON precisam da mesma decodificação; hoje cada um faz `decode(\"utf-8\")` e o TXT de teste quebra.",
+      "isolated_test": "`decode_text(\"ação\".encode(\"cp1252\"))` devolve `\"ação\"`; com BOM UTF-8 o BOM some.",
+      "methods": [
+        {
+          "name": "decode_text",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "data",
+              "type": "bytes",
+              "why": "Conteúdo bruto."
+            }
+          ],
+          "returns": "str",
+          "does": "Pela ordem: BOM UTF-8 → `utf-8-sig`; BOM UTF-16 → `utf-16`; `utf-8` estrito; `cp1252` estrito; por fim `latin-1` com WARNING de texto incerto.",
+          "why": "Ordem fixa e previsível; o `charset-normalizer` instalado escolheu `cp1250` para a ata de teste e trocou letras (medido).",
+          "used_by": [
+            "HtmlConverter.convert",
+            "PlainTextConverter.convert",
+            "MarkdownFileConverter.convert",
+            "DelimitedTextConverter.convert",
+            "JsonConverter.convert",
+            "flow:h_decode",
+            "flow:t_decode",
+            "flow:c_decode"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tidy_markdown",
+      "stereotype": "function",
+      "file": "src/embedding/extract/common/text.py",
+      "layer": "comum",
+      "row": 4,
+      "col": 0,
+      "responsibility": "Dar acabamento uniforme ao Markdown de qualquer conversor.",
+      "changes_when": "A regra de espaçamento final mudar.",
+      "why": "Cada conversor deixa sobras diferentes (linhas em branco em sequência, espaço no fim da linha); limpar no fim evita repetir isso em nove lugares.",
+      "isolated_test": "`tidy_markdown(\"a  \\n\\n\\n\\nb\")` devolve `\"a\\n\\nb\\n\"`.",
+      "methods": [
+        {
+          "name": "tidy_markdown",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "text",
+              "type": "str",
+              "why": "Markdown de um conversor."
+            }
+          ],
+          "returns": "str",
+          "does": "Tira espaços no fim das linhas (fora de blocos de código cercados), reduz 3+ linhas em branco a uma, remove linhas em branco do começo e termina com um `\\n`; texto só de espaços vira \"\".",
+          "why": "Acabamento comum, aplicado pela fachada.",
+          "used_by": [
+            "FileContentExtractor.extract",
+            "flow:m_tidy"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guarded",
+      "stereotype": "function",
+      "file": "src/embedding/extract/errors.py",
+      "layer": "comum",
+      "row": 4,
+      "col": 4,
+      "responsibility": "Aplicar a política única de erros: traduzir e registrar uma vez.",
+      "changes_when": "A política de log de erros do projeto mudar.",
+      "why": "A regra do projeto pede tratamento e log em todo método; um decorador faz isso sem um `try` repetido em cada um, no mesmo formato de `src/applications/parser/errors.py`.",
+      "isolated_test": "Função decorada com `@guarded(ConversionError)` que levanta `ValueError` → chega `ConversionError` com `__cause__` e exatamente um registro ERROR.",
+      "methods": [
+        {
+          "name": "guarded",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "failure",
+              "type": "type[ExtractionError]",
+              "default": "ConversionError",
+              "why": "Tipo para erros não previstos; `converter_for` passa `UnsupportedFormatError`, os conversores omitem."
+            }
+          ],
+          "returns": "Callable",
+          "does": "Decorador: deixa passar `ExtractionError` (registrando-o se ainda não foi), embrulha qualquer outra `Exception` em `failure` com a causa encadeada e registra em ERROR no logger `embedding.extract.<função>`; traceback só em DEBUG; `KeyboardInterrupt` não é capturado. Aplicado a todos os métodos, públicos e privados, de todas as classes deste desenho; no diagrama aparece ligado à interface e à fachada para não cruzar nove linhas.",
+          "why": "Erro estrangeiro (pymupdf, zipfile, lxml) não atravessa a fachada com tipo desconhecido.",
+          "used_by": [
+            "DocumentConverter.convert",
+            "FileContentExtractor.extract",
+            "converter_for.converter_for"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "FileContentExtractor",
+      "to": "converter_for",
+      "kind": "uses",
+      "label": "pede o conversor",
+      "why": "A fachada não conhece a tabela de formatos."
+    },
+    {
+      "from": "FileContentExtractor",
+      "to": "DocumentConverter",
+      "kind": "aggregates",
+      "label": "converte",
+      "why": "Guarda o conversor escolhido no construtor e o chama em `extract`."
+    },
+    {
+      "from": "FileContentExtractor",
+      "to": "tidy_markdown",
+      "kind": "uses",
+      "label": "acabamento",
+      "why": "Toda saída passa pela mesma limpeza final."
+    },
+    {
+      "from": "converter_for",
+      "to": "DocumentConverter",
+      "kind": "creates",
+      "label": "instancia",
+      "why": "Instancia o conversor da extensão."
+    },
+    {
+      "from": "run_cli",
+      "to": "FileContentExtractor",
+      "kind": "uses",
+      "label": "extrai cada arquivo",
+      "why": "A CLI usa o mesmo caminho do pipeline."
+    },
+    {
+      "from": "PdfConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato PDF, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "DocxConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato DOCX, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "HtmlConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato HTML, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "PlainTextConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato TXT, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "MarkdownFileConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato MD, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "DelimitedTextConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato CSV e TSV, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "SpreadsheetConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato xlsx, xls e xml, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "PptxConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato PPTX, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "JsonConverter",
+      "to": "DocumentConverter",
+      "kind": "implements",
+      "why": "Cumpre `convert(data)` para o formato JSON, e a fachada o usa sem saber qual é."
+    },
+    {
+      "from": "DocxConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "from_spanned",
+      "why": "Tabelas do Word com mesclagem."
+    },
+    {
+      "from": "HtmlConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "from_spanned",
+      "why": "Tabelas HTML com rowspan/colspan."
+    },
+    {
+      "from": "PlainTextConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "render",
+      "why": "Tabelas desenhadas no texto."
+    },
+    {
+      "from": "DelimitedTextConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "render em blocos",
+      "why": "Tabela do CSV em blocos de 100 linhas."
+    },
+    {
+      "from": "SpreadsheetConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "render",
+      "why": "Uma tabela por aba."
+    },
+    {
+      "from": "PptxConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "render",
+      "why": "Tabelas de slide."
+    },
+    {
+      "from": "PdfConverter",
+      "to": "MarkdownTable",
+      "kind": "uses",
+      "label": "campos",
+      "why": "Tabela dos campos de formulário."
+    },
+    {
+      "from": "MarkdownTable",
+      "to": "SpanCell",
+      "kind": "uses",
+      "why": "Recebe a grade com mesclagem em `from_spanned`."
+    },
+    {
+      "from": "HtmlConverter",
+      "to": "decode_text",
+      "kind": "uses",
+      "why": "Decodifica a página."
+    },
+    {
+      "from": "PlainTextConverter",
+      "to": "decode_text",
+      "kind": "uses",
+      "why": "Decodifica o TXT."
+    },
+    {
+      "from": "DelimitedTextConverter",
+      "to": "decode_text",
+      "kind": "uses",
+      "why": "Decodifica o CSV."
+    },
+    {
+      "from": "MarkdownFileConverter",
+      "to": "decode_text",
+      "kind": "uses",
+      "why": "Decodifica o MD."
+    },
+    {
+      "from": "JsonConverter",
+      "to": "decode_text",
+      "kind": "uses",
+      "why": "Decodifica o JSON."
+    },
+    {
+      "from": "DocumentConverter",
+      "to": "guarded",
+      "kind": "uses",
+      "label": "toda implementação decorada",
+      "why": "Cada `convert` e seus métodos privados levam `@guarded()`, que traduz erro de biblioteca em `ConversionError`."
+    },
+    {
+      "from": "FileContentExtractor",
+      "to": "guarded",
+      "kind": "uses",
+      "label": "decorado",
+      "why": "`extract` decorado: erro inesperado da própria fachada também sai como `ConversionError` registrado."
+    },
+    {
+      "from": "converter_for",
+      "to": "guarded",
+      "kind": "uses",
+      "label": "decorado",
+      "why": "Decorado com `UnsupportedFormatError` como tipo de falha."
+    }
+  ],
+  "errors": [
+    {
+      "name": "ExtractionError",
+      "parent": "ValueError",
+      "when": "Base de todos os erros do extrator; herda de `ValueError` porque o código atual levanta `ValueError` e quem chama pode já esperar esse tipo.",
+      "action": "Capturar quando a reação for a mesma para qualquer falha: marcar o arquivo como não processado."
+    },
+    {
+      "name": "UnsupportedFormatError",
+      "parent": "ExtractionError",
+      "when": "Extensão fora da tabela, no construtor da fachada.",
+      "action": "Recusar o arquivo antes de enviar para a fila; a mensagem traz as extensões aceitas."
+    },
+    {
+      "name": "ConversionError",
+      "parent": "ExtractionError",
+      "when": "O conversor não conseguiu ler o arquivo (corrompido, senha, JSON inválido, erro da biblioteca).",
+      "action": "Marcar o arquivo como falho, mostrar o motivo ao usuário e seguir com os outros; repetir não adianta."
+    }
+  ],
+  "sequences": [
+    {
+      "id": "success",
+      "title": "Extrair um PDF",
+      "caption": "Caminho principal com o PDF de teste.",
+      "participants": [
+        "external:pipeline",
+        "FileContentExtractor",
+        "converter_for",
+        "PdfConverter",
+        "pymupdf4llm",
+        "tidy_markdown"
+      ],
+      "messages": [
+        {
+          "from": "external:pipeline",
+          "to": "FileContentExtractor",
+          "text": "__init__(file_bytes, \"pdf\")",
+          "kind": "call"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "converter_for",
+          "text": "converter_for(\"pdf\")",
+          "kind": "call"
+        },
+        {
+          "from": "converter_for",
+          "to": "FileContentExtractor",
+          "text": "PdfConverter",
+          "kind": "return"
+        },
+        {
+          "from": "external:pipeline",
+          "to": "FileContentExtractor",
+          "text": "extract()",
+          "kind": "call"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "PdfConverter",
+          "text": "convert(data)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "PdfConverter",
+          "text": "_watermark_texts(document)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "PdfConverter",
+          "text": "_render_pages(document)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "pymupdf4llm",
+          "text": "to_markdown(page_chunks=True)",
+          "kind": "call"
+        },
+        {
+          "from": "pymupdf4llm",
+          "to": "PdfConverter",
+          "text": "texto de cada página",
+          "kind": "return"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "PdfConverter",
+          "text": "_clean_page(text, watermarks)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "PdfConverter",
+          "text": "_form_fields(document)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "FileContentExtractor",
+          "text": "markdown",
+          "kind": "return"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "tidy_markdown",
+          "text": "tidy_markdown(text)",
+          "kind": "call"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "external:pipeline",
+          "text": "{\"file_content\": markdown}",
+          "kind": "return"
+        }
+      ],
+      "fragments": [
+        {
+          "label": "para cada página",
+          "start": 10,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "docx-table",
+      "title": "Tabela do DOCX com mesclagem e tabela interna",
+      "caption": "O caso mais trabalhoso do DOCX: a grade vem do XML, não de `row.cells`.",
+      "participants": [
+        "DocxConverter",
+        "MarkdownTable"
+      ],
+      "messages": [
+        {
+          "from": "DocxConverter",
+          "to": "DocxConverter",
+          "text": "_table(table)",
+          "kind": "call"
+        },
+        {
+          "from": "DocxConverter",
+          "to": "DocxConverter",
+          "text": "_inline(paragraph)",
+          "kind": "call"
+        },
+        {
+          "from": "DocxConverter",
+          "to": "MarkdownTable",
+          "text": "from_spanned(rows)",
+          "kind": "call"
+        },
+        {
+          "from": "MarkdownTable",
+          "to": "DocxConverter",
+          "text": "MarkdownTable",
+          "kind": "return"
+        },
+        {
+          "from": "DocxConverter",
+          "to": "MarkdownTable",
+          "text": "render()",
+          "kind": "call"
+        },
+        {
+          "from": "MarkdownTable",
+          "to": "DocxConverter",
+          "text": "tabela Markdown",
+          "kind": "return"
+        }
+      ],
+      "fragments": [
+        {
+          "label": "para cada parágrafo de cada célula",
+          "start": 2,
+          "end": 2
+        }
+      ]
+    },
+    {
+      "id": "failure",
+      "title": "PDF protegido por senha",
+      "caption": "O erro nasce no conversor, é registrado uma vez pelo decorador e chega ao chamador como `ConversionError`.",
+      "participants": [
+        "external:pipeline",
+        "FileContentExtractor",
+        "PdfConverter"
+      ],
+      "messages": [
+        {
+          "from": "external:pipeline",
+          "to": "FileContentExtractor",
+          "text": "extract()",
+          "kind": "call"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "PdfConverter",
+          "text": "convert(data)",
+          "kind": "call"
+        },
+        {
+          "from": "PdfConverter",
+          "to": "FileContentExtractor",
+          "text": "ConversionError(\"PDF protegido por senha\")",
+          "kind": "return"
+        },
+        {
+          "from": "FileContentExtractor",
+          "to": "external:pipeline",
+          "text": "ConversionError (já registrado)",
+          "kind": "return"
+        }
+      ]
+    }
+  ],
+  "patterns": {
+    "used": [
+      {
+        "name": "Strategy",
+        "where": [
+          "DocumentConverter",
+          "PdfConverter",
+          "DocxConverter",
+          "HtmlConverter",
+          "PlainTextConverter",
+          "DelimitedTextConverter"
+        ],
+        "signal": "A extensão escolhe o algoritmo de conversão, de fora, e há nove variantes reais.",
+        "without": "Um `if` por extensão dentro da fachada misturaria nove bibliotecas num arquivo, como o arquivo único de hoje."
+      },
+      {
+        "name": "Facade",
+        "where": [
+          "FileContentExtractor"
+        ],
+        "signal": "O pipeline precisa de uma chamada só; por trás há escolha, leitura, conversão, acabamento e medição.",
+        "without": "Cada chamador repetiria escolher conversor, voltar o buffer, arrumar e medir."
+      },
+      {
+        "name": "Factory function",
+        "where": [
+          "converter_for"
+        ],
+        "signal": "A classe criada depende do dado (extensão).",
+        "without": "A fachada conheceria todas as classes de conversor."
+      },
+      {
+        "name": "Decorator",
+        "where": [
+          "guarded"
+        ],
+        "signal": "O mesmo antes/depois (traduzir e registrar o erro) em todos os métodos.",
+        "without": "Um `try/except` com log repetido em cerca de 40 métodos, cada um com o risco de registrar duas vezes."
+      }
+    ],
+    "discarded": [
+      {
+        "name": "Reuso de `docx_to_html` + HTML→Markdown",
+        "why": "O conversor de pré-visualização inclui texto oculto, não vê listas por estilo nem links e repete células mescladas; corrigi-lo muda a pré-visualização da camada harness, de outro dono.",
+        "revisit": "Quando a pré-visualização quiser a mesma fidelidade: ela pode passar a usar `DocxConverter`."
+      },
+      {
+        "name": "markdownify (biblioteca de HTML→Markdown)",
+        "why": "Dependência nova que resolve só a tradução de tags; remoção de ruído, escolha da região principal e rowspan continuariam aqui.",
+        "revisit": "Se o `HtmlConverter` passar de ~250 linhas tratando tags raras."
+      },
+      {
+        "name": "Template Method numa classe base de conversor",
+        "why": "Não há passos comuns na mesma ordem: PDF não decodifica texto, CSV não tem blocos, MD não faz nada.",
+        "revisit": "Se três conversores repetirem a mesma sequência de passos."
+      },
+      {
+        "name": "Pipeline de passos plugáveis no TXT",
+        "why": "São quatro chamadas fixas numa ordem que importa; um método que chama quatro coisas em ordem já é o desenho.",
+        "revisit": "Se o usuário quiser ligar e desligar passos por arquivo."
+      },
+      {
+        "name": "Adapter sobre o pymupdf4llm",
+        "why": "A biblioteca é chamada num lugar só (`_render_pages`), que já isola a troca.",
+        "revisit": "Se um segundo motor de PDF (ex.: com OCR) precisar conviver com este."
+      },
+      {
+        "name": "Visitor para o HTML",
+        "why": "Uma operação só sobre a árvore (gerar Markdown); recursão com um `match` por tag basta.",
+        "revisit": "Se surgir uma segunda operação sobre a árvore (ex.: extrair metadados)."
+      },
+      {
+        "name": "Detecção de formato pelo conteúdo (Chain of Responsibility)",
+        "why": "O contrato recebe a extensão; adivinhar pelo conteúdo é um requisito que ninguém pediu.",
+        "revisit": "Se chegarem arquivos sem extensão ou com extensão errada."
+      }
+    ]
+  },
+  "leaning": []
+}
