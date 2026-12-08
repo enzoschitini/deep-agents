@@ -1,0 +1,365 @@
+{
+  "meta": {
+    "title": "Módulo de logs: saída colorida e legível, nível por variável de ambiente e capa da aplicação",
+    "language": "pt-BR",
+    "type": "new",
+    "subject": "modulo-logging",
+    "date": "2026-12-08",
+    "status": "aguardando aprovação",
+    "scope": "src/logging (novo); adoção nos pontos de entrada fica para o plano"
+  },
+  "sources": [
+    {"id": "chat", "kind": "chat", "path": "pedido de 2026-12-08 (duas mensagens)", "used_for": "Intenção: módulo central de logs, mais verboso, filtro por nível, cores por importância (mensagens em cinza escuro, o importante em destaque), capa personalizável no início da aplicação; nível da aplicação inteira por variável de ambiente com fallback para só os principais."},
+    {"id": "callers", "kind": "code", "path": "src/**/*.py (41 arquivos com logging)", "used_for": "Contrato a preservar: todos os módulos já fazem `logging.getLogger(__name__)` ou nomes fixos (`deep_agents.tracing`, `deep_agents.pricing`, `parsers`); nenhum precisa mudar."},
+    {"id": "web-main", "kind": "code", "path": "src/frontend/web/server/__main__.py:24-33", "used_for": "Configuração atual do servidor web: `StreamHandler` sem cor só no logger `src.frontend.web`, com `propagate = False`."},
+    {"id": "parser-log", "kind": "code", "path": "src/applications/parser/logging_setup.py, errors.py", "used_for": "Segunda configuração avulsa (logger `parsers`, sem cor, `propagate = False`) e a política de erro registrado uma vez."},
+    {"id": "cli-banner", "kind": "code", "path": "src/frontend/cli/banner.py, theme.py", "used_for": "Capa existente da CLI (arte ASCII com fonte parcial, só as letras de DEEP AGENTS CLI) e a paleta já usada no projeto."},
+    {"id": "dotenv", "kind": "code", "path": "src/harness/builder.py:28, src/harness/tracing/options.py:15, src/frontend/cli/renderer.py:161", "used_for": "O `.env` é carregado no import do harness (antes do `main` dos pontos de entrada) e o projeto já usa variáveis `DEEP_AGENTS_*`."},
+    {"id": "noise", "kind": "code", "path": "src/agents/shared/tools/vector_db/pinecone_client.py:14", "used_for": "Evidência de ruído: o projeto já cala o `httpx` à mão para WARNING."},
+    {"id": "rich", "kind": "doc", "path": "rich 15.0.0 instalado (Console, Text, Panel, Style.parse, logging.RichHandler)", "used_for": "Medido: sem terminal sai texto puro; `NO_COLOR` respeitado; `soft_wrap=True` não quebra linhas; `Text` não interpreta markup nem colore números; `Console.file` segue o `sys.stderr` atual."},
+    {"id": "probe-shadow", "kind": "data", "path": "scratchpad/probe/proj (cópia mínima com src/logging/__init__.py)", "used_for": "Medido: pelo Play e por `python -m` a partir da raiz, `import logging` continua sendo a biblioteca padrão; com o diretório atual em `src/` ou `src/` no `sys.path`, o pacote do projeto esconde a biblioteca padrão."},
+    {"id": "standards", "kind": "convention", "path": "src/CLAUDE.md e preferências registradas", "used_for": "Docstrings curtas em português, sem comentários, erro tratado e registrado em todo método, classes testáveis sozinhas com teste no fim do arquivo, guia de teste na docstring do módulo, botão Play."}
+  ],
+  "requirements": [
+    {"id": "R1", "text": "Um módulo central em `src/logging` que, chamado uma vez pela aplicação, faz todos os módulos mostrarem no terminal o que acontece na execução.", "source": "chat", "covered_by": ["LogManager.setup", "ConsoleHandler.emit"]},
+    {"id": "R2", "text": "Escolher o que aparece por nível (só erros, só os principais, info, debug) ao chamar o módulo.", "source": "chat", "covered_by": ["LogManager.setup", "LogManager._parse_level"]},
+    {"id": "R3", "text": "Variável de ambiente `DEEP_AGENTS_LOG_LEVEL` deixa a aplicação inteira verbosa sem mexer em módulo nenhum; sem ela, vale o nível do código, que por padrão mostra só os principais (WARNING para cima).", "source": "chat", "covered_by": ["LogManager._resolve_level", "flow:env_set", "flow:env_valid"]},
+    {"id": "R4", "text": "Cores por importância: o mais importante em destaque, o corpo das mensagens comuns em cinza escuro, cada parte da linha (hora, nível, origem, mensagem) com cor própria.", "source": "chat", "covered_by": ["LogTheme", "LevelStyle", "ConsoleHandler._render"]},
+    {"id": "R5", "text": "Linhas verbosas e fáceis de ler: hora com milissegundos, nível, módulo de origem, mensagem, traceback quando houver exceção.", "source": "chat", "covered_by": ["ConsoleHandler._render", "ConsoleHandler._exception_text"]},
+    {"id": "R6", "text": "Capa (cabeçalho) personalizável exibida quando a aplicação sobe, por exemplo uma API.", "source": "chat", "covered_by": ["Banner", "LogManager.show_banner"]},
+    {"id": "R7", "text": "Os módulos existentes continuam usando `logging.getLogger(...)` da biblioteca padrão, sem alteração.", "source": "callers", "covered_by": ["LogManager._install"]},
+    {"id": "R8", "text": "Um problema ao mostrar um log nunca derruba a aplicação.", "source": "standards", "covered_by": ["ConsoleHandler.emit", "LogManager.show_banner"]},
+    {"id": "R9", "text": "Saída redirecionada para arquivo ou pipe sai sem códigos de cor e sem quebras de linha artificiais.", "source": "rich", "covered_by": ["ConsoleHandler.emit"]},
+    {"id": "R10", "text": "Cada classe testável sozinha, sem terminal real e sem custo, com teste no fim do próprio arquivo rodável pelo Play.", "source": "standards", "covered_by": ["LogManager.__init__", "ConsoleHandler.__init__"]}
+  ],
+  "constraints": [
+    {"id": "PADROES", "source": "standards", "statement": "Docstrings curtas, nenhum comentário, erro tratado e registrado em todo método, classes desacopladas e testáveis, guia de teste na docstring do módulo.", "status": "accepted", "how": "Cada arquivo do pacote tem docstring de módulo com o comando de teste e um bloco `__main__` com asserts; dependências (console, ambiente, tema) entram pelo construtor. Exceção explícita: dentro do `emit` o erro não pode ser registrado com `logging` (recursão), por isso vai para `Handler.handleError`, a via da biblioteca padrão.", "elements": ["LogManager.__init__", "ConsoleHandler.emit", "LogTheme"]},
+    {"id": "CAMADAS", "source": "standards", "statement": "Projeto em três camadas (harness, montagem de agentes, front-end) que devem continuar separadas.", "status": "accepted", "how": "O pacote não importa nada de `src.*`: é uma folha que qualquer camada pode usar; quem decide nível e capa é o ponto de entrada de cada front-end.", "elements": ["LogManager"]}
+  ],
+  "flows": [
+    {
+      "id": "setup",
+      "title": "Ligar os logs quando a aplicação sobe",
+      "caption": "Roda uma vez por processo, no ponto de entrada (API, CLI, script). Chamar de novo troca a configuração sem duplicar linhas.",
+      "nodes": [
+        {"id": "start_app", "kind": "start", "text": "Ponto de entrada chama setup(level, levels)", "row": 0, "col": 1},
+        {"id": "check_code", "kind": "decision", "text": "Nível do código válido?", "row": 1, "col": 1, "implemented_by": ["LogManager._parse_level"]},
+        {"id": "fail_code", "kind": "fail", "text": "Configuração recusada: LoggingSetupError com os valores aceitos", "row": 1, "col": 2},
+        {"id": "env_set", "kind": "decision", "text": "DEEP_AGENTS_LOG_LEVEL preenchida?", "row": 2, "col": 1, "implemented_by": ["LogManager._resolve_level"]},
+        {"id": "env_valid", "kind": "decision", "text": "Valor da variável válido?", "row": 3, "col": 2, "implemented_by": ["LogManager._resolve_level"]},
+        {"id": "use_env", "kind": "step", "text": "Usar o nível da variável", "row": 4, "col": 2, "implemented_by": ["LogManager._resolve_level"]},
+        {"id": "use_code", "kind": "step", "text": "Usar o nível do código (padrão WARNING)", "row": 4, "col": 0, "implemented_by": ["LogManager._resolve_level"]},
+        {"id": "install", "kind": "step", "text": "Trocar o handler colorido do logger raiz e aplicar o nível", "row": 5, "col": 1, "implemented_by": ["LogManager._install", "LogManager.setup"]},
+        {"id": "quiet", "kind": "step", "text": "Aplicar níveis por logger (bibliotecas ruidosas + pedidos)", "row": 6, "col": 1, "implemented_by": ["LogManager.setup"]},
+        {"id": "warn_env", "kind": "step", "text": "Avisar em WARNING se a variável era inválida", "row": 7, "col": 1, "implemented_by": ["LogManager.setup"]},
+        {"id": "banner", "kind": "step", "text": "Mostrar a capa (quem chamou decide)", "row": 8, "col": 1, "implemented_by": ["LogManager.show_banner", "Banner.render"]},
+        {"id": "ready", "kind": "end", "text": "Logs ativos para todos os módulos", "row": 9, "col": 1}
+      ],
+      "edges": [
+        {"from": "start_app", "to": "check_code"},
+        {"from": "check_code", "to": "fail_code", "label": "não"},
+        {"from": "check_code", "to": "env_set", "label": "sim"},
+        {"from": "env_set", "to": "use_code", "label": "não", "from_side": "left", "to_side": "top"},
+        {"from": "env_set", "to": "env_valid", "label": "sim", "from_side": "right", "to_side": "top"},
+        {"from": "env_valid", "to": "use_env", "label": "sim"},
+        {"from": "env_valid", "to": "use_code", "label": "não (guarda aviso)", "from_side": "left", "to_side": "right"},
+        {"from": "use_env", "to": "install", "from_side": "bottom", "to_side": "right"},
+        {"from": "use_code", "to": "install", "from_side": "bottom", "to_side": "left"},
+        {"from": "install", "to": "quiet"},
+        {"from": "quiet", "to": "warn_env"},
+        {"from": "warn_env", "to": "banner"},
+        {"from": "banner", "to": "ready"}
+      ]
+    },
+    {
+      "id": "record",
+      "title": "Um log a caminho da tela",
+      "caption": "Roda a cada chamada `logger.info(...)`, `logger.error(...)` etc. em qualquer módulo, em qualquer thread.",
+      "nodes": [
+        {"id": "rec_start", "kind": "start", "text": "Módulo chama logger.<nível>(mensagem)", "row": 0, "col": 1},
+        {"id": "rec_level", "kind": "decision", "text": "Nível ≥ limite do logger?", "row": 1, "col": 1, "implemented_by": ["LogManager.setup"]},
+        {"id": "rec_drop", "kind": "end", "text": "Descartado sem montar nada", "row": 1, "col": 2},
+        {"id": "rec_line", "kind": "step", "text": "Montar a linha: hora, nível, origem, mensagem com cores do tema", "row": 2, "col": 1, "implemented_by": ["ConsoleHandler._render", "LogTheme.style_for"]},
+        {"id": "rec_exc", "kind": "decision", "text": "Veio exceção?", "row": 3, "col": 1, "implemented_by": ["ConsoleHandler._exception_text"]},
+        {"id": "rec_trace", "kind": "step", "text": "Anexar o traceback, em cor discreta", "row": 4, "col": 0, "implemented_by": ["ConsoleHandler._exception_text"]},
+        {"id": "rec_write", "kind": "step", "text": "Escrever no stderr (sem cores se não for terminal)", "row": 5, "col": 1, "implemented_by": ["ConsoleHandler.emit"]},
+        {"id": "rec_ok", "kind": "decision", "text": "Montou e escreveu?", "row": 6, "col": 1, "implemented_by": ["ConsoleHandler.emit"]},
+        {"id": "rec_fail", "kind": "fail", "text": "Aviso \"--- Logging error ---\" no stderr; aplicação segue", "row": 6, "col": 2},
+        {"id": "rec_done", "kind": "end", "text": "Linha exibida", "row": 7, "col": 1}
+      ],
+      "edges": [
+        {"from": "rec_start", "to": "rec_level"},
+        {"from": "rec_level", "to": "rec_drop", "label": "não"},
+        {"from": "rec_level", "to": "rec_line", "label": "sim"},
+        {"from": "rec_line", "to": "rec_exc"},
+        {"from": "rec_exc", "to": "rec_trace", "label": "sim", "from_side": "left", "to_side": "top"},
+        {"from": "rec_exc", "to": "rec_write", "label": "não"},
+        {"from": "rec_trace", "to": "rec_write", "from_side": "bottom", "to_side": "left"},
+        {"from": "rec_write", "to": "rec_ok"},
+        {"from": "rec_ok", "to": "rec_fail", "label": "não"},
+        {"from": "rec_ok", "to": "rec_done", "label": "sim"}
+      ]
+    }
+  ],
+  "scenarios": [
+    {"id": "S1", "kind": "main", "situation": "A API sobe com `setup()` sem argumentos e sem a variável de ambiente.", "expected": "Aparecem só WARNING, ERROR e CRITICAL de todos os módulos, coloridos; a capa aparece antes.", "handled_by": ["LogManager.setup", "LogManager.show_banner"], "evidence": "assumed"},
+    {"id": "S2", "kind": "main", "situation": "`DEEP_AGENTS_LOG_LEVEL=INFO` no `.env` ou no terminal, sem mudar código.", "expected": "Todos os módulos passam a mostrar INFO; a capa pode exibir \"logs: INFO\" com o valor que `setup` devolve.", "handled_by": ["LogManager._resolve_level"], "evidence": "read"},
+    {"id": "S3", "kind": "alternative", "situation": "`DEEP_AGENTS_LOG_LEVEL=DEBUG` para investigar um problema.", "expected": "DEBUG de todos os módulos do projeto; `httpx` e `httpcore` continuam em WARNING para não inundar a tela.", "handled_by": ["LogManager.setup"], "evidence": "read"},
+    {"id": "S4", "kind": "alternative", "situation": "Um ponto de entrada quer calar um módulo barulhento: `setup(levels={\"deep_agents.tracing\": \"ERROR\"})`.", "expected": "Esse logger e os filhos dele só mostram ERROR para cima; o resto segue o nível geral.", "handled_by": ["LogManager.setup"], "evidence": "documented"},
+    {"id": "S5", "kind": "edge", "situation": "`DEEP_AGENTS_LOG_LEVEL=verboso` (valor que não existe).", "expected": "Não derruba a aplicação: vale o nível do código e sai um WARNING dizendo o valor recusado e os aceitos.", "handled_by": ["LogManager._resolve_level", "LogManager.setup"], "evidence": "assumed"},
+    {"id": "S6", "kind": "edge", "situation": "Variável com espaços ou minúsculas (` info `) ou vazia (`DEEP_AGENTS_LOG_LEVEL=`).", "expected": "` info ` vale INFO; vazia conta como não definida.", "handled_by": ["LogManager._resolve_level", "LogManager._parse_level"], "evidence": "assumed"},
+    {"id": "S7", "kind": "failure", "situation": "O código passa `setup(level=\"TUDO\")`.", "expected": "`LoggingSetupError` na subida, com a lista de valores aceitos: é erro de quem programou, aparece na primeira execução.", "handled_by": ["LogManager._parse_level"], "error": "LoggingSetupError", "evidence": "assumed"},
+    {"id": "S8", "kind": "edge", "situation": "`setup` chamado duas vezes no mesmo processo (testes, reinício interno).", "expected": "Uma linha por log, nunca duas: o handler anterior do módulo é removido e fechado antes de pôr o novo.", "handled_by": ["LogManager._install"], "evidence": "read"},
+    {"id": "S9", "kind": "edge", "situation": "Saída redirecionada: `... 2> logs.txt` ou pipe.", "expected": "Arquivo sem códigos de cor e sem quebras no meio das linhas longas.", "handled_by": ["ConsoleHandler.emit"], "evidence": "measured"},
+    {"id": "S10", "kind": "edge", "situation": "Mensagem com colchetes, como `lista [red] recebida` ou um JSON.", "expected": "Impressa literalmente, sem virar markup do rich nem perder texto.", "handled_by": ["ConsoleHandler._render"], "evidence": "measured"},
+    {"id": "S11", "kind": "edge", "situation": "Mensagem com várias linhas (um prompt, uma tabela).", "expected": "As linhas seguintes começam alinhadas com a coluna da mensagem, para não parecerem logs novos.", "handled_by": ["ConsoleHandler._render"], "evidence": "assumed"},
+    {"id": "S12", "kind": "failure", "situation": "Chamada com argumentos errados: `logger.info(\"%s e %s\", 1)`.", "expected": "A biblioteca padrão escreve \"--- Logging error ---\" com a linha do erro; a aplicação continua.", "handled_by": ["ConsoleHandler.emit"], "evidence": "documented"},
+    {"id": "S13", "kind": "failure", "situation": "Tema personalizado com cor inválida (`\"vermelhoo\"`).", "expected": "`LoggingSetupError` ao criar o tema, citando o campo; nunca um erro repetido a cada log.", "handled_by": ["LogTheme"], "error": "LoggingSetupError", "evidence": "documented"},
+    {"id": "S14", "kind": "edge", "situation": "Logger com handler próprio e `propagate = False` (servidor web hoje, parser).", "expected": "Continua no formato antigo até ser adotado; o plano troca a configuração do servidor web por `LogManager`.", "handled_by": ["LogManager.setup"], "evidence": "read"},
+    {"id": "S15", "kind": "edge", "situation": "Log com exceção (`logger.exception(...)` ou `exc_info=True`).", "expected": "A linha normal, e abaixo o traceback em cor discreta.", "handled_by": ["ConsoleHandler._exception_text"], "evidence": "assumed"},
+    {"id": "S16", "kind": "edge", "situation": "Várias threads logando ao mesmo tempo (`ThreadingHTTPServer`, streaming).", "expected": "Linhas inteiras, sem mistura: o `Handler.handle` da biblioteca padrão segura uma trava por handler.", "handled_by": ["ConsoleHandler.emit"], "evidence": "documented"},
+    {"id": "S17", "kind": "edge", "situation": "Nível personalizado (ex.: 25) registrado por alguma biblioteca.", "expected": "Usa o estilo do nível definido imediatamente abaixo (INFO) e o nome do nível no rótulo.", "handled_by": ["LogTheme.style_for"], "evidence": "assumed"},
+    {"id": "S18", "kind": "operational", "situation": "Rodar um arquivo de `src/logging` pelo botão Play ou `python -m src.logging.manager` da raiz.", "expected": "Funciona; `import logging` continua sendo a biblioteca padrão.", "handled_by": ["external:Python"], "evidence": "measured"},
+    {"id": "S19", "kind": "operational", "situation": "Alguém roda com o diretório atual em `src/` ou coloca `src/` no `sys.path`.", "expected": "Quebra: o pacote `src/logging` esconde o `logging` da biblioteca padrão. Não é tratado; fica registrado (item 1 de \"A conferir\").", "handled_by": ["external:Python"], "evidence": "measured"},
+    {"id": "S20", "kind": "operational", "situation": "CLI usando `rich.Live` enquanto um módulo loga.", "expected": "A linha sai acima da área ao vivo, porque o `Console` do módulo escreve no `sys.stderr` atual, que o `Live` redireciona.", "handled_by": ["ConsoleHandler.emit"], "evidence": "read"},
+    {"id": "S21", "kind": "operational", "situation": "Testar sem terminal: `LogManager(console=Console(file=StringIO()), environ={})`.", "expected": "Tudo verificável por texto, sem cor, sem tocar no ambiente real.", "handled_by": ["LogManager.__init__"], "evidence": "measured"},
+    {"id": "S22", "kind": "edge", "situation": "Capa num terminal estreito ou fora de terminal.", "expected": "O painel se ajusta à largura; fora de terminal sai como texto puro.", "handled_by": ["Banner.render"], "evidence": "documented"},
+    {"id": "S23", "kind": "failure", "situation": "A capa falha ao desenhar (cor inválida passada em `accent`, console fechado).", "expected": "Sai um ERROR com a causa e a aplicação sobe assim mesmo: a capa é decoração.", "handled_by": ["LogManager.show_banner"], "evidence": "assumed"}
+  ],
+  "classes": [
+    {
+      "name": "LogManager", "file": "manager.py", "row": 0, "col": 1,
+      "responsibility": "Decide o nível efetivo da aplicação e liga a saída colorida no logger raiz, uma vez por processo.",
+      "changes_when": "Muda a política de configuração: de onde vem o nível, quais bibliotecas ficam caladas, onde o handler é instalado.",
+      "why": "É a porta de entrada pedida: os pontos de entrada chamam `setup` e `show_banner` e nada mais; os 41 módulos que já logam não sabem que ele existe.",
+      "isolated_test": "`LogManager(console=Console(file=StringIO()), environ={\"DEEP_AGENTS_LOG_LEVEL\": \"info\"}).setup()` devolve `\"INFO\"`; um `logging.getLogger(\"x\").info(\"oi\")` aparece no buffer; com `environ={}` não aparece.",
+      "attributes": [
+        {"name": "_console", "type": "Console", "visibility": "-", "why": "O mesmo console serve ao handler e à capa, para a capa e os logs saírem no mesmo destino e na mesma ordem."},
+        {"name": "_theme", "type": "LogTheme", "visibility": "-", "why": "Guardado para entregar ao handler criado em cada `setup`."},
+        {"name": "_environ", "type": "Mapping[str, str]", "visibility": "-", "why": "O ambiente é dependência escondida; recebido no construtor, o teste passa um dicionário e não mexe no `os.environ` real."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+",
+         "params": [
+           {"name": "console", "type": "Console | None", "default": "None", "why": "Os pontos de entrada omitem (vira `Console(stderr=True)`, logs no stderr para não misturar com a saída do programa); os testes passam um console sobre `StringIO`."},
+           {"name": "theme", "type": "LogTheme", "default": "DEFAULT_THEME", "why": "Quase todos usam o padrão; quem quiser outras cores passa `replace(DEFAULT_THEME, ...)`."},
+           {"name": "environ", "type": "Mapping[str, str] | None", "default": "None", "why": "`None` vira `os.environ`, lido na hora do `setup` (depois do `load_dotenv` que acontece no import do harness); os testes passam um dicionário."}
+         ],
+         "does": "Guarda as três dependências. Não instala nada nem lê o ambiente.",
+         "why": "Construtor sem efeito: criar o objeto num teste não altera o logging do processo.",
+         "used_by": ["external:pontos de entrada (servidor web, CLI, scripts)"]},
+        {"name": "setup", "visibility": "+",
+         "params": [
+           {"name": "level", "type": "str | int", "default": "\"WARNING\"", "why": "O nível que o código quer quando o ambiente não diz nada. Padrão WARNING = \"só os principais\", como pedido; o servidor web pode passar `\"INFO\"` se quiser as linhas de execução sempre."},
+           {"name": "levels", "type": "Mapping[str, str | int] | None", "default": "None", "why": "Níveis por logger para calar ou abrir um módulo específico; a maioria omite, quem tem um módulo barulhento passa."}
+         ],
+         "returns": "str", "returns_why": "O nome do nível efetivo (\"INFO\"), para o ponto de entrada mostrar na capa de onde veio a verbosidade.",
+         "raises": ["LoggingSetupError"],
+         "does": "1) `_resolve_level(level)` → nível e aviso opcional. 2) Cria `ConsoleHandler(self._console, self._theme)` e chama `_install`. 3) `root.setLevel(nível)`. 4) Aplica `QUIET_LOGGERS` (`httpx`, `httpcore` em WARNING) e depois `levels` por cima, cada valor validado por `_parse_level`. 5) Se havia aviso, `logger.warning` com o valor recusado e os aceitos. 6) `logger.debug` com nível e origem. Devolve o nome do nível.",
+         "why": "Concentra a ordem que importa (validar antes de instalar, instalar antes de avisar, para o aviso já sair colorido) num só lugar chamado pelos pontos de entrada.",
+         "used_by": ["external:pontos de entrada (servidor web, CLI, scripts)", "flow:install", "flow:quiet", "flow:warn_env"]},
+        {"name": "show_banner", "visibility": "+",
+         "params": [{"name": "banner", "type": "Banner", "why": "A capa montada pelo ponto de entrada com os próprios dados (nome, versão, endereço, nível); cada aplicação tem a sua."}],
+         "returns": "None",
+         "does": "Imprime `banner.render()` no `_console`. Qualquer exceção vira `logger.error` com a causa e não é relançada.",
+         "why": "Fica no gerenciador porque usa o mesmo console dos logs; separado de `setup` porque nem todo ponto de entrada quer capa (scripts curtos, testes).",
+         "used_by": ["external:pontos de entrada (servidor web, CLI, scripts)", "flow:banner"]},
+        {"name": "_resolve_level", "visibility": "-",
+         "params": [{"name": "level", "type": "str | int", "why": "O nível do código, usado quando a variável falta ou é inválida."}],
+         "returns": "tuple[int, str | None]", "returns_why": "O nível efetivo e, se a variável foi recusada, o texto do aviso; o aviso só é emitido depois de instalar o handler.",
+         "raises": ["LoggingSetupError"],
+         "does": "Valida `level` primeiro (erro de código falha sempre, com ou sem variável). Lê `ENV_VAR` de `_environ`, faz `strip()`; vazio = ausente → nível do código. Valor válido → ele vence o código. Inválido → nível do código + aviso.",
+         "why": "É a regra pedida (variável com fallback) isolada num método só, testável com dicionários.",
+         "used_by": ["LogManager.setup", "flow:env_set", "flow:env_valid", "flow:use_env", "flow:use_code"]},
+        {"name": "_parse_level", "visibility": "-",
+         "params": [{"name": "value", "type": "str | int", "why": "Vem do código, da variável ou de `levels`; os três precisam da mesma regra."}],
+         "returns": "int",
+         "raises": ["LoggingSetupError"],
+         "does": "Aceita `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` sem diferença de maiúsculas e os inteiros correspondentes (10–50). Qualquer outra coisa → `LoggingSetupError` listando os aceitos.",
+         "why": "`logging.getLevelName` devolve texto para valores desconhecidos em vez de falhar; a validação explícita transforma erro de digitação em mensagem clara.",
+         "used_by": ["LogManager._resolve_level", "LogManager.setup", "flow:check_code"]},
+        {"name": "_install", "visibility": "-",
+         "params": [{"name": "handler", "type": "ConsoleHandler", "why": "O handler novo, já com o tema e o console."}],
+         "returns": "None",
+         "does": "No logger raiz, remove e fecha todo handler cujo nome é `HANDLER_NAME`, depois adiciona `handler`. Handlers de outros (pytest, basicConfig) ficam.",
+         "why": "Garante uma linha por log mesmo com `setup` repetido, sem apagar handlers que não são do módulo.",
+         "used_by": ["LogManager.setup", "flow:install"]}
+      ]
+    },
+    {
+      "name": "ConsoleHandler", "file": "console_handler.py", "row": 1, "col": 0,
+      "responsibility": "Transforma cada registro de log numa linha colorida e a escreve no console.",
+      "changes_when": "Muda o formato da linha: ordem das colunas, alinhamento, como o traceback aparece.",
+      "why": "É o único ponto que os 41 módulos atingem sem saber: a biblioteca padrão entrega cada `LogRecord` ao `emit`.",
+      "isolated_test": "`ConsoleHandler(Console(file=buf, width=200), DEFAULT_THEME)` ligado a um logger de teste; `logger.error(\"falhou [x]\")` deixa em `buf` uma linha com `ERROR`, o nome do logger e `falhou [x]` literal.",
+      "attributes": [
+        {"name": "_console", "type": "Console", "visibility": "-", "why": "Destino da escrita; o `rich` cuida de cor no terminal, texto puro fora dele e Windows."},
+        {"name": "_theme", "type": "LogTheme", "visibility": "-", "why": "Cores de cada parte da linha."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+",
+         "params": [
+           {"name": "console", "type": "Console", "why": "Recebido pronto do `LogManager`, o mesmo da capa."},
+           {"name": "theme", "type": "LogTheme", "why": "Recebido pronto; o handler não escolhe cores."}
+         ],
+         "does": "Chama `Handler.__init__()`, dá o nome `HANDLER_NAME` (é por ele que `_install` acha a instância anterior) e guarda console e tema.",
+         "why": "Nome fixo no próprio handler para a troca idempotente não depender de quem o criou.",
+         "used_by": ["LogManager.setup"]},
+        {"name": "emit", "visibility": "+",
+         "params": [{"name": "record", "type": "LogRecord", "why": "Entregue pela biblioteca padrão, já filtrado por nível, com a trava do handler segura."}],
+         "returns": "None",
+         "does": "`self._console.print(self._render(record), soft_wrap=True)`. `except Exception` → `self.handleError(record)`; `KeyboardInterrupt` passa.",
+         "why": "Contrato de `logging.Handler`. `soft_wrap=True` evita quebras inseridas quando a saída vai para arquivo (medido). Erro vai para `handleError` porque registrar com `logging` dentro do próprio handler entraria em recursão.",
+         "used_by": ["external:logging (Handler.handle)", "flow:rec_write", "flow:rec_ok"]},
+        {"name": "_render", "visibility": "-",
+         "params": [{"name": "record", "type": "LogRecord", "why": "Tudo o que a linha mostra vem dele: `created`, `levelno`, `levelname`, `name`, `getMessage()`, `exc_info`."}],
+         "returns": "Text",
+         "does": "Monta um `Text`: hora local `HH:MM:SS.mmm` (estilo `time`), rótulo do nível com 7 colunas (estilo `badge`), nome do logger (estilo `origin`), mensagem (estilo `message` do nível). Linhas seguintes de mensagem multilinha recebem um recuo do tamanho do prefixo. Se `_exception_text` devolve algo, vai numa nova linha.",
+         "why": "Usa `Text.append` e não markup: colchetes da mensagem saem literais (medido). Separado de `emit` para o teste ler o texto sem escrever.",
+         "used_by": ["ConsoleHandler.emit", "flow:rec_line"]},
+        {"name": "_exception_text", "visibility": "-",
+         "params": [{"name": "record", "type": "LogRecord", "why": "Precisa de `exc_info` e `stack_info`."}],
+         "returns": "Text | None", "returns_why": "`None` quando não há exceção nem pilha, o caso comum.",
+         "does": "Com `exc_info`, formata por `traceback.format_exception`; acrescenta `stack_info` se houver; aplica o estilo `traceback` do tema.",
+         "why": "O traceback tem regra própria (cor discreta, só quando existe) e é o trecho que mais cresce; isolado fica fácil de mudar para `rich.traceback` se for pedido.",
+         "used_by": ["ConsoleHandler._render", "flow:rec_exc", "flow:rec_trace"]}
+      ]
+    },
+    {
+      "name": "Handler", "file": "logging (biblioteca padrão)", "row": 2, "col": 0, "existing": true,
+      "why": "Base que liga o `ConsoleHandler` ao sistema de logs que o projeto inteiro já usa: trava por handler, filtro por nível e `handleError`.",
+      "methods": [
+        {"name": "handleError", "visibility": "+", "params": [{"name": "record", "type": "LogRecord", "why": "O registro que falhou."}], "returns": "None",
+         "does": "Escreve \"--- Logging error ---\" e o traceback no stderr quando `logging.raiseExceptions` é verdadeiro; nunca relança.",
+         "why": "Política padrão de falha de log: a aplicação segue.", "used_by": ["ConsoleHandler.emit", "flow:rec_fail"]}
+      ]
+    },
+    {
+      "name": "LogTheme", "stereotype": "dataclass frozen", "file": "theme.py", "row": 1, "col": 1,
+      "responsibility": "Guarda as cores de cada parte da linha e de cada nível.",
+      "changes_when": "Alguém quer outra paleta.",
+      "why": "As cores pedidas (cinza escuro para mensagens comuns, destaque para o importante) ficam num valor que se troca sem mexer no handler.",
+      "isolated_test": "`DEFAULT_THEME.style_for(25).label == \"INFO\"`; `LogTheme(time=\"vermelhoo\", ...)` levanta `LoggingSetupError`.",
+      "attributes": [
+        {"name": "time", "type": "str", "visibility": "+", "default": "\"grey35\"", "why": "A hora é referência, não conteúdo: a cor mais apagada."},
+        {"name": "origin", "type": "str", "visibility": "+", "default": "\"grey46\"", "why": "O módulo de origem precisa ser achado, mas não competir com a mensagem."},
+        {"name": "traceback", "type": "str", "visibility": "+", "default": "\"grey50\"", "why": "Traceback longo em cor discreta para o ERROR acima continuar sendo o que chama a atenção."},
+        {"name": "levels", "type": "Mapping[int, LevelStyle]", "visibility": "+", "why": "Um estilo por nível; chave numérica para casar com `record.levelno`."}
+      ],
+      "methods": [
+        {"name": "__post_init__", "visibility": "+", "params": [], "returns": "None", "raises": ["LoggingSetupError"],
+         "does": "Passa cada estilo (os três acima e os de cada `LevelStyle`) por `rich.style.Style.parse`; `StyleSyntaxError` vira `LoggingSetupError` com o nome do campo. Exige pelo menos um nível.",
+         "why": "Sem isso uma cor errada só aparece no primeiro log, e em todos os seguintes, como \"Logging error\".",
+         "used_by": ["external:dataclasses (criação do tema)"]},
+        {"name": "style_for", "visibility": "+",
+         "params": [{"name": "levelno", "type": "int", "why": "O número do nível do registro."}],
+         "returns": "LevelStyle",
+         "does": "Estilo exato se existir; senão o do maior nível definido abaixo de `levelno`; senão o do menor definido.",
+         "why": "Cobre níveis personalizados de bibliotecas sem obrigar o tema a conhecê-los.",
+         "used_by": ["ConsoleHandler._render", "flow:rec_line"]}
+      ]
+    },
+    {
+      "name": "LevelStyle", "stereotype": "dataclass frozen", "file": "theme.py", "row": 2, "col": 1,
+      "responsibility": "Descreve como um nível aparece: rótulo, cor do rótulo, cor da mensagem.",
+      "changes_when": "Muda o visual de um nível.",
+      "why": "Os três valores andam juntos por nível; num dicionário solto a ordem e os nomes viram convenção que ninguém valida.",
+      "isolated_test": "`LevelStyle(\"INFO\", \"bold #38bdf8\", \"grey62\")` cria; usado só através do `LogTheme`.",
+      "attributes": [
+        {"name": "label", "type": "str", "visibility": "+", "why": "Texto curto do nível (`INFO`, `WARN`, `ERROR`)."},
+        {"name": "badge", "type": "str", "visibility": "+", "why": "Estilo do rótulo: é o que salta aos olhos em ERROR/CRITICAL (fundo vermelho)."},
+        {"name": "message", "type": "str", "visibility": "+", "why": "Estilo da mensagem: cinza escuro em DEBUG/INFO, amarelo em WARNING, vermelho claro em negrito em ERROR."}
+      ],
+      "methods": []
+    },
+    {
+      "name": "Banner", "stereotype": "dataclass frozen", "file": "banner.py", "row": 1, "col": 2,
+      "responsibility": "Descreve e desenha a capa de uma aplicação.",
+      "changes_when": "Muda o visual da capa ou o que ela pode mostrar.",
+      "why": "Cada aplicação (API, CLI, scripts) monta a sua com os próprios dados e o mesmo visual; a capa da CLI de hoje é amarrada às letras de DEEP AGENTS CLI.",
+      "isolated_test": "`Console(file=buf, width=60).print(Banner(\"Deep Agents API\", version=\"0.1.0\", details={\"endereço\": \"http://127.0.0.1:8000\"}).render())` deixa título, versão e endereço em `buf`.",
+      "attributes": [
+        {"name": "title", "type": "str", "visibility": "+", "why": "Nome da aplicação, em destaque. Obrigatório."},
+        {"name": "subtitle", "type": "str", "visibility": "+", "default": "\"\"", "why": "Uma frase do que a aplicação é; opcional."},
+        {"name": "version", "type": "str", "visibility": "+", "default": "\"\"", "why": "Versão ao lado do título; opcional."},
+        {"name": "details", "type": "Mapping[str, str]", "visibility": "+", "default": "{}", "why": "Pares mostrados como tabela (endereço, agente, modelo, nível dos logs); é o que torna a capa útil além de bonita."},
+        {"name": "art", "type": "str", "visibility": "+", "default": "\"\"", "why": "Arte ASCII opcional acima do título (gerada em qualquer site de figlet), sem o módulo precisar de uma fonte."},
+        {"name": "accent", "type": "str", "visibility": "+", "default": "\"#7a6cff\"", "why": "Cor da borda, da arte e do título; uma cor por aplicação ajuda a distinguir terminais abertos lado a lado."}
+      ],
+      "methods": [
+        {"name": "__post_init__", "visibility": "+", "params": [], "returns": "None", "raises": ["LoggingSetupError"],
+         "does": "Recusa `title` vazio e `accent` que `Style.parse` não aceita.",
+         "why": "Erro de configuração aparece onde a capa é criada, não no meio da subida.",
+         "used_by": ["external:dataclasses (criação da capa)"]},
+        {"name": "render", "visibility": "+", "params": [], "returns": "Panel",
+         "does": "Monta um `Panel` com borda `accent`: arte (se houver), título em negrito + versão apagada, subtítulo, e uma `Table.grid` com chave em cinza e valor claro para cada item de `details`.",
+         "why": "Devolve um objeto em vez de imprimir: o teste e o `LogManager` decidem onde ele sai.",
+         "used_by": ["LogManager.show_banner", "flow:banner"]}
+      ]
+    },
+    {
+      "name": "Console", "file": "rich.console", "row": 0, "col": 0, "existing": true,
+      "why": "Já é dependência do projeto e resolve o que seria código nosso: cores no Windows, texto puro fora de terminal, `NO_COLOR`, largura, painéis.",
+      "methods": [
+        {"name": "print", "visibility": "+", "params": [{"name": "renderable", "type": "Text | Panel", "why": "A linha ou a capa."}, {"name": "soft_wrap", "type": "bool", "default": "False", "why": "`True` nas linhas de log para não quebrar em arquivo."}], "returns": "None",
+         "does": "Escreve no `file` atual (`sys.stderr` quando `stderr=True`), com ou sem cor conforme o destino.",
+         "why": "Saída única de logs e capa.", "used_by": ["ConsoleHandler.emit", "LogManager.show_banner"]}
+      ]
+    }
+  ],
+  "relations": [
+    {"from": "LogManager", "to": "ConsoleHandler", "kind": "creates", "label": "cria e instala", "why": "Um handler novo a cada `setup`, com o tema e o console atuais; o antigo é removido por nome.", "from_side": "left", "to_side": "top"},
+    {"from": "LogManager", "to": "Console", "kind": "aggregates", "label": "escreve a capa", "why": "Recebido ou criado no construtor; compartilhado com o handler para capa e logs saírem juntos."},
+    {"from": "LogManager", "to": "LogTheme", "kind": "aggregates", "label": "guarda", "why": "Só repassa ao handler; ficar no gerenciador permite trocar o tema sem tocar nos pontos de entrada."},
+    {"from": "LogManager", "to": "Banner", "kind": "uses", "label": "show_banner(banner)", "why": "Recebe a capa pronta e pede `render()`; não sabe como ela é desenhada."},
+    {"from": "ConsoleHandler", "to": "Handler", "kind": "inherits", "label": "", "why": "É a forma de entrar no logging que os módulos já usam; `ConsoleHandler` cumpre todo o contrato de `Handler` (só sobrescreve `emit`)."},
+    {"from": "ConsoleHandler", "to": "Console", "kind": "aggregates", "label": "print(linha)", "why": "Escreve cada linha no mesmo console da capa."},
+    {"from": "ConsoleHandler", "to": "LogTheme", "kind": "aggregates", "label": "style_for(levelno)", "why": "Pergunta a cor de cada parte da linha."},
+    {"from": "LogTheme", "to": "LevelStyle", "kind": "composes", "label": "um por nível", "multiplicity": "1..*", "why": "Os estilos de nível só existem dentro do tema; imutáveis, criados junto com ele."}
+  ],
+  "errors": [
+    {"name": "LoggingSetupError", "parent": "ValueError", "when": "Nível inválido no código ou em `levels`, cor inválida no tema ou na capa, capa sem título.", "action": "Quem programou corrige o valor; aparece na primeira execução, com os valores aceitos na mensagem. Valor inválido na variável de ambiente NÃO gera este erro: vira aviso e fallback."}
+  ],
+  "sequences": [
+    {"id": "startup", "title": "A API sobe com DEEP_AGENTS_LOG_LEVEL=INFO", "caption": "O ponto de entrada configura, mostra a capa com o nível devolvido e segue.",
+     "participants": ["external:ponto de entrada", "LogManager", "ConsoleHandler", "Banner", "Console"],
+     "messages": [
+       {"from": "external:ponto de entrada", "to": "LogManager", "text": "setup(\"WARNING\")", "kind": "call"},
+       {"from": "LogManager", "to": "LogManager", "text": "_resolve_level(\"WARNING\")", "kind": "call"},
+       {"from": "LogManager", "to": "LogManager", "text": "_parse_level(\"info\")", "kind": "call"},
+       {"from": "LogManager", "to": "ConsoleHandler", "text": "__init__(console, theme)", "kind": "call"},
+       {"from": "LogManager", "to": "LogManager", "text": "_install(handler)", "kind": "call"},
+       {"from": "LogManager", "to": "external:ponto de entrada", "text": "\"INFO\"", "kind": "return"},
+       {"from": "external:ponto de entrada", "to": "LogManager", "text": "show_banner(banner)", "kind": "call"},
+       {"from": "LogManager", "to": "Banner", "text": "render()", "kind": "call"},
+       {"from": "Banner", "to": "LogManager", "text": "Panel", "kind": "return"},
+       {"from": "LogManager", "to": "Console", "text": "print(panel)", "kind": "call"}
+     ]},
+    {"id": "line", "title": "Um ERROR com exceção vindo de um módulo qualquer", "caption": "O módulo só conhece `logging`; a trava e o filtro de nível são da biblioteca padrão.",
+     "participants": ["external:módulo", "Handler", "ConsoleHandler", "LogTheme", "Console"],
+     "messages": [
+       {"from": "external:módulo", "to": "Handler", "text": "logger.exception(\"falhou ao salvar\") → handle(record)", "kind": "call"},
+       {"from": "Handler", "to": "ConsoleHandler", "text": "emit(record)", "kind": "call"},
+       {"from": "ConsoleHandler", "to": "ConsoleHandler", "text": "_render(record)", "kind": "call"},
+       {"from": "ConsoleHandler", "to": "LogTheme", "text": "style_for(40)", "kind": "call"},
+       {"from": "LogTheme", "to": "ConsoleHandler", "text": "LevelStyle(ERROR)", "kind": "return"},
+       {"from": "ConsoleHandler", "to": "ConsoleHandler", "text": "_exception_text(record)", "kind": "call"},
+       {"from": "ConsoleHandler", "to": "Console", "text": "print(text, soft_wrap=True)", "kind": "call"}
+     ],
+     "fragments": [{"label": "se print falhar → handleError(record)", "start": 7, "end": 7}]}
+  ],
+  "patterns": {
+    "used": [
+      {"name": "Facade", "where": ["LogManager"], "signal": "Vários pontos de entrada (servidor web, CLI, parser, scripts) repetiriam a mesma sequência: resolver nível, criar handler, trocar no raiz, calar bibliotecas.", "without": "Hoje já há duas cópias divergentes dessa sequência (`web/server/__main__.py:24`, `parser/logging_setup.py:21`); sem a fachada a terceira e a quarta nasceriam no próximo ponto de entrada."},
+      {"name": "Dependency injection", "where": ["LogManager.__init__", "ConsoleHandler.__init__"], "signal": "Ambiente e terminal são dependências escondidas que impedem teste.", "without": "O teste da regra da variável teria de alterar `os.environ` do processo e ler o stderr real."}
+    ],
+    "discarded": [
+      {"name": "Singleton / instância global", "why": "Um segundo `LogManager` não quebra nada (troca o handler pelo nome); o ponto de entrada cria um e pronto. Global só dificultaria o teste.", "revisit": "Se módulos de dentro precisarem consultar a configuração ativa."},
+      {"name": "Strategy de formatadores (texto, JSON, arquivo)", "why": "Só existe um destino pedido: terminal legível.", "revisit": "Logs em arquivo ou JSON para um coletor: um segundo handler ao lado, instalado pelo mesmo `setup`."},
+      {"name": "rich.logging.RichHandler", "why": "Layout fixo (tempo, nível, mensagem, caminho à direita) sem cor própria para a mensagem por nível, que é o ponto do pedido; colorir números e palavras por conta própria (highlighter) briga com o cinza pedido.", "revisit": "Se o visual dele for aceito como está."},
+      {"name": "Wrapper próprio de logger (`get_logger`, `log.info`)", "why": "Obrigaria a mudar 41 arquivos e não acrescenta nada: o `logging.getLogger` já é o ponto de chamada.", "revisit": "Se surgir algo que só um wrapper faz (ex.: contexto por requisição injetado em todo log)."}
+    ]
+  },
+  "leaning": [],
+  "labels": {}
+}
