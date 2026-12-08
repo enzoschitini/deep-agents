@@ -185,14 +185,14 @@ class FileContentExtractor:
         return {"file_content": response}
 
 if __name__ == "__main__":
-    path = "doc/test files"
+    path = "src/embedding/files_from_test"
 
     # Example usage
-    with open(f"{path}/Candidatura.pdf", "rb") as f:
+    with open(f"{path}/relatorio_anual_2025.pdf", "rb") as f:
         file_bytes = BytesIO(f.read())
 
     extractor = FileContentExtractor(file_bytes, "pdf")
     result = extractor.extract()
     print(result["file_content"][:500])  # Imprime os primeiros 500 caracteres do conteúdo extraído
 
-# python -m src.embedding.services.file_content_extractor
+# python -m src.embedding.extract.file_content_extractor
