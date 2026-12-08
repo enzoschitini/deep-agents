@@ -63,7 +63,7 @@ class FakePipeline:
                 summary.ok += 1
             except SimulatedFailure as error:
                 summary.failed += 1
-                pipeline_log.error("document %s skipped: %s", name, error)
+                pipeline_log.error("document %s skipped", name, exc_info=error)
             except Exception:
                 summary.failed += 1
                 pipeline_log.exception("unexpected error in document %s", name)
@@ -112,7 +112,7 @@ def main() -> None:
     """Liga os logs, mostra a capa e roda a simulação."""
     logs = LogManager()
     level = logs.setup()
-    logs.show_banner(Banner("Logging example", subtitle="simulated document processing", version="0.1.0",
+    logs.show_banner(Banner("Deep Agents", subtitle="logging example · simulated document processing", version="0.1.0",
                             details={"documents": str(len(DOCUMENTS)), "logs": level}))
     try:
         summary = FakePipeline().run(DOCUMENTS)

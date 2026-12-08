@@ -3,8 +3,9 @@
 Como testar, na raiz do repositório (sem custo, sem rede):
     uv run python src/logging/console_handler.py
 
-Confere: linha com hora, rótulo, origem e mensagem; colchetes saem literais; mensagem de várias
-linhas fica recuada; erro vem numa caixa com tipo, local, causa e traceback; sem códigos de cor quando a saída não é terminal;
+Confere: linha com hora, ícone, rótulo, origem e mensagem; colchetes saem literais; mensagem de várias
+linhas fica recuada; erro vem numa caixa com mensagem, causa, onde nasceu e onde foi registrado;
+o traceback completo aparece só com DEBUG; sem códigos de cor quando a saída não é terminal;
 mensagem com argumentos errados não derruba quem logou.
 Esperado: uma linha de demonstração por nível e, no fim, "console_handler: ok".
 A mensagem "--- Logging error ---" antes dela é provocada pelo teste.
@@ -26,14 +27,16 @@ from rich.padding import Padding  # noqa: E402
 from rich.panel import Panel  # noqa: E402
 from rich.table import Table  # noqa: E402
 from rich.text import Text  # noqa: E402
+from rich.traceback import Traceback  # noqa: E402
 
 from src.logging.theme import LevelStyle, LogTheme  # noqa: E402
 
 HANDLER_NAME = "deep-agents-console"
-LABEL_WIDTH = 5
+LABEL_WIDTH = 7
 SEPARATOR = "  "
 BOX_LEVEL = logging.ERROR
 INDENT = " " * (len("00:00:00.000") + len(SEPARATOR) + LABEL_WIDTH + len(SEPARATOR))
+TRACEBACK_HINT = "full traceback: DEEP_AGENTS_LOG_LEVEL=DEBUG"
 
 
 class ConsoleHandler(logging.Handler):
@@ -62,61 +65,84 @@ class ConsoleHandler(logging.Handler):
         style = self._theme.style_for(record.levelno)
         line = self._line(record, style)
         if record.levelno >= BOX_LEVEL:
-            return Group(line, self._error_box(record, style))
+            return Group(line, *self._error_details(record, style))
         details = self._exception_text(record)
         if details is not None:
-            return Group(line, Padding(details, (0, 0, 0, len(INDENT)), expand=False))
+            return Group(line, self._indented(details))
         return line
 
     def _line(self, record: logging.LogRecord, style: LevelStyle) -> Text:
-        """Hora, rótulo do nível, logger de origem e mensagem; linhas extras recuadas."""
+        """Hora, ícone e rótulo do nível, logger de origem e mensagem; linhas extras recuadas."""
         clock = time.strftime("%H:%M:%S", time.localtime(record.created)) + f".{int(record.msecs):03d}"
         text = Text(no_wrap=True, overflow="ignore")
         text.append(clock, style=self._theme.time)
         text.append(SEPARATOR)
-        text.append(f"{style.label:<{LABEL_WIDTH}}", style=style.badge)
+        text.append(f"{style.icon} {style.label}".ljust(LABEL_WIDTH), style=style.badge)
         text.append(SEPARATOR)
         text.append(record.name, style=self._theme.origin)
-        text.append(SEPARATOR)
+        text.append(" › ", style=self._theme.time)
         first, *rest = record.getMessage().splitlines() or [""]
         text.append(first, style=style.message)
         for line in rest:
             text.append("\n" + INDENT + line, style=style.message)
         return text
 
-    def _error_box(self, record: logging.LogRecord, style: LevelStyle) -> Padding:
-        """Caixa com o tipo e a mensagem da exceção, onde ela nasceu, onde foi registrada e o traceback."""
+    def _error_details(self, record: logging.LogRecord, style: LevelStyle) -> list[RenderableType]:
+        """Caixa do erro e, abaixo, o traceback completo (com DEBUG) ou a dica de como vê-lo."""
         error = record.exc_info[1] if record.exc_info and record.exc_info[0] is not None else None
-        parts: list[RenderableType] = []
+        color = style.badge.replace("bold", "").strip() or None
         grid = Table.grid(padding=(0, 2))
-        grid.add_column(style=self._theme.origin, no_wrap=True)
-        grid.add_column(style="grey74", overflow="fold")
+        grid.add_column(style=f"bold {color}" if color else "bold", no_wrap=True)
+        grid.add_column(overflow="fold")
         if error is not None:
-            parts.append(Text(str(error) or repr(error), style=f"bold {style.message}"))
+            grid.add_row("Message", Text(str(error).strip() or "(no message)", style="bold"))
+            for cause in self._causes(error):
+                grid.add_row("Cause", f"{type(cause).__qualname__}: {str(cause).strip() or '(no message)'}")
             frames = traceback.extract_tb(error.__traceback__) if error.__traceback__ else []
             if frames:
                 origin = frames[-1]
-                grid.add_row("raised at", f"{Path(origin.filename).name}:{origin.lineno} in {origin.name}")
+                grid.add_row("Raised at", Text(f"{self._short(origin.filename)}:{origin.lineno} in {origin.name}()",
+                                                style=self._theme.origin))
                 if origin.line:
-                    grid.add_row("code", origin.line.strip())
-            cause = error.__cause__ or error.__context__
-            if cause is not None:
-                grid.add_row("cause", f"{type(cause).__name__}: {cause}")
-        grid.add_row("logged at", f"{record.filename}:{record.lineno} in {record.funcName}")
-        grid.add_row("logger", record.name)
-        grid.add_row("process", f"pid {record.process} · thread {record.threadName}")
-        if parts:
-            parts.append(Text())
-        parts.append(grid)
-        details = self._exception_text(record)
-        if details is not None:
-            parts.append(Text())
-            parts.append(details)
-        title = type(error).__name__ if error is not None else style.label
-        panel = Panel(Group(*parts), title=Text(title, style=style.badge), title_align="left",
-                      border_style=style.message.replace("bold", "").strip() or None,
-                      box=ROUNDED, padding=(0, 1), expand=False)
-        return Padding(panel, (0, 0, 0, len(INDENT)), expand=False)
+                    grid.add_row("Code", Text(origin.line.strip(), style="grey70"))
+        grid.add_row("Logged at", Text(f"{self._short(record.pathname)}:{record.lineno} in {record.funcName}()",
+                                        style=self._theme.origin))
+        grid.add_row("Logger", Text(record.name, style=self._theme.origin))
+        grid.add_row("Process", Text(f"pid {record.process}  •  {record.threadName}", style=self._theme.origin))
+        title = f"{style.icon} {type(error).__qualname__ if error is not None else style.label.title()}"
+        panel = Panel(grid, title=Text(title, style=style.badge), title_align="left", border_style=color,
+                      box=ROUNDED, padding=(1, 2), expand=False)
+        parts: list[RenderableType] = [self._indented(panel)]
+        if record.exc_info and record.exc_info[0] is not None:
+            if logging.getLogger(record.name).isEnabledFor(logging.DEBUG):
+                parts.append(self._indented(Traceback.from_exception(*record.exc_info, width=None, extra_lines=1)))
+            else:
+                parts.append(self._indented(Text(TRACEBACK_HINT, style=self._theme.time)))
+        elif record.exc_text or record.stack_info:
+            parts.append(self._indented(self._exception_text(record)))
+        return parts
+
+    def _causes(self, error: BaseException) -> list[BaseException]:
+        """Exceções encadeadas a error (raise ... from, ou contexto implícito), da mais próxima à raiz."""
+        chain: list[BaseException] = []
+        seen = {id(error)}
+        current = error.__cause__ or error.__context__
+        while current is not None and id(current) not in seen:
+            chain.append(current)
+            seen.add(id(current))
+            current = current.__cause__ or current.__context__
+        return chain
+
+    def _short(self, filename: str) -> str:
+        """filename relativo à pasta atual quando possível; senão o caminho como veio."""
+        try:
+            return Path(filename).resolve().relative_to(Path.cwd()).as_posix()
+        except (ValueError, OSError):
+            return filename
+
+    def _indented(self, renderable: RenderableType) -> Padding:
+        """renderable alinhado com a coluna da mensagem."""
+        return Padding(renderable, (0, 0, 0, len(INDENT)), expand=False)
 
     def _exception_text(self, record: logging.LogRecord) -> Text | None:
         """Traceback e pilha de record em cor discreta; None quando não há."""
@@ -130,7 +156,6 @@ class ConsoleHandler(logging.Handler):
         if not parts:
             return None
         return Text("\n".join(part.rstrip("\n") for part in parts), style=self._theme.traceback, overflow="fold")
-
 
 if __name__ == "__main__":
     from io import StringIO
@@ -149,7 +174,7 @@ if __name__ == "__main__":
     demo.handlers.clear()
 
     buffer = StringIO()
-    handler = ConsoleHandler(Console(file=buffer, width=60), DEFAULT_THEME)
+    handler = ConsoleHandler(Console(file=buffer, width=120), DEFAULT_THEME)
     probe = logging.getLogger("teste.handler")
     probe.propagate = False
     probe.setLevel(logging.DEBUG)
@@ -162,13 +187,20 @@ if __name__ == "__main__":
         probe.exception("calculation failed")
     probe.info("wrong arguments %s %s", "only one")
     output = buffer.getvalue()
-    print(output)
+
     assert "INFO" in output and "teste.handler" in output, output
     assert "list [bold]x[/bold]" in output, output
     assert "\n" + INDENT + "second" in output, output
+    assert "› list" in output, output
     assert "ZeroDivisionError" in output and "Traceback" in output, output
-    assert "raised at" in output and "console_handler.py" in output, output
-    assert "logged at" in output and "division by zero" in output, output
+    assert "Raised at" in output and "console_handler.py" in output, output
+    assert "Logged at" in output and "division by zero" in output, output
+    probe.setLevel(logging.INFO)
+    try:
+        {}["key"]
+    except KeyError:
+        probe.error("without debug", exc_info=True)
+    assert TRACEBACK_HINT in buffer.getvalue(), buffer.getvalue()
     try:
         int("x")
     except ValueError:

@@ -26,11 +26,17 @@ from src.logging.errors import LoggingSetupError  # noqa: E402
 
 @dataclass(frozen=True)
 class LevelStyle:
-    """Aparência de um nível. label: texto do rótulo; badge: estilo do rótulo; message: estilo da mensagem."""
+    """Aparência de um nível.
+
+    Parâmetros:
+        label: texto do rótulo; badge: cor do ícone, do rótulo e da caixa de erro;
+        message: estilo da mensagem; icon: símbolo antes do rótulo.
+    """
 
     label: str
     badge: str
     message: str
+    icon: str = "●"
 
 
 @dataclass(frozen=True)
@@ -66,16 +72,17 @@ class LogTheme:
 
 DEFAULT_THEME = LogTheme(
     levels={
-        logging.DEBUG: LevelStyle("DEBUG", "grey42", "grey42"),
-        logging.INFO: LevelStyle("INFO", "#38bdf8", "grey62"),
-        logging.WARNING: LevelStyle("WARN", "bold #facc15", "#e5c07b"),
-        logging.ERROR: LevelStyle("ERROR", "bold #f87171", "#f87171"),
-        logging.CRITICAL: LevelStyle("CRIT", "bold #ff5f87", "bold #ff8fab"),
+        logging.DEBUG: LevelStyle("DEBUG", "grey50", "grey46", "·"),
+        logging.INFO: LevelStyle("INFO", "bold #38bdf8", "grey70", "●"),
+        logging.WARNING: LevelStyle("WARN", "bold #facc15", "#fde68a", "▲"),
+        logging.ERROR: LevelStyle("ERROR", "bold #f87171", "#fca5a5", "✖"),
+        logging.CRITICAL: LevelStyle("CRIT", "bold #d946ef", "bold #f0abfc", "◆"),
     },
-    time="grey30",
-    origin="grey39",
-    traceback="grey46",
+    time="grey35",
+    origin="grey50",
+    traceback="grey50",
 )
+
 
 if __name__ == "__main__":
     from dataclasses import replace

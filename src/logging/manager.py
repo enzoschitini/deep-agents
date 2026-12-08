@@ -80,7 +80,7 @@ class LogManager:
     def show_banner(self, banner: Banner) -> None:
         """Escreve a capa no console dos logs; se falhar, registra o erro e a aplicação segue."""
         try:
-            self._console.print(banner.render())
+            self._console.print(banner)
         except Exception as error:
             logger.error("failed to show the banner: %s: %s", type(error).__name__, error)
 
@@ -170,6 +170,6 @@ if __name__ == "__main__":
     assert logging.getLogger("httpx").getEffectiveLevel() == logging.ERROR
     manager, buffer = make({})
     manager.setup()
-    manager.show_banner(Banner("Banner", accent="no such color"))
+    manager.show_banner(Banner("Banner", colors=("no such color",)))
     assert "failed to show the banner" in buffer.getvalue(), buffer.getvalue()
     print("manager: ok")
