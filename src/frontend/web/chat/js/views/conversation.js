@@ -1,10 +1,12 @@
 import { logger } from "../core/log.js";
 import { copyButton } from "../ui/clipboard.js";
 import { byId, el, iconButton } from "../ui/dom.js";
+import { MessageRail } from "./message_rail.js";
 import { TurnView } from "./turn.js";
 
 const log = logger("conversation");
 const NEAR_BOTTOM = 80;
+const REVEAL_GAP = 12;
 
 export function greeting(name, date = new Date()) {
   const hour = date.getHours();
@@ -29,6 +31,10 @@ export class ConversationView {
     this.follow = true;
     this.scroller.addEventListener("scroll", () => this.onScroll(), { passive: true });
     this.jump.addEventListener("click", () => this.toBottom(true));
+    this.rail = new MessageRail({
+      node: byId("messageRail"), scroller: this.scroller, thread: this.thread,
+      onSelect: (node) => this.reveal(node),
+    });
   }
 
   showHome(name) {
@@ -147,6 +153,22 @@ export class ConversationView {
   onScroll() {
     this.follow = this.distance() < NEAR_BOTTOM;
     this.jump.hidden = this.follow || this.main.dataset.view !== "chat";
+  }
+
+  reveal(node) {
+    try {
+      const top = this.scroller.scrollTop + node.getBoundingClientRect().top
+        - this.scroller.getBoundingClientRect().top - REVEAL_GAP;
+      const instant = this.thread.querySelector(".mark.working")
+        || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.follow = false;
+      this.scroller.scrollTo({ top, behavior: instant ? "instant" : "smooth" });
+      node.classList.remove("revealed");
+      void node.offsetWidth;
+      node.classList.add("revealed");
+    } catch (error) {
+      log.error("messaggio non raggiunto", error);
+    }
   }
 
   toBottom(force = false) {
