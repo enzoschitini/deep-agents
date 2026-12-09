@@ -304,11 +304,12 @@ class ChatService:
 
     # ------------------------------------------------------------------- turno
     def send(self, text: str, *, debug: bool = False, replace_last: bool = False,
-             instructions: str = "") -> Iterator[dict[str, Any]] | None:
+             instructions: str = "", scope: dict[str, Any] | None = None) -> Iterator[dict[str, Any]] | None:
         """Inicia um turno. Devolve o iterador de eventos, ou None se já há um turno em andamento.
         `debug` inclui também os eventos DEBUG (por padrão vão só os PRIMARY e SECONDARY).
         `replace_last` refaz a última troca; sem uma troca para refazer devolve None.
-        `instructions` são as preferências do usuário para este turno (não entram no histórico salvo)."""
+        `instructions` são as preferências do usuário para este turno (não entram no histórico salvo).
+        `scope` são outros valores de `configurable` que valem só para este turno."""
         if not self._busy.acquire(blocking=False):
             return None
         if replace_last and not self.can_replace():
@@ -317,7 +318,8 @@ class ChatService:
         self._stop.clear()
         events: queue.Queue[dict[str, Any] | None] = queue.Queue()
         extra = instructions.strip()[:MAX_INSTRUCTIONS]
-        threading.Thread(target=self._run, args=(text, events, debug, replace_last, extra), daemon=True).start()
+        threading.Thread(target=self._run, args=(text, events, debug, replace_last, extra, scope),
+                         daemon=True).start()
 
         def drain() -> Iterator[dict[str, Any]]:
             while (event := events.get()) is not None:
@@ -325,7 +327,7 @@ class ChatService:
         return drain()
 
     def _run(self, text: str, events: queue.Queue, debug: bool = False, replace_last: bool = False,
-             instructions: str = "") -> None:
+             instructions: str = "", scope: dict[str, Any] | None = None) -> None:
         backend = self.backend
         limit = Visibility.DEBUG if debug else Visibility.SECONDARY
         previous = list(self.messages)
@@ -343,7 +345,8 @@ class ChatService:
                 raise RuntimeError(f"the model is not available ({backend.startup_error}). Check the API key of the provider.")
             streamer = AgentStreamer(backend.agent, backend.gateway, options=backend.stream_options, channel=backend.toolkit.channel,
                                     tracer=backend.tracer, origin="web")
-            options = {"config": {"configurable": {CONFIG_KEY: instructions}}} if instructions else {}
+            configurable = {**(scope or {}), **({CONFIG_KEY: instructions} if instructions else {})}
+            options = {"config": {"configurable": configurable}} if configurable else {}
             handle = streamer.start(list(self.messages), **options)   # cópia: o LangGraph converte a lista no lugar
             self._handle = handle
             if self._stop.is_set():

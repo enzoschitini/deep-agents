@@ -8,8 +8,8 @@ export const shortModel = (spec) => String(spec || "…").replace(/^[^:]+:/, "")
 
 /** Riquadro di scrittura con menu "+", selettore del modello e suggerimenti. Le azioni arrivano da fuori. */
 export class Composer {
-  constructor({ menu, prefs, onSubmit, onStop, onModel }) {
-    Object.assign(this, { menu, prefs, onSubmit, onStop, onModel });
+  constructor({ menu, prefs, knowledge, onSubmit, onStop, onModel }) {
+    Object.assign(this, { menu, prefs, knowledge, onSubmit, onStop, onModel });
     this.form = byId("form");
     this.input = byId("input");
     this.sendButton = byId("send");
@@ -17,6 +17,7 @@ export class Composer {
     this.modelButton = byId("modelBtn");
     this.modelName = byId("modelName");
     this.chips = byId("chips");
+    this.picked = byId("pickedBases");
     this.busy = false;
     this.model = "";
     this.models = [];
@@ -55,8 +56,21 @@ export class Composer {
     if (text) this.onSubmit(text);
   }
 
-  openPlus() {
+  /** Relê as bases antes de abrir, para o menu mostrar as que existem agora. */
+  async openPlus() {
+    if (!this.menu.node.hidden && this.menu.anchor === this.plusButton) return this.menu.close();
+    try {
+      await this.knowledge.load();
+    } catch (error) {
+      log.error("bases não carregadas", error);
+    }
+    this.showPlus();
+  }
+
+  showPlus() {
     this.menu.open(this.plusButton, [
+      ...this.knowledgeItems(),
+      { separator: true },
       ...(this.suggestions.length ? [
         { title: "Suggestions" },
         ...this.suggestions.map(([, text]) => ({ label: text, onSelect: () => this.fill(text) })),
@@ -67,6 +81,46 @@ export class Composer {
         checked: this.prefs.get("details", false), onSelect: () => this.setDetails(!this.prefs.get("details", false)),
       },
     ]);
+  }
+
+  /** Itens do "+" para marcar uma ou mais bases; marcar mantém o menu aberto. */
+  knowledgeItems() {
+    const bases = this.knowledge.list();
+    if (!bases.length) {
+      return [
+        { title: "Knowledge bases" },
+        { label: "Create a knowledge base", icon: "plus", onSelect: () => this.knowledge.manage() },
+      ];
+    }
+    const selected = this.knowledge.selected();
+    return [
+      { title: selected.length ? "Knowledge bases" : "Knowledge bases · check one to search it" },
+      ...bases.map((base) => {
+        const ready = base.files.filter((file) => file.status === "processed").length;
+        return {
+          label: base.name,
+          hint: ready ? `${ready} ${ready === 1 ? "file" : "files"}` : "No processed files yet",
+          checked: selected.includes(base.id),
+          onSelect: () => {
+            this.toggleBase(base.id);
+            this.showPlus();
+          },
+        };
+      }),
+    ];
+  }
+
+  toggleBase(id) {
+    this.knowledge.toggle(id);
+    this.renderPicked();
+  }
+
+  /** Etiquetas das bases marcadas, ao lado do "+"; clicar tira a base. */
+  renderPicked() {
+    this.picked.replaceChildren(...this.knowledge.chosen().map((base) => el("button", {
+      type: "button", class: "picked-base", title: `Remove “${base.name}” from the chat`,
+      "aria-label": `Remove knowledge base ${base.name}`, onclick: () => this.toggleBase(base.id),
+    }, el("span", { text: base.name }), el("span", { class: "picked-x", "aria-hidden": "true", text: "×" }))));
   }
 
   openModels() {

@@ -16,6 +16,7 @@ import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
 import { ApplicationsView } from "./views/applications.js";
+import { KnowledgeSelection } from "../knowledge/selection.js";
 import { KnowledgeStore } from "../knowledge/store.js";
 import { KnowledgeView } from "../knowledge/view.js";
 import { BlogView } from "../blog/view.js";
@@ -60,8 +61,18 @@ class App {
       onResend: (text) => this.turns.send(text, { replaceLast: true }),
       isSendKey: (event) => isSendKey(event, this.prefs.get("enterSends", true)),
     });
+    this.knowledgeStore = new KnowledgeStore(this.api);
+    this.picked = new KnowledgeSelection(this.prefs, this.knowledgeStore);
     this.composer = new Composer({
       menu: this.menu, prefs: this.prefs,
+      knowledge: {
+        load: () => this.knowledgeStore.refresh(),
+        list: () => this.knowledgeStore.list(),
+        selected: () => this.picked.ids(),
+        chosen: () => this.picked.bases(),
+        toggle: (id) => this.picked.toggle(id),
+        manage: () => this.openKnowledge(),
+      },
       onSubmit: (text) => this.turns.send(text),
       onStop: () => this.turns.stop(),
       onModel: (spec) => this.changeModel(spec),
@@ -69,6 +80,7 @@ class App {
     this.turns = new TurnController({
       api: this.api, store: this.store, conversation: this.conversation, composer: this.composer, toast: this.toast,
       instructions: () => this.prefs.get("instructions", "").trim(),
+      knowledgeBases: () => this.picked.ids(),
       onSettled: (result) => this.onTurnSettled(result),
     });
     this.welcome = new WelcomeDialog({ node: byId("welcomeDialog"), onStart: () => this.composer.focus() });
@@ -96,7 +108,7 @@ class App {
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.knowledge = new KnowledgeView({
-      store: new KnowledgeStore(this.api),
+      store: this.knowledgeStore,
       onOpen: (id) => this.openKnowledge(id),
       onNotice: (message) => this.toast.show(message),
       confirm: (options) => this.dialog.confirm(options),
@@ -120,6 +132,7 @@ class App {
       api: this.api, isBusy: () => this.store.busy, onUse: (id) => this.switchAgent(id),
     });
     this.store.subscribe((state, busy) => this.render(state, busy));
+    this.knowledgeStore.subscribe(() => this.composer.renderPicked());
     this.bind();
   }
 
@@ -178,6 +191,7 @@ class App {
     this.conversation.showHome(this.greetingName());
     this.composer.setView("home");
     const catalog = this.loadApplications();
+    this.knowledgeStore.refresh().catch((error) => log.error("bases non caricate", error));
     try {
       const [state] = await Promise.all([this.api.state(), this.agents.load()]);
       this.store.replace(state);

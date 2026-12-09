@@ -364,7 +364,11 @@ class Handler(SimpleHTTPRequestHandler):
             agent_id = str(body.get("agent_id") or "")
             if agent_id and agent_id != self.service.state_agent():
                 return self._json({"error": "the agent changed in another tab: reload the page"}, HTTPStatus.CONFLICT)
-            return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")),
+            try:
+                scope = knowledge.turn_scope(body.get("knowledge_base_ids"))
+            except EmbeddingError as e:
+                return self._json({"error": e.message}, e.status)
+            return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")), scope=scope,
                               replace_last=bool(body.get("replace_last")),
                               instructions=str(body.get("instructions") or ""))
         if route == "/api/chat/stop":
@@ -392,12 +396,14 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.service.state() if ok else {"error": "session not found or a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
         self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
-    def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "") -> None:
+    def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "",
+              scope: dict | None = None) -> None:
         if not message:
             return self._json({"error": "empty message"}, HTTPStatus.BAD_REQUEST)
         if replace_last and not self.service.can_replace():
             return self._json({"error": "no response to regenerate"}, HTTPStatus.CONFLICT)
-        events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
+        events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions,
+                                   scope=scope)
         if events is None:
             return self._json({"error": "a response is already in progress"}, HTTPStatus.CONFLICT)
         self._stream(events, "the turn will finish and be saved anyway")
