@@ -20,6 +20,12 @@
   GET  /api/files/<id>     um anexo (`?download=1` baixa); HTML sai isolado em sandbox, sem rede
   GET  /api/files/<id>/preview  anexo Word convertido em HTML
   POST /api/chat com "instructions": preferências do usuário para o turno
+  GET  /api/knowledge/bases               {"bases": [...]} (ver `knowledge.py`)
+  POST /api/knowledge/bases               {"name", "description"} cria a base e devolve o id dela
+  POST /api/knowledge/bases/<id>/update   {"name", "description"}
+  POST /api/knowledge/bases/<id>/delete
+  POST /api/knowledge/bases/<id>/files?name=<arquivo>  corpo = bytes do arquivo -> fluxo SSE, um evento por etapa
+  POST /api/knowledge/bases/<id>/files/<file_id>/delete
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
@@ -43,9 +49,11 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from src.harness.attachments.docx import docx_to_html
 from src.applications.base import ApplicationError
+from src.embedding.errors import EmbeddingError
 from src.frontend.web.server.agents import get_agent, list_agents
 from src.frontend.web.server.applications import application_options, list_applications, run_application
 from src.frontend.web.server.chat_service import ChatService
+from src.frontend.web.server import knowledge
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
 IMAGE_DIR = Path(__file__).resolve().parents[4] / "image"
@@ -183,6 +191,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._agents(list_agents)
         if url.path == "/api/images":
             return self._images()
+        if url.path == "/api/knowledge/bases":
+            return self._knowledge_call(knowledge.list_bases)
         parts = url.path.strip("/").split("/")
         if len(parts) == 3 and parts[:2] == ["api", "agents"]:
             return self._agents(lambda: get_agent(parts[2]))
@@ -272,6 +282,49 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         self._json(result)
 
+    def _knowledge_call(self, call) -> None:
+        """Responde uma operação das bases de conhecimento; falha prevista vira {"error"} com o status dela."""
+        try:
+            result = call()
+        except EmbeddingError as e:
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s → unexpected knowledge error", self.path)
+            return self._json({"error": "unexpected knowledge base error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self._json(result)
+
+    def _knowledge_upload(self, base_id: str) -> None:
+        """Recebe os bytes de um arquivo e devolve em SSE o andamento da indexação."""
+        try:
+            name = parse_qs(urlsplit(self.path).query).get("name", [""])[0]
+            length = int(self.headers.get("Content-Length") or 0)
+            events = knowledge.upload(base_id, name, length, self.rfile)
+        except EmbeddingError as e:
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s → failed to receive the file", self.path)
+            return self._json({"error": "upload failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self._stream(events, "the file will still be indexed")
+
+    def _stream(self, events, on_close: str) -> None:
+        """Envia `events` em SSE; se o navegador fechar, o trabalho continua até o fim."""
+        self._started = None
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")   # proxies (nginx) não podem acumular o SSE
+            self.end_headers()
+            for event in events:
+                self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionError):
+            logger.info("the browser closed the stream: %s", on_close)
+            for _ in events:   # esgota a fila: o trabalho em curso não pode ficar pela metade
+                pass
+        self.close_connection = True
+
     def _images(self) -> None:
         """Lista as imagens da pasta `image/` (o blog escolhe capas entre elas); pasta ausente = lista vazia."""
         try:
@@ -299,7 +352,11 @@ class Handler(SimpleHTTPRequestHandler):
         if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "run":
             payload = self._body(MAX_APP_BODY)
             return self._application_call(lambda: run_application(parts[2], payload))
+        if parts[:3] == ["api", "knowledge", "bases"] and len(parts) == 5 and parts[4] == "files":
+            return self._knowledge_upload(parts[3])
         body = self._body()
+        if parts[:3] == ["api", "knowledge", "bases"]:
+            return self._knowledge_call(lambda: knowledge.change(parts[3:], body))
         if route == "/api/agent":
             error = self.service.set_agent(str(body.get("id", "")))
             return self._json(self.service.state() if error is None else {"error": error}, 200 if error is None else HTTPStatus.CONFLICT)
@@ -343,22 +400,7 @@ class Handler(SimpleHTTPRequestHandler):
         events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
         if events is None:
             return self._json({"error": "a response is already in progress"}, HTTPStatus.CONFLICT)
-        self._started = None
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Connection", "close")
-        self.send_header("X-Accel-Buffering", "no")   # proxies (nginx) não podem acumular o SSE
-        self.end_headers()
-        try:
-            for event in events:   # se o navegador fechar, o turno termina e é gravado do mesmo jeito
-                self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionError):
-            logger.info("the browser closed the stream: the turn will finish and be saved anyway")
-            for _ in events:   # esgota a fila: a thread do turno não pode ficar bloqueada
-                pass
-        self.close_connection = True
+        self._stream(events, "the turn will finish and be saved anyway")
 
 
 def make_server(service: ChatService, host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:

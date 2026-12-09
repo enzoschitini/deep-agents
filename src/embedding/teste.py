@@ -5,7 +5,7 @@ Não é código de produção: serve para ver o fluxo inteiro funcionando de pon
     2. MarkdownChunker quebra o Markdown por títulos e por tamanho;
     3. VectorStore.write_document vetoriza os chunks e grava no namespace.
 O file_id é o SHA-256 do conteúdo do arquivo (16 primeiros hex): o mesmo arquivo gravado de novo substitui o anterior.
-Metadados de cada chunk: file_id, file_name, file_extension e os títulos da seção (h1, h2, h3).
+Metadados de cada chunk: file_id, file_name e file_extension. Os títulos da seção vão dentro do texto.
 
 Como testar, na raiz do repositório:
     uv run python src/embedding/teste.py --offline              # sem rede nem custo (FakeIndex + embedding falso)
@@ -52,9 +52,7 @@ def build_chunks(path: Path, chunker: MarkdownChunker) -> tuple[str, list[Docume
     data = path.read_bytes()
     extension = path.suffix.lower().lstrip(".")
     markdown = FileContentExtractor(BytesIO(data), extension).extract()["file_content"]
-    sections = chunker.split(markdown)
-    # O texto vetorizado leva o caminho de títulos na frente, para o chunk não perder o contexto.
-    chunks = [Document(page_content=chunker.with_context(chunk), metadata=dict(chunk.metadata)) for chunk in sections]
+    chunks = chunker.split(markdown)
     metadata = {"file_id": file_id(data), "file_name": path.name, "file_extension": extension}
     print(f"{path.name}: {len(data):,} bytes -> {len(markdown):,} caracteres de Markdown -> {len(chunks)} chunks")
     return metadata["file_id"], chunks, metadata

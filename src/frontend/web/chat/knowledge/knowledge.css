@@ -132,7 +132,10 @@
 
 .kb-status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
 .kb-status.is-done { color: var(--ok); }
-.kb-status.is-busy { color: var(--muted); }
+.kb-status.is-busy, .kb-status.is-idle { color: var(--muted); }
+.kb-status.is-failed { color: var(--err); }
+.kb-state.is-err { color: var(--err); background: var(--err-bg); }
+.kb-file-error { grid-column: 2 / -1; color: var(--err); font-size: 13px; overflow-wrap: anywhere; }
 .kb-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--text-2); animation: spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .kb-spinner { animation-duration: 2.4s; } }
 

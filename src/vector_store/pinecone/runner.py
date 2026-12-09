@@ -78,7 +78,7 @@ def run_selftest(write: bool = False) -> None:
     namespace = f"selftest-{datetime.now(UTC):%Y%m%d-%H%M%S}"
     store = stores.open(namespace)
     try:
-        chunks = MarkdownChunker().split(SAMPLE_MARKDOWN)
+        chunks = MarkdownChunker(chunk_size=100, chunk_overlap=0).split(SAMPLE_MARKDOWN)
         published = datetime(2026, 11, 1, 9, 30, tzinfo=UTC)
         first = store.write_document(DOCUMENT_ID, chunks, {"file_name": "manual.md", "published_at": published})
         print(f"written {first.written} chunks to {namespace!r}")

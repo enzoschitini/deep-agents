@@ -16,6 +16,7 @@ import { Composer } from "./views/composer.js";
 import { ConversationView, greeting } from "./views/conversation.js";
 import { FilePanel } from "./views/files/panel.js";
 import { ApplicationsView } from "./views/applications.js";
+import { KnowledgeStore } from "../knowledge/store.js";
 import { KnowledgeView } from "../knowledge/view.js";
 import { BlogView } from "../blog/view.js";
 import { SearchDialog } from "./views/search.js";
@@ -95,6 +96,7 @@ class App {
       onMenu: () => byId("app").classList.add("side-open"),
     });
     this.knowledge = new KnowledgeView({
+      store: new KnowledgeStore(this.api),
       onOpen: (id) => this.openKnowledge(id),
       onNotice: (message) => this.toast.show(message),
       confirm: (options) => this.dialog.confirm(options),

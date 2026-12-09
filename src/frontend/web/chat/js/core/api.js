@@ -70,10 +70,29 @@ export class ApiClient {
   async fileExists(id) { await this.fileResponse(id, { method: "GET" }); }
   filePreview(id) { return this.request(`/api/files/${encodeURIComponent(id)}/preview`); }
 
+  knowledgeBases() { return this.request("/api/knowledge/bases"); }
+  createKnowledgeBase(body) { return this.request("/api/knowledge/bases", body); }
+  updateKnowledgeBase(id, body) { return this.request(`${this.knowledgePath(id)}/update`, body); }
+  deleteKnowledgeBase(id) { return this.request(`${this.knowledgePath(id)}/delete`, {}); }
+  deleteKnowledgeFile(id, fileId) { return this.request(`${this.knowledgePath(id)}/files/${encodeURIComponent(fileId)}/delete`, {}); }
+  knowledgePath(id) { return `/api/knowledge/bases/${encodeURIComponent(id)}`; }
+
+  async *uploadKnowledgeFile(id, file) {
+    const response = await this.fetch(`${this.knowledgePath(id)}/files?name=${encodeURIComponent(file.name)}`, {
+      method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+    });
+    yield* this.events(response);
+  }
+
   async *chat(body, signal) {
     const response = await this.fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
     });
+    yield* this.events(response);
+  }
+
+  /** Eventos de uma resposta SSE; resposta de erro vira exceção com a mensagem do servidor. */
+  async *events(response) {
     if (!response.ok) throw new Error((await this.readJson(response)).error || `error ${response.status}`);
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
