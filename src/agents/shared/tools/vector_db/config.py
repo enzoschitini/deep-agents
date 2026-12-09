@@ -19,9 +19,6 @@ class PineconeVectorStoreConfig:
     namespace: str = "default"  
     # Namespace padrão para separar dados dentro do índice (ex: por cliente ou contexto)
 
-    global_namespace: str = "global" 
-    # Namespace global compartilhado entre múltiplos contextos ou aplicações
-
     # --- Chunking / Preprocessing ---
     chunk_size: int = 3000  
     # Tamanho máximo de cada chunk de texto (em caracteres ou tokens, dependendo da implementação)

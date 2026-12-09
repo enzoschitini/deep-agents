@@ -1,15 +1,15 @@
 """Ajustes do Pinecone: nomes das variáveis de ambiente e valores padrão do índice, da busca e da manutenção."""
 
+import os
+
 API_KEY_ENV = "PINECONE_API_KEY"
 INDEX_NAME_ENV = "PINECONE_INDEX_NAME"
 NAMESPACE_ENV = "PINECONE_NAMESPACE"
-GLOBAL_NAMESPACE_ENV = "PINECONE_GLOBAL_NAMESPACE"
 REGION_ENV = "PINECONE_ENVIRONMENT"
 EMBEDDING_MODEL_ENV = "OPENAI_EMBEDDING_MODEL"
 
 INDEX_NAME = "backai-vectorstore"
 NAMESPACE = "default"
-GLOBAL_NAMESPACE = "global"
 TEXT_KEY = "text"
 
 INDEX_NAME_MAX_LENGTH = 45

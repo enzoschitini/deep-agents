@@ -22,7 +22,6 @@ class PineconeClient:
     Args:
         index_name (str, optional): Pinecone index name to use. Default is None.
         main_namespace (str, optional): Primary namespace for vector storage. Default is None.
-        global_namespace (str, optional): Optional global namespace for shared vectors. Default is None.
         embedding_model (str, optional): Name of the OpenAI embedding model to use. Default is None.
 
     Methods:
@@ -33,7 +32,6 @@ class PineconeClient:
         self,
         index_name: Optional[str] = None,
         main_namespace: Optional[str] = None,
-        global_namespace: Optional[str] = None,
         embedding_model: Optional[str] = None,
     ):
         logger.info("Initializing client")
@@ -63,14 +61,6 @@ class PineconeClient:
                 or os.getenv("PINECONE_NAMESPACE", self.config.namespace)
             )
 
-            self.global_namespace = (
-                global_namespace
-                or os.getenv(
-                    "PINECONE_GLOBAL_NAMESPACE",
-                    self.config.global_namespace
-                )
-            )
-
             self.embedding_model_name = (
                 embedding_model
                 or os.getenv(
@@ -81,10 +71,9 @@ class PineconeClient:
 
             logger.debug(
                 "Client parameters resolved: index_name=%s, main_namespace=%s, "
-                "global_namespace=%s, embedding_model=%s",
+                "embedding_model=%s",
                 self.index_name,
                 self.main_namespace,
-                self.global_namespace,
                 self.embedding_model_name,
             )
 

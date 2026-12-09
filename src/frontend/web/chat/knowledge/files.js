@@ -11,10 +11,13 @@ export function filesLabel(count) {
   return count === 1 ? "1 file" : `${count} files`;
 }
 
+/** Cor estável de uma base, escolhida pelo id. */
+export const baseColor = (base) => PALETTE[hashOf(base.id) % PALETTE.length];
+
 /** Ícone de uma base: quadrado colorido (cor estável pelo id) com o desenho de banco de dados. */
 export function baseBadge(base, large = false) {
   const badge = el("span", { class: large ? "kb-badge kb-badge-lg" : "kb-badge" }, icon("database"));
-  badge.style.setProperty("--kb-color", PALETTE[hashOf(base.id) % PALETTE.length]);
+  badge.style.setProperty("--kb-color", baseColor(base));
   return badge;
 }
 
@@ -47,7 +50,7 @@ export function uploader({ existing, onAdd }) {
   const errors = el("ul", { class: "kb-errors", hidden: true });
   const input = el("input", { type: "file", multiple: true, accept: ACCEPT_ATTR, hidden: true });
   const zone = el("div", { class: "kb-drop" },
-    icon("download", "kb-drop-icon"),
+    el("span", { class: "kb-drop-badge" }, icon("download", "kb-drop-icon")),
     el("div", { class: "kb-drop-text" },
       el("span", { class: "kb-drop-title" }, "Drag files here or ",
         el("button", { type: "button", class: "kb-link", text: "browse", onclick: () => input.click() })),

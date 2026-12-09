@@ -1,8 +1,8 @@
 import { bytes } from "../js/core/format.js";
 import { logger } from "../js/core/log.js";
 import { byId, el, icon, iconButton } from "../js/ui/dom.js";
-import { baseBadge, dateOf, fileList, filesLabel, uploader } from "./files.js";
-import { KnowledgeStore, summary } from "./store.js";
+import { baseBadge, baseColor, dateOf, fileList, filesLabel, uploader } from "./files.js";
+import { ACCEPTED, KnowledgeStore, summary } from "./store.js";
 
 const log = logger("knowledge");
 
@@ -87,7 +87,9 @@ export class KnowledgeView {
   notice(title, text) {
     return el("div", {},
       el("header", { class: "kb-header" }, this.menuButton(), this.backLink()),
-      el("div", { class: "kb-notice" }, el("h2", { text: title }), el("p", { text })));
+      el("div", { class: "kb-notice" },
+        el("span", { class: "kb-notice-icon" }, icon("info")),
+        el("h2", { text: title }), el("p", { text })));
   }
 
   /* ───────────── Lista ───────────── */
@@ -100,13 +102,14 @@ export class KnowledgeView {
       results.replaceChildren(...this.sections(shown, needle));
     };
     const search = el("input", {
-      type: "search", class: "kb-search-input", placeholder: "Search", "aria-label": "Search knowledge bases",
+      type: "search", class: "kb-search-input", placeholder: "Search knowledge bases", "aria-label": "Search knowledge bases",
       oninput: (event) => fill(event.target.value),
     });
     this.refresh = () => fill(search.value);
     fill("");
     return el("div", {},
       el("header", { class: "kb-header" }, this.menuButton(), el("h1", { text: TITLE })),
+      el("p", { class: "kb-lede", text: "Collections of documents the agent can draw on. Files stay in this browser." }),
       el("div", { class: "kb-toolbar" },
         el("label", { class: "kb-search" }, icon("search", "icon-sm"), search),
         this.createButton()),
@@ -120,29 +123,60 @@ export class KnowledgeView {
 
   sections(bases, needle) {
     if (!bases.length && !needle) return [this.emptyState()];
-    if (!bases.length) return [el("p", { class: "kb-empty", text: "No results" })];
+    if (!bases.length) {
+      return [el("div", { class: "kb-notice" },
+        el("span", { class: "kb-notice-icon" }, icon("search")),
+        el("h2", { text: "Nothing matches your search" }),
+        el("p", { text: "Try another word, or clear the search to see every base." }))];
+    }
+    const tiles = bases.map((base) => this.row(base));
+    if (!needle) tiles.push(this.newTile());
     return [el("section", { class: "kb-section" },
       el("h2", { class: "kb-section-title", text: needle ? "Results" : "Your knowledge bases" }),
-      el("div", { class: "kb-list" }, ...bases.map((base) => this.row(base))))];
+      el("div", { class: "kb-grid" }, ...tiles))];
+  }
+
+  newTile() {
+    return el("button", { type: "button", class: "kb-card kb-card-new", onclick: () => this.onOpen(NEW) },
+      el("span", { class: "kb-card-new-icon" }, icon("plus")),
+      el("span", { class: "kb-card-new-title", text: "New knowledge base" }),
+      el("span", { class: "kb-card-new-hint", text: "Upload documents and give them a name" }));
   }
 
   emptyState() {
-    return el("div", { class: "kb-notice" },
+    return el("div", { class: "kb-empty-state" },
+      el("div", { class: "kb-stack", "aria-hidden": "true" },
+        el("span", { class: "kb-stack-sheet" }), el("span", { class: "kb-stack-sheet" }),
+        el("span", { class: "kb-stack-sheet" }, icon("database"))),
       el("h2", { text: "No knowledge bases yet" }),
       el("p", { text: "Create a base, give it a name and upload the documents it should know about." }),
       el("button", { type: "button", class: "btn btn-primary kb-create", onclick: () => this.onOpen(NEW) },
-        icon("plus", "icon-sm"), el("span", { text: "Create your first base" })));
+        icon("plus", "icon-sm"), el("span", { text: "Create your first base" })),
+      el("p", { class: "kb-empty-formats", text: `Accepts ${Object.values(ACCEPTED).join(", ")} up to 50 MB each` }));
+  }
+
+  stateOf({ count, pending }) {
+    if (pending) return { tone: "busy", text: `${pending} processing` };
+    return count ? { tone: "ok", text: "Ready" } : { tone: "idle", text: "Empty" };
   }
 
   row(base) {
     const { count, total, pending } = summary(base);
-    const state = pending ? `${pending} processing` : count ? "Ready" : "Empty";
-    return el("button", { type: "button", class: "kb-row", onclick: () => this.onOpen(base.id) },
-      baseBadge(base),
-      el("span", { class: "kb-row-body" },
-        el("span", { class: "kb-row-name", text: base.name }),
-        base.description && el("span", { class: "kb-row-summary", text: base.description }),
-        el("span", { class: "kb-row-meta", text: `${filesLabel(count)} · ${bytes(total)} · ${state} · Updated ${dateOf(base.updatedAt)}` })));
+    const state = this.stateOf({ count, pending });
+    const card = el("button", { type: "button", class: "kb-card", onclick: () => this.onOpen(base.id) },
+      el("span", { class: "kb-card-top" },
+        baseBadge(base),
+        el("span", { class: `kb-state is-${state.tone}` },
+          state.tone === "busy" ? el("span", { class: "kb-spinner", "aria-hidden": "true" }) : el("span", { class: "kb-state-dot", "aria-hidden": "true" }),
+          el("span", { text: state.text }))),
+      el("span", { class: "kb-card-name", text: base.name }),
+      el("span", { class: "kb-card-summary", text: base.description || "No description" }),
+      el("span", { class: "kb-card-stats" },
+        el("span", { class: "kb-card-stat" }, icon("file", "icon-sm"), el("span", { text: filesLabel(count) })),
+        el("span", { class: "kb-card-stat" }, icon("database", "icon-sm"), el("span", { text: bytes(total) })),
+        el("span", { class: "kb-card-stat kb-card-date" }, icon("clock", "icon-sm"), el("span", { text: dateOf(base.updatedAt) }))));
+    card.style.setProperty("--kb-color", baseColor(base));
+    return card;
   }
 
   /* ───────────── Criar ───────────── */
@@ -241,6 +275,7 @@ export class KnowledgeView {
     const listBox = el("div", { class: "kb-files-list" });
     const side = el("aside", { class: "kb-side" });
     const hero = el("div", { class: "kb-hero" });
+    hero.style.setProperty("--kb-color", baseColor(base));
     const fill = () => {
       const { count, total, pending } = summary(base);
       listBox.replaceChildren(fileList(base.files, { onRemove: (entry) => this.removeFile(base, entry) }));
@@ -248,6 +283,7 @@ export class KnowledgeView {
       if (!this.editing) hero.replaceChildren(...this.hero(base, uploadBox, { count, total, pending }));
     };
     this.refresh = fill;
+    hero.classList.toggle("is-editing", this.editing);
     this.editing && hero.replaceChildren(...this.editForm(base));
     fill();
     return el("div", {},
@@ -271,12 +307,16 @@ export class KnowledgeView {
       { label: "Delete base", icon: "trash", danger: true, onSelect: () => this.removeBase(base) },
     ]));
     more.setAttribute("aria-haspopup", "menu");
-    const state = pending ? `${pending} processing` : "Ready";
+    const state = this.stateOf({ count, pending });
     return [
       baseBadge(base, true),
       el("div", { class: "kb-hero-text" },
         el("h1", { text: base.name }),
-        el("p", { class: "kb-summary", text: `${filesLabel(count)} · ${bytes(total)} · ${state}` })),
+        el("p", { class: "kb-summary" },
+          el("span", { class: `kb-state is-${state.tone}` },
+            state.tone === "busy" ? el("span", { class: "kb-spinner", "aria-hidden": "true" }) : el("span", { class: "kb-state-dot", "aria-hidden": "true" }),
+            el("span", { text: state.text })),
+          el("span", { text: `${filesLabel(count)}, ${bytes(total)}` }))),
       el("button", { type: "button", class: "btn btn-primary kb-add", onclick: () => uploadBox.pick() }, icon("plus", "icon-sm"), el("span", { text: "Add files" })),
       more,
     ];
@@ -312,13 +352,24 @@ export class KnowledgeView {
   }
 
   sideFacts(base, { count, total, pending }) {
-    const meta = (label, value) => el("div", { class: "kb-meta" }, el("span", { class: "kb-meta-label", text: label }), el("span", { text: value }));
+    const meta = (name, label, value) => el("div", { class: "kb-meta" },
+      el("span", { class: "kb-meta-icon" }, icon(name, "icon-sm")),
+      el("span", { class: "kb-meta-text" }, el("span", { class: "kb-meta-label", text: label }), el("span", { text: value })));
+    const done = count - pending;
+    const fillBar = el("span");
+    fillBar.style.width = `${count ? (done / count) * 100 : 0}%`;
     return [
-      meta("Status", pending ? `${pending} of ${count} processing` : count ? "All files processed" : "No files"),
-      meta("Files", String(count)),
-      meta("Total size", bytes(total)),
-      meta("Created", dateOf(base.createdAt)),
-      meta("Last updated", dateOf(base.updatedAt)),
+      el("div", { class: "kb-progress" },
+        el("div", { class: "kb-progress-head" },
+          el("span", { class: "kb-meta-label", text: "Processed" }),
+          el("span", { class: "kb-progress-value", text: count ? `${done} of ${count}` : "No files" })),
+        el("div", { class: "kb-progress-bar", role: "progressbar", "aria-label": "Files processed", "aria-valuemin": "0", "aria-valuemax": String(count), "aria-valuenow": String(done) },
+          fillBar)),
+      meta("check", "Status", pending ? `${pending} of ${count} processing` : count ? "All files processed" : "No files"),
+      meta("file", "Files", String(count)),
+      meta("database", "Total size", bytes(total)),
+      meta("plus", "Created", dateOf(base.createdAt)),
+      meta("clock", "Last updated", dateOf(base.updatedAt)),
     ];
   }
 
