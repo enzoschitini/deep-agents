@@ -29,6 +29,7 @@
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
+  POST /api/session/folder {"ids", "folder"} move sessões para uma pasta (vazio = fora de pasta)
   POST /api/session/rename {"id", "title"} names the session (titolo vuoto = automatico)
   POST /api/session/delete {"id": "..."} e /api/session/delete_all eliminano le sessioni (anche per la CLI)
   POST /api/session/new    começa uma sessão vazia
@@ -375,6 +376,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"stopped": self.service.stop()})
         if route == "/api/session/star":
             ok = self.service.star_session(str(body.get("id", "")), bool(body.get("starred")))
+            return self._json(self.service.state() if ok else {"error": "session not found"}, 200 if ok else HTTPStatus.NOT_FOUND)
+        if route == "/api/session/folder":
+            ids = body.get("ids")
+            ok = isinstance(ids, list) and self.service.set_folder([str(i) for i in ids], str(body.get("folder", "")))
             return self._json(self.service.state() if ok else {"error": "session not found"}, 200 if ok else HTTPStatus.NOT_FOUND)
         if route == "/api/model":
             error = self.service.set_model(str(body.get("model", "")))

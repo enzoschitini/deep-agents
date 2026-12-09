@@ -106,6 +106,14 @@ class MemoryBuilder:
             logger.exception("failed to pin session %s", session_id)
             raise
 
+    def set_folder(self, session_ids: list[str], folder: str) -> None:
+        """Põe as sessões na pasta `folder` (vazio = fora de pasta)."""
+        try:
+            self.storage.set_folder(session_ids, folder)
+        except StorageError:
+            logger.exception("failed to move sessions %s to a folder", session_ids)
+            raise
+
     def replace_last_turn(self, user_text: str, ai_text: str) -> str:
         """Troca a última pergunta e resposta da sessão atual por `user_text` e `ai_text`.
 

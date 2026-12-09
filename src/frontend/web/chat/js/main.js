@@ -22,7 +22,7 @@ import { KnowledgeView } from "../knowledge/view.js";
 import { BlogView } from "../blog/view.js";
 import { SearchDialog } from "./views/search.js";
 import { SettingsView } from "./views/settings/view.js";
-import { Sidebar, sessionItems } from "./views/sidebar.js";
+import { Sidebar, folderNames, sessionItems } from "./views/sidebar.js";
 import { WelcomeDialog } from "./views/welcome.js";
 
 const log = logger("app");
@@ -51,6 +51,10 @@ class App {
       onStar: (session) => this.mutate(() => this.api.star(session.id, !session.starred)),
       onRename: (session) => this.rename(session),
       onDelete: (session) => this.remove(session),
+      folders: () => folderNames(this.store.state.sessions),
+      onMove: (ids, folder) => this.moveToFolder(ids, folder),
+      onNewFolder: (ids) => this.newFolder(ids),
+      onRenameFolder: (name, ids) => this.renameFolder(name, ids),
     };
     const markdown = new Markdown();
     this.files = new FilePanel({ api: this.api, sanitize: (html) => markdown.sanitize(html) });
@@ -378,6 +382,21 @@ class App {
     const title = await this.dialog.prompt({ title: "Rename chat", value: name });
     if (title === null || title === name) return;
     await this.mutate(() => this.api.rename(session.id, title));
+  }
+
+  async moveToFolder(ids, folder) {
+    const done = await this.mutate(() => this.api.setFolder(ids, folder));
+    if (done && folder) this.sidebar.openFolder(folder);
+  }
+
+  async newFolder(ids) {
+    const name = await this.dialog.prompt({ title: "New folder", okLabel: "Create" });
+    if (name) await this.moveToFolder(ids, name);
+  }
+
+  async renameFolder(name, ids) {
+    const next = await this.dialog.prompt({ title: "Rename folder", value: name });
+    if (next && next !== name) await this.moveToFolder(ids, next);
   }
 
   async remove(session) {

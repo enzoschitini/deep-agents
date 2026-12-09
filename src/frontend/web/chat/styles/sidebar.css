@@ -25,6 +25,15 @@
 .chat-more { position: absolute; right: 4px; width: 24px; height: 24px; opacity: 0; }
 .chat-row:hover .chat-more, .chat-more:focus-visible, .chat-row.menu-open .chat-more { opacity: 1; }
 
+.chat-row.dragging { opacity: .45; }
+.drop { border-radius: 8px; background: var(--hover); outline: 1.5px dashed var(--accent); outline-offset: -1.5px; }
+.folder-link { display: flex; align-items: center; gap: 6px; }
+.folder-link .icon { flex: none; color: var(--muted); }
+.folder-chevron { transform: rotate(-90deg); transition: transform .15s; }
+.folder-link[aria-expanded="true"] .folder-chevron { transform: none; }
+.folder-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.folder-chats { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line); }
+
 .account { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 12px; border-top: 1px solid var(--line); min-height: 56px; text-align: left; }
 .account:hover { background: var(--hover); }
 .account-badge { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--text-2); color: var(--bg); font-weight: 600; font-size: 13px; overflow: hidden; }

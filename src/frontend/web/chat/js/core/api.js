@@ -57,6 +57,7 @@ export class ApiClient {
   resume(id) { return this.request("/api/session/resume", { id }); }
   rename(id, title) { return this.request("/api/session/rename", { id, title }); }
   star(id, starred) { return this.request("/api/session/star", { id, starred }); }
+  setFolder(ids, folder) { return this.request("/api/session/folder", { ids, folder }); }
   remove(id) { return this.request("/api/session/delete", { id }); }
   removeAll() { return this.request("/api/session/delete_all", {}); }
 

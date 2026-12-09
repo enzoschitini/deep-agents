@@ -226,6 +226,17 @@ def test_memory_builder_writes_messages_collection(storage, tmp_path):
     assert again.history() == [{"role": "user", "content": "oi"}, {"role": "assistant", "content": "olá"}]
 
 
+def test_storage_memory_folders_live_in_sessions(storage):
+    memory = StorageMemory(CollectionMemoryRepository(storage.database.collection("messages")),
+                           storage.database.collection("sessions"))
+    for session_id in ("s1", "s2"):
+        memory.save_message(session_id, "human", "oi")
+    memory.set_folder(["s1", "s2"], "  Meu   projeto ")
+    assert [s.folder for s in memory.sessions()] == ["Meu projeto", "Meu projeto"]
+    memory.set_folder(["s2"], "")
+    assert {s.id: s.folder for s in memory.sessions()} == {"s1": "Meu projeto", "s2": ""}
+
+
 def test_fake_vectorial_keeps_stars_in_storage(storage):
     builder = MemoryBuilder(MemorySettings(database="fake_vectorial"), storage.database)
     builder.record_turn("oi", "olá")
