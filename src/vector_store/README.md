@@ -69,7 +69,50 @@ store.delete_document("manual-atendimento")
 
 ## Testar
 
-Rode da raiz do repositório, ou pelo botão Play com o arquivo aberto. Para ver os logs de INFO, defina antes `$env:DEEP_AGENTS_LOG_LEVEL="INFO"`.
+Rode da raiz do repositório, nesta ordem, ou abra o arquivo e use o botão Play. Quando um teste passa, a última linha é `<arquivo>: ok`.
+
+**1. Sem rede e sem custo.** Valida a lógica.
+
+```powershell
+uv run python src/vector_store/pinecone/metadata.py
+uv run python src/vector_store/pinecone/vector_store.py
+uv run python src/vector_store/pinecone/vector_store_manager.py
+```
+
+O `vector_store.py` é o mais importante. Ele roda gravar, ler, atualizar, apagar, buscar e todos os casos de falha sobre um índice falso em memória. Cada cenário imprime uma linha `ok`.
+
+**2. Só leitura no Pinecone real.** Lista os índices e os namespaces, sem gravar nada.
+
+```powershell
+uv run python src/vector_store/pinecone/runner.py
+```
+
+**3. Fluxo completo no Pinecone real.**
+
+```powershell
+uv run python src/vector_store/pinecone/runner.py --write
+```
+
+- **O que faz:** grava num namespace temporário `selftest-<hora>`, roda todas as operações e apaga o namespace no fim, mesmo quando dá erro.
+- **Custo:** o embedding de poucos textos.
+- **Requisitos:** `PINECONE_API_KEY` e `OPENAI_API_KEY` no `.env`.
+
+**Para ver o que acontece por dentro:**
+
+```powershell
+$env:DEEP_AGENTS_LOG_LEVEL="INFO"      # mostra as contagens: gravados, removidos, atualizados
+$env:DEEP_AGENTS_LOG_LEVEL="DEBUG"     # mostra também o traceback completo dos erros
+Remove-Item Env:DEEP_AGENTS_LOG_LEVEL  # volta ao padrão: só avisos e erros
+```
+
+**Para testar com seus próprios dados:**
+
+- Use o exemplo da seção "Usar".
+- Abra um namespace só para o teste, como `stores.open("teste-<seu-nome>")`.
+- Não use um namespace que já existe: `write_document` e `delete_document` alteram o namespace aberto.
+- No fim, apague o namespace com `stores.delete_namespace("teste-<seu-nome>")`.
+
+### Todos os autotestes
 
 | Comando | Confere | Custo |
 |---|---|---|
