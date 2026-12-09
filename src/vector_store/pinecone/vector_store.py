@@ -11,7 +11,6 @@ pela busca e apaga o namespace. Esperado na última linha: "vector_store: ok". P
 """
 
 import logging
-import os
 import sys
 import time
 from pathlib import Path
@@ -29,9 +28,7 @@ from src.vector_store.pinecone.config import (  # noqa: E402
     DIMENSIONS,
     EMBEDDING_BATCH_SIZE,
     EMBEDDING_MODEL,
-    EMBEDDING_MODEL_ENV,
     NAMESPACE,
-    NAMESPACE_ENV,
     NAMESPACE_MAX_LENGTH,
     TEXT_KEY,
 )
@@ -46,7 +43,7 @@ class PineconeVectorStoreManager:
     Parâmetros:
         client: PineconeClient já configurado (a conexão e o índice padrão vêm dele).
         embedding: modelo de embedding; sem ele, usa OpenAIEmbeddings com o modelo e as dimensões do config.
-        default_namespace: namespace padrão; sem ele, lê PINECONE_NAMESPACE ou usa o NAMESPACE do config.
+        default_namespace: namespace padrão; sem ele, usa o NAMESPACE do config.
     """
 
     def __init__(
@@ -59,9 +56,7 @@ class PineconeVectorStoreManager:
         try:
             self.client = client
             self._embedding = embedding
-            self.default_namespace = self.validate_namespace(
-                default_namespace or os.getenv(NAMESPACE_ENV) or NAMESPACE
-            )
+            self.default_namespace = self.validate_namespace(default_namespace or NAMESPACE)
         except Exception:
             logger.exception("failed to build the vector store manager")
             raise
@@ -85,9 +80,10 @@ class PineconeVectorStoreManager:
         """Modelo de embedding, criado no primeiro uso."""
         try:
             if self._embedding is None:
-                model = os.getenv(EMBEDDING_MODEL_ENV) or EMBEDDING_MODEL
-                self._embedding = OpenAIEmbeddings(model=model, dimensions=DIMENSIONS, chunk_size=EMBEDDING_BATCH_SIZE)
-                logger.info("embedding model %r created", model)
+                self._embedding = OpenAIEmbeddings(
+                    model=EMBEDDING_MODEL, dimensions=DIMENSIONS, chunk_size=EMBEDDING_BATCH_SIZE
+                )
+                logger.info("embedding model %r created", EMBEDDING_MODEL)
             return self._embedding
         except Exception:
             logger.exception("failed to create the embedding model")

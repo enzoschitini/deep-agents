@@ -11,7 +11,6 @@ o apaga. Esperado na última linha: "index_manager: ok". Precisa de PINECONE_API
 """
 
 import logging
-import os
 import re
 import sys
 from pathlib import Path
@@ -30,7 +29,6 @@ from src.vector_store.pinecone.config import (  # noqa: E402
     INDEX_NAME_MAX_LENGTH,
     METRIC,
     REGION,
-    REGION_ENV,
 )
 from src.vector_store.pinecone.pinecone_client import PineconeClient  # noqa: E402
 
@@ -109,7 +107,7 @@ class PineconeIndexManager:
             if self.client.has_index(name):
                 logger.info("index %r already exists, nothing created", name)
                 return self.describe_index(name)
-            spec = ServerlessSpec(cloud=cloud, region=region or os.getenv(REGION_ENV) or REGION)
+            spec = ServerlessSpec(cloud=cloud, region=region or REGION)
             self.client.client.create_index(
                 name=name,
                 spec=spec,

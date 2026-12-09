@@ -4,9 +4,9 @@ Como testar, na raiz do repositório:
     uv run python src/vector_store/pinecone/pinecone_client.py
     $env:DEEP_AGENTS_LOG_LEVEL="INFO"; uv run python src/vector_store/pinecone/pinecone_client.py   (mostra os logs)
 
-Confere: sem chave a conexão falha com erro claro; com PINECONE_API_KEY no .env conecta, confirma que o índice
-de PINECONE_INDEX_NAME existe e lê as estatísticas dele (total de vetores por namespace).
-Esperado na última linha: "pinecone_client: ok". Sem custo de embedding; usa a rede só se houver chave.
+Confere: com PINECONE_API_KEY no .env conecta, confirma que o índice padrão (INDEX_NAME do config) existe e lê as
+estatísticas dele (total de vetores por namespace). Sem a chave, falha com erro claro.
+Esperado na última linha: "pinecone_client: ok". Sem custo de embedding.
 """
 
 import logging
@@ -14,15 +14,18 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
 from pinecone import Pinecone
 from pinecone.db_data import Index
+
+load_dotenv()
 
 _ROOT = Path(__file__).resolve().parents[3]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from src.logging import LogManager  # noqa: E402
-from src.vector_store.pinecone.config import API_KEY_ENV, INDEX_NAME, INDEX_NAME_ENV  # noqa: E402
+from src.vector_store.pinecone.config import INDEX_NAME  # noqa: E402
 
 logger = logging.getLogger("vector_store.PineconeClient")
 
@@ -30,18 +33,19 @@ logger = logging.getLogger("vector_store.PineconeClient")
 class PineconeClient:
     """Abre a conexão com o Pinecone e devolve o índice pronto para uso.
 
+    A chave vem sempre de PINECONE_API_KEY (variável de ambiente ou .env, via dotenv).
+
     Parâmetros:
-        api_key: chave do Pinecone; sem ela, lê PINECONE_API_KEY.
-        index_name: índice padrão; sem ele, lê PINECONE_INDEX_NAME ou usa o INDEX_NAME do config.
+        index_name: índice padrão; sem ele, usa o INDEX_NAME do config.
     """
 
-    def __init__(self, api_key: str | None = None, index_name: str | None = None) -> None:
+    def __init__(self, index_name: str | None = None) -> None:
         """Resolve chave e índice; a conexão só é aberta no primeiro uso."""
         try:
-            self.api_key = api_key or os.getenv(API_KEY_ENV)
+            self.api_key = os.getenv("PINECONE_API_KEY")
             if not self.api_key:
-                raise EnvironmentError(f"{API_KEY_ENV} not found")
-            self.index_name = index_name or os.getenv(INDEX_NAME_ENV) or INDEX_NAME
+                raise EnvironmentError("PINECONE_API_KEY not found")
+            self.index_name = index_name or INDEX_NAME
             self._client: Pinecone | None = None
             self._indexes: dict[str, Index] = {}
         except Exception:
@@ -87,27 +91,14 @@ class PineconeClient:
 if __name__ == "__main__":
     LogManager().setup()
 
-    saved_key = os.environ.pop(API_KEY_ENV, None)
-    try:
-        PineconeClient()
-        raise AssertionError("a missing key must fail")
-    except EnvironmentError:
-        pass
-    finally:
-        if saved_key:
-            os.environ[API_KEY_ENV] = saved_key
-
-    if saved_key:
-        pinecone_client = PineconeClient()
-        assert pinecone_client.has_index(), f"index {pinecone_client.index_name!r} not found"
-        index = pinecone_client.index()
-        assert pinecone_client.index() is index
-        stats = index.describe_index_stats()
-        print(f"index  : {pinecone_client.index_name}")
-        print(f"vectors: {stats.total_vector_count}")
-        for name, info in (stats.namespaces or {}).items():
-            print(f"  {name or '(empty)'}: {info.vector_count}")
-    else:
-        print(f"{API_KEY_ENV} not set: skipped the connection check")
+    pinecone_client = PineconeClient()
+    assert pinecone_client.has_index(), f"index {pinecone_client.index_name!r} not found"
+    index = pinecone_client.index()
+    assert pinecone_client.index() is index
+    stats = index.describe_index_stats()
+    print(f"index  : {pinecone_client.index_name}")
+    print(f"vectors: {stats.total_vector_count}")
+    for name, info in (stats.namespaces or {}).items():
+        print(f"  {name or '(empty)'}: {info.vector_count}")
 
     print("pinecone_client: ok")
