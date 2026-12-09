@@ -69,7 +69,7 @@ export class Composer {
 
   showPlus() {
     this.menu.open(this.plusButton, [
-      ...this.knowledgeItems(),
+      { label: "Knowledge bases", hint: () => this.knowledgeSummary(), submenu: () => this.knowledgeItems() },
       { separator: true },
       ...(this.suggestions.length ? [
         { title: "Suggestions" },
@@ -83,31 +83,27 @@ export class Composer {
     ]);
   }
 
-  /** Itens do "+" para marcar uma ou mais bases; marcar mantém o menu aberto. */
+  knowledgeSummary() {
+    const total = this.knowledge.list().length;
+    if (!total) return "None yet";
+    const on = this.knowledge.selected().length;
+    return on ? `${on} of ${total} on` : "None on · nothing is searched";
+  }
+
+  /** Painel ao lado do "+": um toggle por base; ligar e desligar mantém tudo aberto. */
   knowledgeItems() {
     const bases = this.knowledge.list();
-    if (!bases.length) {
-      return [
-        { title: "Knowledge bases" },
-        { label: "Create a knowledge base", icon: "plus", onSelect: () => this.knowledge.manage() },
-      ];
-    }
+    if (!bases.length) return [{ label: "Create a knowledge base", icon: "plus", onSelect: () => this.knowledge.manage() }];
     const selected = this.knowledge.selected();
-    return [
-      { title: selected.length ? "Knowledge bases" : "Knowledge bases · check one to search it" },
-      ...bases.map((base) => {
-        const ready = base.files.filter((file) => file.status === "processed").length;
-        return {
-          label: base.name,
-          hint: ready ? `${ready} ${ready === 1 ? "file" : "files"}` : "No processed files yet",
-          checked: selected.includes(base.id),
-          onSelect: () => {
-            this.toggleBase(base.id);
-            this.showPlus();
-          },
-        };
-      }),
-    ];
+    return bases.map((base) => {
+      const ready = base.files.filter((file) => file.status === "processed").length;
+      return {
+        label: base.name,
+        hint: ready ? `${ready} ${ready === 1 ? "file" : "files"}` : "No processed files yet",
+        switched: selected.includes(base.id),
+        onSelect: () => this.toggleBase(base.id),
+      };
+    });
   }
 
   toggleBase(id) {

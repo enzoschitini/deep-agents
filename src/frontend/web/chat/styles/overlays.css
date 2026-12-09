@@ -8,6 +8,13 @@
 .menu-item .menu-check { color: var(--link); }
 .menu-item.danger, .menu-item.danger .icon { color: var(--err); }
 .menu-item.danger:hover { background: var(--err-bg); }
+.menu-item[aria-expanded="true"] { background: var(--hover); }
+.menu-item .menu-chevron { flex: none; rotate: -90deg; }
+.menu-item .switch { flex: none; }
+.menu-item[aria-checked="true"] .switch-track { background: var(--chart); }
+.menu-item[aria-checked="true"] .switch-track::after { translate: 16px 0; }
+.menu.submenu { z-index: 51; width: min(260px, calc(100vw - 16px)); max-height: min(320px, calc(100dvh - 16px)); }
+.submenu .menu-item-text > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
 @keyframes appear { from { opacity: 0; transform: translateY(3px) scale(.98); } }
 
