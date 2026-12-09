@@ -10,7 +10,7 @@ from src.agents.laura import profile, texts
 from src.agents.shared.subagents.researcher import ResearcherSubagent
 from src.agents.shared.subagents.writer import WriterSubagent
 from src.agents.shared.tools.tavily import TavilyTools
-from src.agents.shared.tools.vector_db.tool import VectorDbTools
+from src.agents.shared.tools.vector_db import VectorDbTools
 from src.harness.model.model_config import ModelConfig
 from src.harness.paths import WORKSPACE_DIR
 from src.harness.spec import AgentSpec, MemorySettings, PromptSpec

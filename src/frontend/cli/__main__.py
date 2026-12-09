@@ -20,10 +20,12 @@ from src.agents.catalog import DEFAULT_AGENT, load_agent  # noqa: E402
 from src.frontend.cli import ChatCLI  # noqa: E402
 from src.frontend.cli.renderer import Renderer  # noqa: E402
 from src.harness.runtime import AgentRuntime  # noqa: E402
+from src.logging import LogManager  # noqa: E402
 
 
 def chat_loop(agent_id: str) -> None:
     """Sobe o agente `agent_id` e abre o chat; em erro mostra a causa e sai com código 1."""
+    LogManager().setup()
     view = Renderer(Console(), "startup")
     try:
         spec = load_agent(agent_id)

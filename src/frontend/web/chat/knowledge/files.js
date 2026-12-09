@@ -11,43 +11,53 @@ export function filesLabel(count) {
   return count === 1 ? "1 file" : `${count} files`;
 }
 
+/** Cor estável de uma base, escolhida pelo id. */
+export const baseColor = (base) => PALETTE[hashOf(base.id) % PALETTE.length];
+
 /** Ícone de uma base: quadrado colorido (cor estável pelo id) com o desenho de banco de dados. */
 export function baseBadge(base, large = false) {
   const badge = el("span", { class: large ? "kb-badge kb-badge-lg" : "kb-badge" }, icon("database"));
-  badge.style.setProperty("--kb-color", PALETTE[hashOf(base.id) % PALETTE.length]);
+  badge.style.setProperty("--kb-color", baseColor(base));
   return badge;
 }
 
-/** Estado de um arquivo: "Processing" (com anel girando) ou "Processed". */
-export function statusPill(status) {
-  const done = status === "processed";
-  return el("span", { class: done ? "kb-status is-done" : "kb-status is-busy" },
-    done ? icon("check", "icon-sm") : el("span", { class: "kb-spinner", "aria-hidden": "true" }),
-    el("span", { text: done ? "Processed" : "Processing" }));
+const STAGES = { uploading: "Uploading", extracting: "Extracting", chunking: "Chunking", saving: "Saving" };
+const PILLS = { draft: ["is-idle", "Ready"], queued: ["is-busy", "Queued"], processed: ["is-done", "Processed"], failed: ["is-failed", "Failed"] };
+
+/** Estado de um arquivo: a etapa em curso (com anel girando) ou o resultado. */
+export function statusPill(entry) {
+  const [tone, text] = PILLS[entry.status] ?? ["is-busy", STAGES[entry.stage] ?? "Processing"];
+  const mark = tone === "is-busy" ? el("span", { class: "kb-spinner", "aria-hidden": "true" })
+    : tone === "is-done" ? icon("check", "icon-sm") : null;
+  return el("span", { class: `kb-status ${tone}` }, mark, el("span", { text }));
 }
+
+const detailsOf = (entry) => (entry.chunks && entry.status === "processed"
+  ? `${entry.name} · file ID ${entry.id} · ${entry.chunks} chunks` : entry.name);
 
 /** Lista de arquivos de uma base (ou do rascunho). `onRemove(entry)` é chamado pelo botão de remover. */
 export function fileList(entries, { onRemove }) {
   if (!entries.length) return el("p", { class: "kb-empty-files", text: "No files yet" });
   const rows = entries.map((entry) => el("div", { class: "kb-file", role: "row" },
     el("span", { class: "kb-file-icon" }, icon("file")),
-    el("span", { class: "kb-file-name", title: entry.name, text: entry.name }),
+    el("span", { class: "kb-file-name", title: detailsOf(entry), text: entry.name }),
     el("span", { class: "kb-file-type", text: ACCEPTED[entry.ext] ?? entry.ext.toUpperCase() }),
     el("span", { class: "kb-file-size", text: bytes(entry.size) }),
-    statusPill(entry.status),
-    iconButton("trash", `Remove ${entry.name}`, "icon-btn kb-file-remove", () => onRemove(entry))));
+    statusPill(entry),
+    iconButton("trash", `Remove ${entry.name}`, "icon-btn kb-file-remove", () => onRemove(entry)),
+    entry.error && el("span", { class: "kb-file-error", text: entry.error })));
   return el("div", { class: "kb-file-list", role: "table", "aria-label": "Files" }, ...rows);
 }
 
 /**
- * Área de envio: arrastar ou escolher. Valida tipo e tamanho; os aceitos viram entradas "processando"
+ * Área de envio: arrastar ou escolher. Valida tipo e tamanho; os aceitos viram entradas de rascunho
  * e chegam em `onAdd(entradas)`, os recusados aparecem sob a área. `existing()` devolve os arquivos já na base.
  */
 export function uploader({ existing, onAdd }) {
   const errors = el("ul", { class: "kb-errors", hidden: true });
   const input = el("input", { type: "file", multiple: true, accept: ACCEPT_ATTR, hidden: true });
   const zone = el("div", { class: "kb-drop" },
-    icon("download", "kb-drop-icon"),
+    el("span", { class: "kb-drop-badge" }, icon("download", "kb-drop-icon")),
     el("div", { class: "kb-drop-text" },
       el("span", { class: "kb-drop-title" }, "Drag files here or ",
         el("button", { type: "button", class: "kb-link", text: "browse", onclick: () => input.click() })),

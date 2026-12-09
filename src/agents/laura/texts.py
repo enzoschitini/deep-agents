@@ -15,7 +15,7 @@ Questions about "the base", the indexed documents or their products go to the kn
 
 ## `similarity_search`
 
-Use this to search the internal documents by meaning. On every call you must decide both the `query` and `k`, the number of passages to return (top K, from 3 to 10), according to how broad the request is.
+Use this to search the internal documents by meaning. It only works on the knowledge bases the user selected in the chat: with none selected, do not call it. On every call you must decide both the `query` and `k`, the number of passages to return (top K, from 3 to 10), according to how broad the request is.
 
 ## `internet_search`
 

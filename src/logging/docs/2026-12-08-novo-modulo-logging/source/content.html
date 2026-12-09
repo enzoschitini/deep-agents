@@ -1,0 +1,262 @@
+<section data-section="summary">
+<p><strong>Problema.</strong> 41 arquivos de <code>src/</code> já registram logs com <code>logging.getLogger(...)</code>, mas ninguém configura a saída de forma central. Cada ponto de entrada faz a sua configuração (ou nenhuma): o servidor web liga um <code>StreamHandler</code> sem cor só para <code>src.frontend.web</code>, e o parser liga outro só para <code>parsers</code>. O resto dos logs (harness, storage, tracing) não aparece, ou aparece no formato cru do Python, com tudo da mesma cor. Também não existe um jeito de deixar a aplicação inteira verbosa sem editar código.</p>
+<p><strong>Solução.</strong></p>
+<ul>
+<li>Pacote <code>src/logging/</code> com uma porta de entrada, <code>LogManager</code>: o ponto de entrada chama <code>setup()</code> uma vez e todo log de todo módulo passa a sair colorido no stderr. <strong>Nenhum dos 41 arquivos muda</strong>: eles continuam usando <code>logging.getLogger(__name__)</code>.</li>
+<li>Nível com fallback: sem variável de ambiente, vale o nível do código, que por padrão é <code>WARNING</code> (só os principais). Com <code>DEEP_AGENTS_LOG_LEVEL=INFO</code> (ou <code>DEBUG</code>) no terminal ou no <code>.env</code>, a aplicação inteira fica verbosa. Valor inválido na variável não derruba nada: vira aviso e volta ao nível do código.</li>
+<li>Linha legível: <code>14:03:22.418  INFO   src.harness.runtime  agente montado</code>, com hora apagada, rótulo do nível colorido, origem em cinza médio, mensagem comum em cinza escuro e WARNING/ERROR/CRITICAL em destaque. Tracebacks logo abaixo, em cor discreta.</li>
+<li>Cores num tema (<code>LogTheme</code>) que se troca sem mexer no código de formatação.</li>
+<li>Capa personalizável (<code>Banner</code>): título, versão, subtítulo, arte ASCII opcional e uma tabela de detalhes (endereço, agente, nível dos logs), mostrada por <code>show_banner()</code> quando a API ou a CLI sobe.</li>
+</ul>
+<p><strong>O que não muda:</strong> nenhum módulo que já loga; a CLI continua com a capa dela até ser adotada. <strong>Fica de fora deste desenho:</strong> logs em arquivo ou JSON e a troca das configurações antigas, que entra no plano (seção 14) como passo separado.</p>
+</section>
+
+<section data-section="problem">
+<h3>Como é hoje</h3>
+<div class="scroll"><table>
+<tr><th>Onde</th><th>O que faz</th><th>Consequência</th></tr>
+<tr><td><code>src/frontend/web/server/__main__.py:24-33</code></td><td><code>StreamHandler</code> com <code>Formatter</code> simples, só no logger <code>src.frontend.web</code>, <code>propagate = False</code>, nível INFO fixo.</td><td>Logs do harness, storage e tracing não aparecem no terminal da API. Nada colorido.</td></tr>
+<tr><td><code>src/applications/parser/logging_setup.py:21-35</code></td><td>Mesma receita, só no logger <code>parsers</code>.</td><td>Segunda cópia da mesma sequência, com formato próprio.</td></tr>
+<tr><td><code>src/agents/shared/tools/vector_db/pinecone_client.py:14</code></td><td>Cala o <code>httpx</code> à mão.</td><td>Ruído de biblioteca resolvido arquivo por arquivo.</td></tr>
+<tr><td><code>src/harness/model/pricing.py:129</code>, <code>pinecone_*.py</code></td><td><code>logging.basicConfig</code> no bloco <code>__main__</code>.</td><td>Cada teste de arquivo tem a sua saída.</td></tr>
+<tr><td>Demais 35 arquivos</td><td><code>logger = logging.getLogger(__name__)</code> e chamadas <code>logger.info/error/exception</code>.</td><td>Já estão prontos para um handler central: é só ninguém instalar um.</td></tr>
+</table></div>
+<p>A causa é a falta de um dono para a configuração da saída. O pedido não é trocar a forma de logar (ela já está certa e é a da biblioteca padrão), e sim ter um lugar que decide <em>o que aparece e como aparece</em>.</p>
+<h3>O que foi medido</h3>
+<ul>
+<li><strong>rich 15.0.0</strong> (já é dependência): fora de terminal escreve texto puro, sem códigos de cor; respeita <code>NO_COLOR</code>; com <code>soft_wrap=True</code> não quebra linhas longas (sem isso, quebra em 80 colunas quando a saída vai para arquivo); <code>Text.append</code> não interpreta <code>[red]</code> como markup e não colore números sozinho. <code>Console.file</code> lê o <code>sys.stderr</code> do momento, então segue o redirecionamento do <code>Live</code> da CLI (lido no código, não executado com a CLI).</li>
+<li><strong>Nome da pasta</strong>: com <code>src/logging/__init__.py</code> criado numa cópia mínima, <code>import logging</code> continua sendo a biblioteca padrão pelo Play e por <code>python -m</code> a partir da raiz, que são os dois jeitos de rodar do projeto. Com o diretório atual em <code>src/</code> ou <code>src/</code> no <code>sys.path</code>, o pacote do projeto <strong>esconde</strong> a biblioteca padrão, e tudo que importa <code>logging</code> quebra. Hoje nenhum arquivo faz isso: todos colocam a <em>raiz</em> no <code>sys.path</code>.</li>
+<li><strong>.env</strong>: é carregado no import de <code>src/harness/builder.py:28</code>, que os pontos de entrada importam no topo, antes do <code>main</code>. Por isso o <code>setup</code>, chamado dentro do <code>main</code>, já enxerga a variável do <code>.env</code> (lido no código). <code>load_dotenv</code> não sobrescreve variável já definida no terminal.</li>
+</ul>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<ul>
+<li>Uma chamada no ponto de entrada liga logs legíveis para a aplicação inteira.</li>
+<li>Padrão silencioso (só o que importa) e verboso sob demanda pela variável de ambiente, sem editar módulo.</li>
+<li>Capa reaproveitável por qualquer aplicação que suba.</li>
+</ul>
+<h3>Não objetivos</h3>
+<ul>
+<li>Logs em arquivo, JSON ou envio para um coletor.</li>
+<li>Filtro de nível exato ("só INFO, sem ERROR"): o filtro é por limite, como na biblioteca padrão (ver "A conferir", item 3).</li>
+<li>Substituir a capa da CLI agora.</li>
+</ul>
+<h3>Anti-objetivos</h3>
+<ul>
+<li>Obrigar os 41 arquivos a trocar <code>logging.getLogger</code> por um wrapper próprio.</li>
+<li>Uma falha de log derrubar a aplicação.</li>
+<li>Arquivos de log com lixo de cor (<code>\x1b[...</code>).</li>
+</ul>
+{{requirements}}
+{{constraints}}
+<p><strong>Contrato preservado:</strong> nomes de logger, chamadas e níveis de todos os módulos. <strong>Muda de comportamento</strong> só onde o pacote for adotado: no servidor web, o padrão passa de INFO fixo para WARNING com a variável de ambiente para abrir (decisão do pedido, "se a env não tiver nada, só traz os principais").</p>
+</section>
+
+<section data-section="approaches">
+<h3>Onde instalar a saída</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Como seria</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Wrapper próprio (<code>get_logger()</code> do pacote)</td><td>Cada módulo importa o logger do pacote.</td><td>Controle total.</td><td>41 arquivos alterados; bibliotecas de terceiros ficam de fora.</td><td>Descartada.</td></tr>
+<tr><td><strong>Handler no logger raiz</strong></td><td>Um <code>logging.Handler</code> nosso no raiz; os módulos não mudam.</td><td>Cobre projeto e bibliotecas; zero mudança nos módulos.</td><td>Loggers com <code>propagate = False</code> ficam de fora até serem adotados.</td><td><strong>Escolhida.</strong></td></tr>
+<tr><td><code>logging.config.dictConfig</code> com arquivo</td><td>YAML/JSON de configuração.</td><td>Padrão da biblioteca.</td><td>Mais um arquivo e um formato para uma configuração que tem duas variáveis (nível e tema).</td><td>Descartada; volta se surgirem vários destinos.</td></tr>
+</table></div>
+<h3>Como colorir</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Códigos ANSI à mão num <code>Formatter</code></td><td>Sem dependência.</td><td>Detectar terminal, Windows antigo e <code>NO_COLOR</code> seria código nosso; arquivo redirecionado sairia com lixo.</td><td>Descartada.</td></tr>
+<tr><td><code>rich.logging.RichHandler</code> pronto</td><td>Zero código.</td><td>Layout fixo, sem cor da mensagem por nível (o ponto do pedido); colore números e palavras sozinho, brigando com o cinza pedido.</td><td>Descartada.</td></tr>
+<tr><td><strong>Handler próprio que escreve <code>Text</code> do rich</strong></td><td>Controle de cada parte da linha; o rich cuida de terminal, Windows e arquivo.</td><td>~60 linhas nossas.</td><td><strong>Escolhida.</strong></td></tr>
+</table></div>
+<h3>Precedência do nível</h3>
+<p>Variável de ambiente &gt; nível do código &gt; <code>WARNING</code>. A variável vence o código porque o pedido é justamente mudar a aplicação inteira sem tocar no código. A alternativa "o código vence" tornaria a variável inútil onde o ponto de entrada fixa um nível.</p>
+</section>
+
+<section data-section="architecture">
+<h3>Arquivos</h3>
+<pre>src/logging/
+├── __init__.py          exporta LogManager, Banner, LogTheme, LevelStyle, DEFAULT_THEME, LoggingSetupError
+├── errors.py            LoggingSetupError
+├── theme.py             LevelStyle, LogTheme, DEFAULT_THEME
+├── console_handler.py   ConsoleHandler, HANDLER_NAME
+├── banner.py            Banner
+├── manager.py           LogManager, ENV_VAR, DEFAULT_LEVEL, QUIET_LOGGERS
+└── docs/2026-12-08-novo-modulo-logging/   este relatório</pre>
+<p>Dependências internas numa direção só: <code>manager</code> → <code>console_handler</code>, <code>banner</code>, <code>theme</code>, <code>errors</code>; <code>console_handler</code> → <code>theme</code>; <code>theme</code> → <code>errors</code>. O pacote não importa nada de <code>src.*</code> fora dele: é uma folha que qualquer camada (harness, agentes, front-end) pode usar sem criar ciclo.</p>
+<h3>Montagem</h3>
+<p>Quem monta é o ponto de entrada de cada processo (servidor web, CLI, um script), dentro do <code>main</code>:</p>
+<pre>logs = LogManager()
+level = logs.setup()
+logs.show_banner(Banner("Deep Agents API", version="0.1.0",
+                        details={"endereço": url, "agente": spec.name, "logs": level}))</pre>
+<h3>Decisões técnicas</h3>
+<ul>
+<li><strong>Destino stderr</strong>: logs e capa no stderr, para não misturar com a saída do programa (stdout) quando alguém redireciona.</li>
+<li><strong>Constantes</strong> em <code>manager.py</code>: <code>ENV_VAR = "DEEP_AGENTS_LOG_LEVEL"</code> (mesmo prefixo de <code>DEEP_AGENTS_DEBUG</code> e <code>DEEP_AGENTS_TRACING</code>), <code>DEFAULT_LEVEL = "WARNING"</code>, <code>QUIET_LOGGERS = {"httpx": "WARNING", "httpcore": "WARNING"}</code> (o <code>httpx</code> escreve uma linha INFO por requisição HTTP, e cada chamada ao modelo é uma requisição).</li>
+<li><strong>Níveis aceitos</strong>: <code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>, <code>ERROR</code>, <code>CRITICAL</code>, sem diferença de maiúsculas, com espaços aparados, ou os inteiros 10 a 50.</li>
+<li><strong>Formato da linha</strong>: <code>HH:MM:SS.mmm</code> (hora local) · rótulo com 7 colunas · nome do logger · mensagem. Linhas extras de uma mensagem são recuadas até a coluna da mensagem.</li>
+<li><strong>Paleta padrão</strong> (<code>DEFAULT_THEME</code>), alinhada às cores da CLI (<code>src/frontend/cli/theme.py</code>):
+<div class="scroll"><table>
+<tr><th>Nível</th><th>Rótulo</th><th>Estilo do rótulo</th><th>Estilo da mensagem</th></tr>
+<tr><td>DEBUG</td><td><code>DEBUG</code></td><td><code>grey50</code></td><td><code>grey42</code></td></tr>
+<tr><td>INFO</td><td><code>INFO</code></td><td><code>bold #38bdf8</code></td><td><code>grey62</code></td></tr>
+<tr><td>WARNING</td><td><code>WARN</code></td><td><code>bold black on #facc15</code></td><td><code>#facc15</code></td></tr>
+<tr><td>ERROR</td><td><code>ERROR</code></td><td><code>bold white on #dc2626</code></td><td><code>bold #f87171</code></td></tr>
+<tr><td>CRITICAL</td><td><code>CRIT</code></td><td><code>bold white on #991b1b</code></td><td><code>bold #fca5a5</code></td></tr>
+</table></div>
+Hora <code>grey35</code>, origem <code>grey46</code>, traceback <code>grey50</code>.</li>
+<li><strong>Concorrência</strong>: o <code>Handler.handle</code> da biblioteca padrão segura uma trava por handler em volta do <code>emit</code>; com o <code>ThreadingHTTPServer</code> e o streaming em thread, as linhas saem inteiras.</li>
+</ul>
+</section>
+
+<section data-section="flow">
+<p>Dois fluxos: o que acontece <strong>uma vez</strong>, quando a aplicação sobe, e o que acontece <strong>a cada log</strong>.</p>
+{{flow:setup}}
+<div class="scroll"><table>
+<tr><th>Passo</th><th>Recebe</th><th>Entrega</th></tr>
+<tr><td>Validar o nível do código</td><td><code>"WARNING"</code> ou outro texto/número</td><td><code>int</code> (30) ou <code>LoggingSetupError</code></td></tr>
+<tr><td>Ler a variável</td><td><code>_environ["DEEP_AGENTS_LOG_LEVEL"]</code></td><td>nível efetivo + aviso opcional</td></tr>
+<tr><td>Trocar o handler</td><td><code>ConsoleHandler</code> novo</td><td>logger raiz com um único handler do módulo</td></tr>
+<tr><td>Mostrar a capa</td><td><code>Banner</code></td><td>painel no stderr</td></tr>
+</table></div>
+{{flow:record}}
+<h3>Análise</h3>
+<ul>
+<li><strong>Três entradas</strong>: sem variável → WARNING; <code>" info "</code> → INFO; <code>"verboso"</code> → WARNING + uma linha de aviso. <code>setup(level="TUDO")</code> falha antes de olhar a variável, porque é erro de quem programou e precisa aparecer mesmo quando alguém tem a variável definida.</li>
+<li><strong>Custo</strong>: o filtro de nível é da biblioteca padrão e acontece antes de qualquer formatação; com WARNING, um <code>logger.debug</code> não monta nada. O caro (montar <code>Text</code>, escrever) só roda para o que vai aparecer.</li>
+<li><strong>Estado</strong>: só o logger raiz do processo (nível e handler). Nada é persistido.</li>
+<li><strong>Repetição</strong>: <code>setup</code> repetido troca o handler pelo nome; nunca duplica.</li>
+<li><strong>Por que o aviso sai depois de instalar</strong>: assim ele já aparece colorido e pelo mesmo caminho de todos os outros logs.</li>
+</ul>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo: o <code>LogManager</code> é o único que os pontos de entrada conhecem; ele cria o <code>ConsoleHandler</code>, que é o único que a biblioteca padrão conhece. Os dois compartilham o mesmo <code>Console</code> do rich, por isso capa e logs saem no mesmo destino e em ordem. As cores são um valor (<code>LogTheme</code>) que desce do gerenciador para o handler. <code>Handler</code> e <code>Console</code> já existem (biblioteca padrão e rich).</p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Regras que valem para todas: dataclasses do pacote são <code>frozen</code>; nenhuma classe lê <code>os.environ</code>, <code>sys.stderr</code> ou o relógio por conta própria além do que está escrito (o <code>LogManager</code> usa <code>os.environ</code> só quando não recebe <code>environ</code>; o handler usa <code>record.created</code>, nunca <code>time.time()</code>).</p>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:startup}}
+<p>Note que <code>_parse_level</code> roda duas vezes: primeiro para o nível do código (que precisa ser válido sempre) e depois para o valor da variável. O valor devolvido (<code>"INFO"</code>) vai para a capa, o que responde na hora à pergunta "por que estou vendo tanto log?".</p>
+{{sequence:line}}
+<p>O módulo que loga não sabe nada do pacote. O filtro de nível e a trava acontecem na biblioteca padrão antes do <code>emit</code>; se <code>print</code> ou <code>_render</code> falhar, <code>handleError</code> escreve o aviso padrão e a chamada do módulo retorna normalmente.</p>
+</section>
+
+<section data-section="errors">
+{{errors}}
+<h3>Onde nasce, onde aparece</h3>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>Onde nasce</th><th>O que a pessoa vê</th><th>A aplicação</th></tr>
+<tr><td>Nível inválido no código</td><td><code>LogManager._parse_level</code></td><td><code>LoggingSetupError: nível de log inválido: 'TUDO' (use DEBUG, INFO, WARNING, ERROR, CRITICAL)</code></td><td>Não sobe; o ponto de entrada deixa o erro subir.</td></tr>
+<tr><td>Nível inválido na variável</td><td><code>LogManager._resolve_level</code></td><td>Uma linha WARNING: <code>DEEP_AGENTS_LOG_LEVEL='verboso' ignorada; use DEBUG, INFO, WARNING, ERROR ou CRITICAL. Usando WARNING.</code></td><td>Sobe normalmente.</td></tr>
+<tr><td>Cor inválida no tema</td><td><code>LogTheme.__post_init__</code></td><td><code>LoggingSetupError</code> com o nome do campo</td><td>Não sobe (erro de código).</td></tr>
+<tr><td>Falha ao montar ou escrever uma linha</td><td><code>ConsoleHandler.emit</code></td><td><code>--- Logging error ---</code> + traceback (padrão do Python)</td><td>Segue.</td></tr>
+<tr><td>Falha ao desenhar a capa</td><td><code>LogManager.show_banner</code></td><td>Uma linha ERROR com a causa</td><td>Segue.</td></tr>
+</table></div>
+<p>Sem retentativas: nada aqui é externo. <code>KeyboardInterrupt</code> e <code>SystemExit</code> não são capturados (só <code>Exception</code>). O pacote não registra conteúdo: ele mostra o que os módulos mandam, então a regra de não logar segredos continua sendo de quem loga (o <code>tracing/serialize.py</code> já esconde chaves no rastreamento). A única exceção à regra "todo erro é registrado com logging" é o <code>emit</code>, onde isso seria recursivo; ali vale o <code>handleError</code> da biblioteca padrão.</p>
+</section>
+
+<section data-section="usage">
+<h3>Ligar numa aplicação</h3>
+<pre>from src.logging import Banner, LogManager
+
+logs = LogManager()
+level = logs.setup()
+logs.show_banner(Banner("Deep Agents API", version="0.1.0", subtitle="interface web local",
+                        details={"endereço": "http://127.0.0.1:8000", "logs": level}))</pre>
+<h3>Escolher a verbosidade, sem mexer em código</h3>
+<pre>uv run python -m src.frontend.web.server                                # só WARNING, ERROR, CRITICAL
+DEEP_AGENTS_LOG_LEVEL=INFO uv run python -m src.frontend.web.server     # + INFO de todos os módulos (bash)
+$env:DEEP_AGENTS_LOG_LEVEL="DEBUG"; uv run python -m src.frontend.web.server   # PowerShell
+DEEP_AGENTS_LOG_LEVEL=ERROR                                             # no .env: só erros</pre>
+<h3>Cores e capa personalizadas</h3>
+<pre>from dataclasses import replace
+from src.logging import DEFAULT_THEME, Banner, LogManager
+
+theme = replace(DEFAULT_THEME, origin="cyan")
+logs = LogManager(theme=theme)
+
+ART = r"""
+ ___  ___  ___
+|   \| __|| _ \
+| |) | _| |  _/
+|___/|___||_|
+"""
+logs.show_banner(Banner("Deep Agents", art=ART, accent="#00b8ff"))</pre>
+<h3>Testar</h3>
+<p>Na raiz, sem custo e sem rede, cada arquivo pelo botão Play ou:</p>
+<pre>uv run python src/logging/theme.py            # "theme: ok"
+uv run python src/logging/console_handler.py  # "console_handler: ok" (+ uma demonstração colorida dos 5 níveis)
+uv run python src/logging/banner.py           # "banner: ok" (+ a capa de exemplo)
+uv run python src/logging/manager.py          # "manager: ok": precedência da variável, fallback, idempotência</pre>
+<p>Para ver o resultado de verdade: <code>uv run python src/logging/manager.py --demo</code> mostra capa + um log de cada nível com o nível que estiver na variável.</p>
+<h3>Extensões</h3>
+<div class="scroll"><table>
+<tr><th>Preciso…</th><th>Faço…</th><th>Não toco…</th></tr>
+<tr><td>Calar uma biblioteca para todos</td><td>Acrescento em <code>QUIET_LOGGERS</code></td><td>Nos módulos que logam</td></tr>
+<tr><td>Calar um módulo numa aplicação</td><td><code>logging.getLogger("nome").setLevel("ERROR")</code> depois do <code>setup</code></td><td>No pacote</td></tr>
+<tr><td>Outra paleta</td><td><code>replace(DEFAULT_THEME, ...)</code> e passo no <code>LogManager</code></td><td>No <code>ConsoleHandler</code></td></tr>
+<tr><td>Logs também em arquivo</td><td>Um handler novo em <code>file_handler.py</code>, instalado pelo <code>setup</code></td><td>No <code>ConsoleHandler</code> nem nos módulos</td></tr>
+<tr><td>Mostrar <code>extra={...}</code> na linha</td><td>Mudo só <code>ConsoleHandler._render</code></td><td>No <code>LogManager</code></td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+<li>Docstring curta em português em toda classe e função (o que faz, parâmetros); nenhum comentário. Verificar: leitura do diff.</li>
+<li>Docstring do módulo com o comando de teste a partir da raiz, o que confere, a saída esperada e "sem custo". Verificar: rodar o comando escrito nela.</li>
+<li>Todo método trata e registra o erro uma vez; no <code>emit</code>, por <code>handleError</code>. Verificar: os casos de falha dos blocos <code>__main__</code>.</li>
+<li>Dependências pelo construtor (console, tema, ambiente); só o ponto de entrada cria o <code>LogManager</code>. Verificar: nenhum <code>os.environ</code> ou <code>Console()</code> fora do <code>__init__</code> do <code>LogManager</code>.</li>
+<li>Cada arquivo tem bloco <code>__main__</code> com asserts sobre <code>Console(file=StringIO())</code>, sem terminal real, rodável pelo Play (ajuste de <code>sys.path</code> para a raiz com <code># noqa: E402</code>, como nos outros pontos de entrada).</li>
+<li>Nomes em inglês, docstrings e mensagens de log em português.</li>
+<li>Nenhum arquivo do pacote coloca <code>src/</code> no <code>sys.path</code> (só a raiz), por causa do nome da pasta.</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>Segunda passada</h3>
+<p>O primeiro desenho tinha um parâmetro <code>levels</code> no <code>setup</code> para níveis por logger e uma validação própria na capa. Os dois saíram: o ruído real já tem a constante <code>QUIET_LOGGERS</code>, o caso raro é uma linha da biblioteca padrão, e a capa já é protegida por <code>show_banner</code>. Nenhum requisito ou cenário se perdeu.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<ol>
+<li><strong><code>errors.py</code> + <code>theme.py</code></strong>: erro, <code>LevelStyle</code>, <code>LogTheme</code>, <code>DEFAULT_THEME</code>. Verifica: <code>uv run python src/logging/theme.py</code> → <code>theme: ok</code> (cor inválida recusada, nível 25 cai em INFO).</li>
+<li><strong><code>console_handler.py</code></strong>. Verifica: linha com hora, rótulo, origem e mensagem; colchetes literais; multilinha recuada; traceback presente; sem códigos de cor em <code>StringIO</code>; mensagem com argumentos errados não lança.</li>
+<li><strong><code>banner.py</code></strong>. Verifica: título, versão, detalhes e arte no texto renderizado com largura 40 e 120.</li>
+<li><strong><code>manager.py</code> + <code>__init__.py</code></strong>. Verifica: <code>environ={}</code> → WARNING; <code>{"DEEP_AGENTS_LOG_LEVEL": " info "}</code> → INFO; <code>"verboso"</code> → WARNING + uma linha de aviso; <code>setup(level="TUDO")</code> → erro; dois <code>setup</code> → uma linha por log; <code>httpx</code> continua em WARNING com DEBUG.</li>
+<li><strong>Adoção no servidor web</strong> (passo separado, a aprovar): trocar <code>configure_logging</code> de <code>src/frontend/web/server/__main__.py</code> por <code>LogManager</code> + capa. Antes: anotar o que aparece hoje ao subir e ao fazer uma pergunta. Depois: mesmas linhas com <code>DEEP_AGENTS_LOG_LEVEL=INFO</code>, e só avisos/erros sem a variável.</li>
+<li><strong>Adoção na CLI e no parser</strong>: só depois de ver o passo 5 funcionando, porque a CLI usa <code>Live</code> e tem capa própria.</li>
+</ol>
+<h3>Resultado</h3>
+<p><em>(preencher após a implementação)</em></p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>Nome da pasta <code>src/logging</code></strong> (medido): funciona pelo Play e por <code>python -m</code> da raiz, mas se alguém rodar com o diretório atual em <code>src/</code> ou puser <code>src/</code> no <code>sys.path</code>, o pacote esconde o <code>logging</code> da biblioteca padrão e a aplicação inteira quebra no import. Mantive o nome que você criou. Alternativa: <code>src/logs</code> ou <code>src/log_kit</code>, sem esse risco; a mudança é só o nome da pasta e os imports.</li>
+<li><strong>Padrão WARNING</strong>: segui "se a env não tiver nada, só traz os principais". No servidor web isso esconde as linhas INFO que ele mostra hoje (execuções das aplicações) até alguém definir <code>DEEP_AGENTS_LOG_LEVEL=INFO</code>. Alternativa: o servidor passar <code>setup("INFO")</code>, e a variável continua podendo subir ou baixar.</li>
+<li><strong>Limite, não nível exato</strong>: "só info" foi lido como "INFO e acima" (o comportamento de toda a biblioteca padrão). Um filtro "só exatamente INFO" é um <code>logging.Filter</code> no handler, se for isso que você quis.</li>
+<li><strong>A variável vence o código.</strong> Alternativa: o código vence e a variável só vale quando o código não diz nada; mas aí ela perderia o efeito justamente onde o ponto de entrada fixa um nível.</li>
+<li><strong>Variável inválida vira aviso, não erro.</strong> Alternativa: recusar a subida. Escolhi não derrubar a aplicação por causa de um log.</li>
+<li><strong>Nome <code>DEEP_AGENTS_LOG_LEVEL</code></strong>, no padrão de <code>DEEP_AGENTS_DEBUG</code>/<code>DEEP_AGENTS_TRACING</code>.</li>
+<li><strong>Capa por <code>art</code> livre</strong> (texto ASCII colado) em vez de gerar letras grandes a partir do título: a fonte da CLI só tem as letras de DEEP AGENTS CLI. Se quiser letras grandes automáticas, é uma fonte completa ou a dependência <code>pyfiglet</code>.</li>
+<li><strong>Logs no stderr.</strong> Alternativa: stdout. stderr mantém a saída do programa limpa quando redirecionada.</li>
+<li><strong>Fora do desenho, vistos no caminho</strong>: <code>logging.captureWarnings(True)</code> faria os <code>DeprecationWarning</code> das bibliotecas saírem no mesmo formato (uma linha no <code>setup</code>); o servidor web escreve as linhas de requisição HTTP pelo <code>http.server</code>, que não passa pelo logging e continuará sem cor.</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Relatórios de arquitetura do pacote ficam em <code>src/logging/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code> (tipo: novo, feature, refatoracao, manutencao), com <code>index.html</code> gerado e <code>source/</code> (<code>design.json</code>, <code>design-pass1.json</code>, <code>content.html</code>). O <code>index.html</code> nunca é editado à mão: muda-se o modelo ou o texto e se gera de novo. Status: "aguardando aprovação" → "aprovado" → "implementado" (com a seção Resultado preenchida). Um relatório implementado não é reescrito; a próxima mudança abre outra pasta.</p>
+</section>

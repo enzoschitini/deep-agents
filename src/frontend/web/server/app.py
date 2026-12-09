@@ -20,6 +20,12 @@
   GET  /api/files/<id>     um anexo (`?download=1` baixa); HTML sai isolado em sandbox, sem rede
   GET  /api/files/<id>/preview  anexo Word convertido em HTML
   POST /api/chat com "instructions": preferências do usuário para o turno
+  GET  /api/knowledge/bases               {"bases": [...]} (ver `knowledge.py`)
+  POST /api/knowledge/bases               {"name", "description"} cria a base e devolve o id dela
+  POST /api/knowledge/bases/<id>/update   {"name", "description"}
+  POST /api/knowledge/bases/<id>/delete
+  POST /api/knowledge/bases/<id>/files?name=<arquivo>  corpo = bytes do arquivo -> fluxo SSE, um evento por etapa
+  POST /api/knowledge/bases/<id>/files/<file_id>/delete
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
@@ -34,6 +40,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -42,9 +49,11 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from src.harness.attachments.docx import docx_to_html
 from src.applications.base import ApplicationError
+from src.embedding.errors import EmbeddingError
 from src.frontend.web.server.agents import get_agent, list_agents
 from src.frontend.web.server.applications import application_options, list_applications, run_application
 from src.frontend.web.server.chat_service import ChatService
+from src.frontend.web.server import knowledge
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
 IMAGE_DIR = Path(__file__).resolve().parents[4] / "image"
@@ -98,13 +107,36 @@ class Handler(SimpleHTTPRequestHandler):
 
     policy = CONTENT_SECURITY_POLICY
 
+    _started: float | None = 0.0   # início do pedido; None = resposta em fluxo, sem duração a informar
+
     def parse_request(self) -> bool:
-        """Cada pedido começa com a política da página."""
+        """Cada pedido começa com a política da página e o relógio zerado."""
         self.policy = CONTENT_SECURITY_POLICY
+        self._started = time.perf_counter()
         return super().parse_request()
 
-    def log_message(self, format, *args) -> None:   # silencioso: o terminal é do `rich`/logs do agente
-        pass
+    def log_request(self, code="-", size="-") -> None:
+        """Uma linha por pedido: API em INFO, arquivos da página em DEBUG, 4xx em WARNING e 5xx em ERROR."""
+        target = getattr(self, "path", "")   # ausente se o pedido nem chegou a ser lido
+        try:
+            status = int(code)
+        except (TypeError, ValueError):
+            status = 0
+        if status >= 500:
+            level = logging.ERROR
+        elif status >= 400:
+            level = logging.WARNING
+        else:
+            level = logging.INFO if target.startswith("/api/") else logging.DEBUG
+        took = f" ({(time.perf_counter() - self._started) * 1000:.0f} ms)" if self._started is not None else ""
+        logger.log(level, "%s %s → %s%s", self.command or "?", target or "?", code, took)
+
+    def log_message(self, format, *args) -> None:
+        """Erros do próprio protocolo HTTP (pedido malformado, tempo esgotado): WARNING.
+        O "code 404, message ..." do `send_error` é ignorado: o `log_request` seguinte já registra o status."""
+        if format.startswith("code "):
+            return
+        logger.warning("http: %s", format % args)
 
     def end_headers(self) -> None:
         """Acrescenta a política de conteúdo a toda resposta e faz o navegador revalidar os arquivos da página."""
@@ -113,7 +145,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not self.path.startswith("/api/"):
                 self.send_header("Cache-Control", "no-cache")
         except Exception:
-            logger.exception("falha ao montar os cabeçalhos")
+            logger.exception("failed to build the response headers")
         super().end_headers()
 
     # ------------------------------------------------------------------ helpers
@@ -159,6 +191,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._agents(list_agents)
         if url.path == "/api/images":
             return self._images()
+        if url.path == "/api/knowledge/bases":
+            return self._knowledge_call(knowledge.list_bases)
         parts = url.path.strip("/").split("/")
         if len(parts) == 3 and parts[:2] == ["api", "agents"]:
             return self._agents(lambda: get_agent(parts[2]))
@@ -192,9 +226,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionError):
-            logger.info("o navegador fechou a conexão do anexo")
+            logger.info("the browser closed the connection while receiving the attachment")
         except Exception:
-            logger.exception("falha ao enviar o anexo")
+            logger.exception("failed to send the attachment")
             self._json({"error": "file unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _preview(self, meta: dict, body: bytes) -> None:
@@ -213,7 +247,7 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError as e:
             self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
         except Exception:
-            logger.exception("falha ao responder o uso")
+            logger.exception("failed to answer the usage summary")
             self._json({"error": "summary unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _agents(self, build) -> None:
@@ -221,7 +255,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             payload = build()
         except Exception:
-            logger.exception("falha ao montar o catálogo de agentes")
+            logger.exception("failed to build the agent catalog")
             return self._json({"error": "agents unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         if payload is None:
             return self._json({"error": "agent not found"}, HTTPStatus.NOT_FOUND)
@@ -232,23 +266,64 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self._json(list_applications())
         except Exception:
-            logger.exception("falha ao listar as aplicações")
+            logger.exception("failed to list the applications")
             self._json({"error": "applications unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _application_call(self, call) -> None:
         """Roda uma chamada de aplicação e responde o JSON; falha prevista vira {"error"} com o status dela."""
-        started = time.perf_counter()
         try:
             result = call()
         except ApplicationError as e:
-            cause = f" | causa: {type(e.__cause__).__name__}: {e.__cause__}" if e.__cause__ else ""
-            logger.warning("%s -> %s %s%s", self.path, e.status, e.message, cause)
+            cause = f" | cause: {type(e.__cause__).__name__}: {e.__cause__}" if e.__cause__ else ""
+            logger.warning("%s → %s %s%s", self.path, e.status, e.message, cause)
             return self._json({"error": e.message}, e.status)
         except Exception:
-            logger.exception("%s -> falha inesperada na aplicação", self.path)
+            logger.exception("%s → unexpected application error", self.path)
             return self._json({"error": "unexpected application error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
-        logger.info("%s -> 200 em %.1fs", self.path, time.perf_counter() - started)
         self._json(result)
+
+    def _knowledge_call(self, call) -> None:
+        """Responde uma operação das bases de conhecimento; falha prevista vira {"error"} com o status dela."""
+        try:
+            result = call()
+        except EmbeddingError as e:
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s → unexpected knowledge error", self.path)
+            return self._json({"error": "unexpected knowledge base error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self._json(result)
+
+    def _knowledge_upload(self, base_id: str) -> None:
+        """Recebe os bytes de um arquivo e devolve em SSE o andamento da indexação."""
+        try:
+            name = parse_qs(urlsplit(self.path).query).get("name", [""])[0]
+            length = int(self.headers.get("Content-Length") or 0)
+            events = knowledge.upload(base_id, name, length, self.rfile)
+        except EmbeddingError as e:
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s → failed to receive the file", self.path)
+            return self._json({"error": "upload failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self._stream(events, "the file will still be indexed")
+
+    def _stream(self, events, on_close: str) -> None:
+        """Envia `events` em SSE; se o navegador fechar, o trabalho continua até o fim."""
+        self._started = None
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")   # proxies (nginx) não podem acumular o SSE
+            self.end_headers()
+            for event in events:
+                self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionError):
+            logger.info("the browser closed the stream: %s", on_close)
+            for _ in events:   # esgota a fila: o trabalho em curso não pode ficar pela metade
+                pass
+        self.close_connection = True
 
     def _images(self) -> None:
         """Lista as imagens da pasta `image/` (o blog escolhe capas entre elas); pasta ausente = lista vazia."""
@@ -257,7 +332,7 @@ class Handler(SimpleHTTPRequestHandler):
                            if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES and not f.name.startswith((".", "profile"))) if IMAGE_DIR.is_dir() else []
             self._json({"images": names})
         except Exception:
-            logger.exception("falha ao listar as imagens")
+            logger.exception("failed to list the images")
             self._json({"error": "images unavailable"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _export(self) -> None:
@@ -265,18 +340,23 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             self._json(self.service.export(), filename="deep-agents-chat.json")
         except Exception:
-            logger.exception("falha ao exportar")
+            logger.exception("failed to export")
             self._json({"error": "export failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def do_POST(self) -> None:
         if not self._same_origin():
+            logger.warning("blocked a POST to %s from another origin: %s", self.path, self.headers.get("Origin"))
             return self._json({"error": "origin not allowed"}, HTTPStatus.FORBIDDEN)
         route = self.path.split("?")[0]
         parts = route.strip("/").split("/")
         if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "run":
             payload = self._body(MAX_APP_BODY)
             return self._application_call(lambda: run_application(parts[2], payload))
+        if parts[:3] == ["api", "knowledge", "bases"] and len(parts) == 5 and parts[4] == "files":
+            return self._knowledge_upload(parts[3])
         body = self._body()
+        if parts[:3] == ["api", "knowledge", "bases"]:
+            return self._knowledge_call(lambda: knowledge.change(parts[3:], body))
         if route == "/api/agent":
             error = self.service.set_agent(str(body.get("id", "")))
             return self._json(self.service.state() if error is None else {"error": error}, 200 if error is None else HTTPStatus.CONFLICT)
@@ -284,7 +364,11 @@ class Handler(SimpleHTTPRequestHandler):
             agent_id = str(body.get("agent_id") or "")
             if agent_id and agent_id != self.service.state_agent():
                 return self._json({"error": "the agent changed in another tab: reload the page"}, HTTPStatus.CONFLICT)
-            return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")),
+            try:
+                scope = knowledge.turn_scope(body.get("knowledge_base_ids"))
+            except EmbeddingError as e:
+                return self._json({"error": e.message}, e.status)
+            return self._chat(str(body.get("message", "")).strip(), debug=bool(body.get("debug")), scope=scope,
                               replace_last=bool(body.get("replace_last")),
                               instructions=str(body.get("instructions") or ""))
         if route == "/api/chat/stop":
@@ -312,28 +396,17 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.service.state() if ok else {"error": "session not found or a response is in progress"}, 200 if ok else HTTPStatus.CONFLICT)
         self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
-    def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "") -> None:
+    def _chat(self, message: str, debug: bool = False, replace_last: bool = False, instructions: str = "",
+              scope: dict | None = None) -> None:
         if not message:
             return self._json({"error": "empty message"}, HTTPStatus.BAD_REQUEST)
         if replace_last and not self.service.can_replace():
             return self._json({"error": "no response to regenerate"}, HTTPStatus.CONFLICT)
-        events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions)
+        events = self.service.send(message, debug=debug, replace_last=replace_last, instructions=instructions,
+                                   scope=scope)
         if events is None:
             return self._json({"error": "a response is already in progress"}, HTTPStatus.CONFLICT)
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Connection", "close")
-        self.send_header("X-Accel-Buffering", "no")   # proxies (nginx) não podem acumular o SSE
-        self.end_headers()
-        try:
-            for event in events:   # se o navegador fechar, o turno termina e é gravado do mesmo jeito
-                self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionError):
-            for _ in events:   # esgota a fila: a thread do turno não pode ficar bloqueada
-                pass
-        self.close_connection = True
+        self._stream(events, "the turn will finish and be saved anyway")
 
 
 def make_server(service: ChatService, host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
@@ -347,3 +420,12 @@ class _Server(ThreadingHTTPServer):
     # No Windows, SO_REUSEADDR deixa DOIS processos escutarem a mesma porta (um deles responde às cegas):
     # desligado, uma segunda instância falha na hora com "porta já em uso".
     allow_reuse_address = False
+
+    def handle_error(self, request, client_address) -> None:
+        """Erro ao atender uma conexão, pelos logs (o padrão imprime o traceback cru no terminal).
+        O navegador cortar a conexão é rotina e fica em DEBUG; o resto é ERROR, com a caixa de detalhes."""
+        error = sys.exc_info()[1]
+        if isinstance(error, (ConnectionError, TimeoutError)):
+            logger.debug("connection from %s dropped: %s", client_address[0], type(error).__name__)
+            return
+        logger.exception("unhandled error serving %s", client_address[0])

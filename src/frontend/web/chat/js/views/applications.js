@@ -1,6 +1,6 @@
 import { logger } from "../core/log.js";
 import { byId, el, icon } from "../ui/dom.js";
-import { appIcon } from "./app_icon.js";
+import { appColor, appIcon } from "./app_icon.js";
 import { loadShowcase, loadWorkspace } from "../../apps/registry.js";
 import { Carousel } from "./carousel.js";
 
@@ -120,32 +120,49 @@ export class ApplicationsView {
       results.replaceChildren(...this.sections(shown, needle));
     };
     const search = el("input", {
-      type: "search", class: "apps-search-input", placeholder: "Search", "aria-label": "Search applications",
+      type: "search", class: "apps-search-input", placeholder: "Search applications", "aria-label": "Search applications",
       oninput: (event) => fill(event.target.value),
     });
     fill("");
+    const count = this.catalog.length;
     return el("div", {},
       el("header", { class: "apps-header" }, this.menuButton(), el("h1", { text: TITLE })),
+      el("p", { class: "apps-lede", text: "Focused tools for one job each. They run on this computer, with a single model call and no agent loop." }),
       el("div", { class: "apps-toolbar" },
         el("label", { class: "apps-search" }, icon("search", "icon-sm"), search),
-        el("span", { class: "apps-chip", text: "All" })),
+        el("span", { class: "apps-chip" }, icon("apps", "icon-sm"), el("span", { text: count === 1 ? "1 app" : `${count} apps` }))),
       results);
   }
 
   sections(items, needle) {
-    if (!items.length) return [el("p", { class: "apps-empty", text: needle ? "No results" : "No applications" })];
+    if (!items.length) {
+      return [el("div", { class: "apps-empty" },
+        el("span", { class: "apps-empty-icon" }, icon(needle ? "search" : "apps")),
+        el("h2", { text: needle ? "Nothing matches your search" : "No applications yet" }),
+        el("p", { text: needle ? "Try another word, or clear the search to see every application." : "Applications added to the catalog show up here." }))];
+    }
     return [el("section", { class: "apps-section" },
       el("h2", { class: "apps-section-title", text: needle ? "Results" : "Your applications" }),
-      el("div", { class: "apps-list" }, ...items.map((item) => this.row(item))))];
+      el("div", { class: "apps-grid" }, ...items.map((item) => this.row(item))))];
   }
 
   row(item) {
-    return el("button", { type: "button", class: "app-row", onclick: () => this.onOpen(item.id) },
-      el("span", { class: "app-badge" }, appIcon(item.id, item.name)),
-      el("span", { class: "app-row-body" },
-        el("span", { class: "app-row-name", text: item.name }),
-        el("span", { class: "app-row-summary", text: item.summary }),
-        el("span", { class: "app-row-meta", text: `${KIND} · ${AUTHOR}` })));
+    const card = el("article", { class: "app-card" },
+      el("div", { class: "app-card-cover", "aria-hidden": "true" },
+        el("span", { class: "app-badge app-card-badge" }, appIcon(item.id, item.name))),
+      el("div", { class: "app-card-body" },
+        el("h3", { class: "app-card-name" },
+          el("button", { type: "button", class: "app-card-open", text: item.name, onclick: () => this.onOpen(item.id) })),
+        el("p", { class: "app-card-summary", text: item.summary })),
+      el("div", { class: "app-card-foot" },
+        el("span", { class: "app-card-meta", text: `${KIND} by ${AUTHOR}` }),
+        el("button", {
+          type: "button", class: "app-card-run", "aria-label": `Run ${item.name}`,
+          onclick: (event) => { event.stopPropagation(); this.onRun(item.id); },
+        }, icon("play", "icon-sm"), el("span", { text: "Run" }))));
+    card.style.setProperty("--app-color", appColor(item.id, item.name));
+    card.addEventListener("click", () => this.onOpen(item.id));
+    return card;
   }
 
   fact(label, ...value) {
@@ -200,6 +217,8 @@ export class ApplicationsView {
   notice(title, text, withBack = false) {
     return el("div", {},
       el("header", { class: "apps-header" }, this.menuButton(), withBack ? this.backLink() : el("h1", { text: TITLE })),
-      el("div", { class: "apps-notice" }, el("h2", { text: title }), el("p", { text })));
+      el("div", { class: "apps-notice" },
+        el("span", { class: "apps-empty-icon" }, icon("info")),
+        el("h2", { text: title }), el("p", { text })));
   }
 }

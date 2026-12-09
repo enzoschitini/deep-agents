@@ -1,8 +1,8 @@
 import { bytes } from "../js/core/format.js";
 import { logger } from "../js/core/log.js";
 import { byId, el, icon, iconButton } from "../js/ui/dom.js";
-import { baseBadge, dateOf, fileList, filesLabel, uploader } from "./files.js";
-import { KnowledgeStore, summary } from "./store.js";
+import { baseBadge, baseColor, dateOf, fileList, filesLabel, uploader } from "./files.js";
+import { ACCEPTED, summary } from "./store.js";
 
 const log = logger("knowledge");
 
@@ -12,11 +12,11 @@ const NAME_MAX = 80;
 const DESCRIPTION_MAX = 300;
 
 /**
- * Página do Knowledge: lista de bases, criação e gestão de uma base. Só front-end: os dados vêm do `KnowledgeStore`
- * (localStorage) e o processamento dos arquivos é simulado. `onOpen(id)` muda o endereço: quem faz isso é o App.
+ * Página do Knowledge: lista de bases, criação e gestão de uma base. Os dados vêm do `KnowledgeStore`, que fala com o
+ * servidor e acompanha a indexação dos arquivos. `onOpen(id)` muda o endereço: quem faz isso é o App.
  */
 export class KnowledgeView {
-  constructor({ onOpen, onMenu, onNotice, confirm, menu, store = new KnowledgeStore() }) {
+  constructor({ onOpen, onMenu, onNotice, confirm, menu, store }) {
     Object.assign(this, { onOpen, onMenu, onNotice, confirm, menu, store });
     this.main = byId("main");
     this.node = byId("knowledge");
@@ -24,7 +24,7 @@ export class KnowledgeView {
     this.draft = null;
     this.editing = false;
     this.refresh = null;
-    this.store.processor.subscribe(() => this.refresh?.());
+    this.store.subscribe(() => this.refresh?.());
   }
 
   get isOpen() {
@@ -32,29 +32,36 @@ export class KnowledgeView {
   }
 
   open(id = "") {
-    if (this.current === NEW && id !== NEW) this.discardDraft();
+    if (this.current === NEW && id !== NEW) this.draft = null;
     if (this.current !== id) this.editing = false;
     this.current = id;
     this.main.dataset.panel = "knowledge";
     this.node.hidden = false;
     this.draw();
     this.node.scrollTop = 0;
+    this.load();
+  }
+
+  async load() {
+    try {
+      const first = !this.store.loaded;
+      await this.store.refresh();
+      if (this.isOpen && this.current !== NEW && !this.editing && (first || !this.refresh)) this.draw();
+    } catch (error) {
+      log.error("bases não carregadas", error);
+      this.onNotice(`Could not load the knowledge bases: ${error.message}`);
+    }
   }
 
   close() {
     if (!this.isOpen) return;
-    if (this.current === NEW) this.discardDraft();
+    if (this.current === NEW) this.draft = null;
     this.current = null;
     this.editing = false;
     this.refresh = null;
     if (this.main.dataset.panel === "knowledge") delete this.main.dataset.panel;
     this.node.hidden = true;
     this.node.replaceChildren();
-  }
-
-  discardDraft() {
-    for (const entry of this.draft?.files ?? []) this.store.processor.forget(entry);
-    this.draft = null;
   }
 
   draw() {
@@ -65,6 +72,7 @@ export class KnowledgeView {
       if (!this.current) page = this.list();
       else if (this.current === NEW) page = this.create();
       else if (base) page = this.detail(base);
+      else if (!this.store.loaded) page = this.notice("Loading", "Reading the knowledge bases…");
       else page = this.notice("Knowledge base not found", "This knowledge base does not exist or was deleted.");
       this.node.replaceChildren(el("div", { class: "kb-page" }, page));
     } catch (error) {
@@ -87,7 +95,9 @@ export class KnowledgeView {
   notice(title, text) {
     return el("div", {},
       el("header", { class: "kb-header" }, this.menuButton(), this.backLink()),
-      el("div", { class: "kb-notice" }, el("h2", { text: title }), el("p", { text })));
+      el("div", { class: "kb-notice" },
+        el("span", { class: "kb-notice-icon" }, icon("info")),
+        el("h2", { text: title }), el("p", { text })));
   }
 
   /* ───────────── Lista ───────────── */
@@ -100,13 +110,14 @@ export class KnowledgeView {
       results.replaceChildren(...this.sections(shown, needle));
     };
     const search = el("input", {
-      type: "search", class: "kb-search-input", placeholder: "Search", "aria-label": "Search knowledge bases",
+      type: "search", class: "kb-search-input", placeholder: "Search knowledge bases", "aria-label": "Search knowledge bases",
       oninput: (event) => fill(event.target.value),
     });
     this.refresh = () => fill(search.value);
     fill("");
     return el("div", {},
       el("header", { class: "kb-header" }, this.menuButton(), el("h1", { text: TITLE })),
+      el("p", { class: "kb-lede", text: "Collections of documents, extracted, chunked and saved to the temporary vector store." }),
       el("div", { class: "kb-toolbar" },
         el("label", { class: "kb-search" }, icon("search", "icon-sm"), search),
         this.createButton()),
@@ -120,29 +131,61 @@ export class KnowledgeView {
 
   sections(bases, needle) {
     if (!bases.length && !needle) return [this.emptyState()];
-    if (!bases.length) return [el("p", { class: "kb-empty", text: "No results" })];
+    if (!bases.length) {
+      return [el("div", { class: "kb-notice" },
+        el("span", { class: "kb-notice-icon" }, icon("search")),
+        el("h2", { text: "Nothing matches your search" }),
+        el("p", { text: "Try another word, or clear the search to see every base." }))];
+    }
+    const tiles = bases.map((base) => this.row(base));
+    if (!needle) tiles.push(this.newTile());
     return [el("section", { class: "kb-section" },
       el("h2", { class: "kb-section-title", text: needle ? "Results" : "Your knowledge bases" }),
-      el("div", { class: "kb-list" }, ...bases.map((base) => this.row(base))))];
+      el("div", { class: "kb-grid" }, ...tiles))];
+  }
+
+  newTile() {
+    return el("button", { type: "button", class: "kb-card kb-card-new", onclick: () => this.onOpen(NEW) },
+      el("span", { class: "kb-card-new-icon" }, icon("plus")),
+      el("span", { class: "kb-card-new-title", text: "New knowledge base" }),
+      el("span", { class: "kb-card-new-hint", text: "Upload documents and give them a name" }));
   }
 
   emptyState() {
-    return el("div", { class: "kb-notice" },
+    return el("div", { class: "kb-empty-state" },
+      el("div", { class: "kb-stack", "aria-hidden": "true" },
+        el("span", { class: "kb-stack-sheet" }), el("span", { class: "kb-stack-sheet" }),
+        el("span", { class: "kb-stack-sheet" }, icon("database"))),
       el("h2", { text: "No knowledge bases yet" }),
       el("p", { text: "Create a base, give it a name and upload the documents it should know about." }),
       el("button", { type: "button", class: "btn btn-primary kb-create", onclick: () => this.onOpen(NEW) },
-        icon("plus", "icon-sm"), el("span", { text: "Create your first base" })));
+        icon("plus", "icon-sm"), el("span", { text: "Create your first base" })),
+      el("p", { class: "kb-empty-formats", text: `Accepts ${Object.values(ACCEPTED).join(", ")} up to 50 MB each` }));
+  }
+
+  stateOf({ count, pending, failed }) {
+    if (pending) return { tone: "busy", text: `${pending} processing` };
+    if (failed) return { tone: "err", text: `${failed} failed` };
+    return count ? { tone: "ok", text: "Ready" } : { tone: "idle", text: "Empty" };
   }
 
   row(base) {
-    const { count, total, pending } = summary(base);
-    const state = pending ? `${pending} processing` : count ? "Ready" : "Empty";
-    return el("button", { type: "button", class: "kb-row", onclick: () => this.onOpen(base.id) },
-      baseBadge(base),
-      el("span", { class: "kb-row-body" },
-        el("span", { class: "kb-row-name", text: base.name }),
-        base.description && el("span", { class: "kb-row-summary", text: base.description }),
-        el("span", { class: "kb-row-meta", text: `${filesLabel(count)} · ${bytes(total)} · ${state} · Updated ${dateOf(base.updatedAt)}` })));
+    const { count, total, pending, failed } = summary(base);
+    const state = this.stateOf({ count, pending, failed });
+    const card = el("button", { type: "button", class: "kb-card", onclick: () => this.onOpen(base.id) },
+      el("span", { class: "kb-card-top" },
+        baseBadge(base),
+        el("span", { class: `kb-state is-${state.tone}` },
+          state.tone === "busy" ? el("span", { class: "kb-spinner", "aria-hidden": "true" }) : el("span", { class: "kb-state-dot", "aria-hidden": "true" }),
+          el("span", { text: state.text }))),
+      el("span", { class: "kb-card-name", text: base.name }),
+      el("span", { class: "kb-card-summary", text: base.description || "No description" }),
+      el("span", { class: "kb-card-stats" },
+        el("span", { class: "kb-card-stat" }, icon("file", "icon-sm"), el("span", { text: filesLabel(count) })),
+        el("span", { class: "kb-card-stat" }, icon("database", "icon-sm"), el("span", { text: bytes(total) })),
+        el("span", { class: "kb-card-stat kb-card-date" }, icon("clock", "icon-sm"), el("span", { text: dateOf(base.updatedAt) }))));
+    card.style.setProperty("--kb-color", baseColor(base));
+    return card;
   }
 
   /* ───────────── Criar ───────────── */
@@ -173,7 +216,6 @@ export class KnowledgeView {
         existing: () => draft.files,
         onAdd: (entries) => {
           draft.files.push(...entries);
-          for (const entry of entries) this.store.processor.track(entry);
           sync();
         },
       }),
@@ -207,31 +249,32 @@ export class KnowledgeView {
   }
 
   removeDraftFile(entry, sync) {
-    this.store.processor.forget(entry);
     this.draft.files = this.draft.files.filter((item) => item !== entry);
     sync();
   }
 
-  submitDraft(draft, error, nameInput) {
-    const name = draft.name.trim();
-    const taken = this.store.bases.some((base) => base.name.toLowerCase() === name.toLowerCase());
-    if (!name || taken) {
-      error.textContent = taken ? "A knowledge base with this name already exists." : "Give the base a name.";
+  async submitDraft(draft, error, nameInput) {
+    if (draft.sending) return;
+    try {
+      draft.sending = true;
+      const base = await this.store.create({ name: draft.name, description: draft.description, files: draft.files });
+      this.draft = null;
+      this.onNotice(`Knowledge base “${base.name}” created.`);
+      this.onOpen(base.id);
+    } catch (failure) {
+      log.error("base não criada", failure);
+      draft.sending = false;
+      error.textContent = failure.message;
       error.hidden = false;
       nameInput.focus();
-      return;
     }
-    const base = this.store.create({ name, description: draft.description, files: draft.files });
-    this.draft = null;
-    this.onNotice(`Knowledge base “${base.name}” created.`);
-    this.onOpen(base.id);
   }
 
   /* ───────────── Gerenciar ───────────── */
 
   detail(base) {
     const uploadBox = uploader({
-      existing: () => base.files,
+      existing: () => this.store.get(base.id)?.files ?? [],
       onAdd: (entries) => {
         this.store.addFiles(base.id, entries);
         this.onNotice(entries.length === 1 ? "File added." : `${entries.length} files added.`);
@@ -241,13 +284,18 @@ export class KnowledgeView {
     const listBox = el("div", { class: "kb-files-list" });
     const side = el("aside", { class: "kb-side" });
     const hero = el("div", { class: "kb-hero" });
+    hero.style.setProperty("--kb-color", baseColor(base));
+    const filesCount = el("span", { class: "kb-count" });
     const fill = () => {
-      const { count, total, pending } = summary(base);
-      listBox.replaceChildren(fileList(base.files, { onRemove: (entry) => this.removeFile(base, entry) }));
-      side.replaceChildren(...this.sideFacts(base, { count, total, pending }));
-      if (!this.editing) hero.replaceChildren(...this.hero(base, uploadBox, { count, total, pending }));
+      const current = this.store.get(base.id) ?? base;
+      const facts = summary(current);
+      filesCount.textContent = filesLabel(facts.count);
+      listBox.replaceChildren(fileList(current.files, { onRemove: (entry) => this.removeFile(current, entry) }));
+      side.replaceChildren(...this.sideFacts(current, facts));
+      if (!this.editing) hero.replaceChildren(...this.hero(current, uploadBox, facts));
     };
     this.refresh = fill;
+    hero.classList.toggle("is-editing", this.editing);
     this.editing && hero.replaceChildren(...this.editForm(base));
     fill();
     return el("div", {},
@@ -258,12 +306,12 @@ export class KnowledgeView {
           base.description && el("p", { class: "kb-description", text: base.description }),
           el("div", { class: "kb-files-head" },
             el("h2", { class: "kb-block-title", text: "Files" }),
-            el("span", { class: "kb-count", text: filesLabel(base.files.length) })),
+            filesCount),
           uploadBox, listBox),
         side));
   }
 
-  hero(base, uploadBox, { count, total, pending }) {
+  hero(base, uploadBox, { count, total, pending, failed }) {
     if (this.editing) return this.editForm(base);
     const more = iconButton("dots", "More options", "icon-btn kb-more", () => this.menu.open(more, [
       { label: "Edit details", icon: "pencil", onSelect: () => { this.editing = true; this.draw(); } },
@@ -271,12 +319,16 @@ export class KnowledgeView {
       { label: "Delete base", icon: "trash", danger: true, onSelect: () => this.removeBase(base) },
     ]));
     more.setAttribute("aria-haspopup", "menu");
-    const state = pending ? `${pending} processing` : "Ready";
+    const state = this.stateOf({ count, pending, failed });
     return [
       baseBadge(base, true),
       el("div", { class: "kb-hero-text" },
         el("h1", { text: base.name }),
-        el("p", { class: "kb-summary", text: `${filesLabel(count)} · ${bytes(total)} · ${state}` })),
+        el("p", { class: "kb-summary" },
+          el("span", { class: `kb-state is-${state.tone}` },
+            state.tone === "busy" ? el("span", { class: "kb-spinner", "aria-hidden": "true" }) : el("span", { class: "kb-state-dot", "aria-hidden": "true" }),
+            el("span", { text: state.text })),
+          el("span", { text: `${filesLabel(count)}, ${bytes(total)}` }))),
       el("button", { type: "button", class: "btn btn-primary kb-add", onclick: () => uploadBox.pick() }, icon("plus", "icon-sm"), el("span", { text: "Add files" })),
       more,
     ];
@@ -288,19 +340,18 @@ export class KnowledgeView {
     name.value = base.name;
     description.value = base.description;
     const error = el("p", { class: "kb-field-error", hidden: true });
-    const save = (event) => {
+    const save = async (event) => {
       event.preventDefault();
-      const value = name.value.trim();
-      const taken = this.store.bases.some((other) => other !== base && other.name.toLowerCase() === value.toLowerCase());
-      if (!value || taken) {
-        error.textContent = taken ? "A knowledge base with this name already exists." : "Give the base a name.";
+      try {
+        await this.store.update(base.id, { name: name.value, description: description.value });
+        this.editing = false;
+        this.onNotice("Details saved.");
+        this.draw();
+      } catch (failure) {
+        log.error("base não salva", failure);
+        error.textContent = failure.message;
         error.hidden = false;
-        return;
       }
-      this.store.update(base.id, { name: value, description: description.value });
-      this.editing = false;
-      this.onNotice("Details saved.");
-      this.draw();
     };
     queueMicrotask(() => name.focus());
     return [el("form", { class: "kb-form kb-edit", onsubmit: save },
@@ -311,21 +362,38 @@ export class KnowledgeView {
         el("button", { type: "submit", class: "btn btn-primary", text: "Save" })))];
   }
 
-  sideFacts(base, { count, total, pending }) {
-    const meta = (label, value) => el("div", { class: "kb-meta" }, el("span", { class: "kb-meta-label", text: label }), el("span", { text: value }));
+  sideFacts(base, { count, total, pending, failed }) {
+    const meta = (name, label, value) => el("div", { class: "kb-meta" },
+      el("span", { class: "kb-meta-icon" }, icon(name, "icon-sm")),
+      el("span", { class: "kb-meta-text" }, el("span", { class: "kb-meta-label", text: label }), el("span", { text: value })));
+    const done = count - pending - failed;
+    const fillBar = el("span");
+    fillBar.style.width = `${count ? (done / count) * 100 : 0}%`;
     return [
-      meta("Status", pending ? `${pending} of ${count} processing` : count ? "All files processed" : "No files"),
-      meta("Files", String(count)),
-      meta("Total size", bytes(total)),
-      meta("Created", dateOf(base.createdAt)),
-      meta("Last updated", dateOf(base.updatedAt)),
+      el("div", { class: "kb-progress" },
+        el("div", { class: "kb-progress-head" },
+          el("span", { class: "kb-meta-label", text: "Processed" }),
+          el("span", { class: "kb-progress-value", text: count ? `${done} of ${count}` : "No files" })),
+        el("div", { class: "kb-progress-bar", role: "progressbar", "aria-label": "Files processed", "aria-valuemin": "0", "aria-valuemax": String(count), "aria-valuenow": String(done) },
+          fillBar)),
+      meta("check", "Status", pending ? `${pending} of ${count} processing` : failed ? `${failed} of ${count} failed` : count ? "All files processed" : "No files"),
+      meta("database", "Base ID", base.id),
+      meta("file", "Files", String(count)),
+      meta("database", "Total size", bytes(total)),
+      meta("plus", "Created", dateOf(base.createdAt)),
+      meta("clock", "Last updated", dateOf(base.updatedAt)),
     ];
   }
 
-  removeFile(base, entry) {
-    this.store.removeFile(base.id, entry.id);
-    this.onNotice(`“${entry.name}” removed.`);
-    this.draw();
+  async removeFile(base, entry) {
+    try {
+      await this.store.removeFile(base.id, entry);
+      this.onNotice(`“${entry.name}” removed.`);
+      this.draw();
+    } catch (error) {
+      log.error("arquivo não removido", error);
+      this.onNotice(error.message);
+    }
   }
 
   async removeBase(base) {
@@ -335,8 +403,13 @@ export class KnowledgeView {
       okLabel: "Delete", danger: true,
     });
     if (!sure) return;
-    this.store.remove(base.id);
-    this.onNotice(`“${base.name}” deleted.`);
-    this.onOpen("");
+    try {
+      await this.store.remove(base.id);
+      this.onNotice(`“${base.name}” deleted.`);
+      this.onOpen("");
+    } catch (error) {
+      log.error("base não apagada", error);
+      this.onNotice(error.message);
+    }
   }
 }

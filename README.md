@@ -137,7 +137,6 @@ copy .env.example .env
 | `PINECONE_ENVIRONMENT` | no | Pinecone region/environment of the index (e.g. `us-east-1`). |
 | `PINECONE_INDEX_NAME` | no | Name of the Pinecone index. Default: `backai-vectorstore`. |
 | `PINECONE_NAMESPACE` | no | Main Pinecone namespace used for searches and writes. |
-| `PINECONE_GLOBAL_NAMESPACE` | no | Pinecone namespace shared by every agent. Default: `global`. |
 | `ENV` | no | Name of the running environment (`development`, `production`...). |
 | `DEEP_AGENTS_TRACING` | no | Turns run tracing on or off. Default: on; `0`, `false`, `off` or `no` disables it. |
 | `DEEP_AGENTS_DEBUG` | no | When set (e.g. `1`), the CLI shows full tracebacks on errors. |

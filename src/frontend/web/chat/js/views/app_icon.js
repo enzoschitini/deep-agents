@@ -34,10 +34,15 @@ function node(tag, attrs) {
   return element;
 }
 
+/** Cor estável de uma aplicação: a mesma do fundo do ícone. */
+export function appColor(id, name = "") {
+  return id in COLORS ? PALETTE[COLORS[id]] : PALETTE[hashOf(id || name) % PALETTE.length];
+}
+
 /** Ícone de uma aplicação: fundo de cor sólida e um desenho do que ela faz (letra se não houver). */
 export function appIcon(id, name = "") {
   const svg = node("svg", { viewBox: "0 0 48 48", class: "app-glyph", "aria-hidden": "true" });
-  const color = id in COLORS ? PALETTE[COLORS[id]] : PALETTE[hashOf(id || name) % PALETTE.length];
+  const color = appColor(id, name);
   svg.append(node("rect", { width: 48, height: 48, rx: 12, fill: color }));
   const art = node("g", { fill: "none", stroke: "#fff", "stroke-linecap": "round", "stroke-linejoin": "round" });
   const glyph = GLYPHS[id];

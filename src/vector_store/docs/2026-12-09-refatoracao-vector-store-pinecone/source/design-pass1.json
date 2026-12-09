@@ -1,0 +1,630 @@
+{
+  "meta": {
+    "title": "Vector store no Pinecone: índices, namespaces, conexão e CRUD de documentos",
+    "language": "pt-BR",
+    "type": "refactoring",
+    "subject": "vector-store-pinecone",
+    "date": "2026-12-09",
+    "status": "aguardando aprovação",
+    "scope": "src/vector_store/pinecone (hoje: config.py, pinecone_client.py, index_manager.py, vector_store.py), com base no módulo antigo em Pinecone/vector_store e Pinecone/embedding"
+  },
+  "sources": [
+    {"id": "chat", "kind": "chat", "path": "conversa de 2026-12-09", "used_for": "Pedido: desenhar o módulo de vector store com gerenciamento de índices e namespaces, conexão, inserir, apagar e atualizar metadados (texto só apagando e gravando de novo), boas práticas, e salvar datas em formato numérico filtrável por intervalo."},
+    {"id": "code-new-client", "kind": "code", "path": "src/vector_store/pinecone/pinecone_client.py", "used_for": "Conexão atual (chave, cliente do SDK criado uma vez, cache de handles por índice); reaproveitada quase sem mudança."},
+    {"id": "code-new-index", "kind": "code", "path": "src/vector_store/pinecone/index_manager.py", "used_for": "Gerência de índices atual: validação de nome, criar/apagar/listar/descrever; dores medidas na leitura."},
+    {"id": "code-new-store", "kind": "code", "path": "src/vector_store/pinecone/vector_store.py", "used_for": "Gerência de namespaces atual e o vector store do LangChain que ela entrega."},
+    {"id": "code-new-config", "kind": "code", "path": "src/vector_store/pinecone/config.py", "used_for": "Constantes atuais (índice, namespace, modelo, dimensão, lotes)."},
+    {"id": "code-old-embedding", "kind": "code", "path": "Pinecone/vector_store/pinecone/embedding.py", "used_for": "Escrita e deleção antigas: ids aleatórios, deleção por consulta com vetor zero, created_at em texto, rollback silencioso."},
+    {"id": "code-old-client", "kind": "code", "path": "Pinecone/vector_store/pinecone/client.py", "used_for": "Conexão antiga misturada com o modelo de embedding e com namespaces main/global."},
+    {"id": "code-old-retriever", "kind": "code", "path": "Pinecone/vector_store/pinecone/retriever.py", "used_for": "Busca antiga: filtro de uma chave só, paginação inexistente em query."},
+    {"id": "code-old-pipeline", "kind": "code", "path": "Pinecone/embedding/modules/embedding_file.py", "used_for": "Quem chamava o vector store: grava json.dumps do conteúdo como texto e faz rollback por file_id."},
+    {"id": "code-old-delete", "kind": "code", "path": "Pinecone/embedding/modules/delete_embeddings.py", "used_for": "Deleção por pares chave/valor em main e global; contrato de resposta antigo."},
+    {"id": "code-agent-tool", "kind": "code", "path": "src/agents/shared/tools/vector_db/", "used_for": "Consumidor atual de busca (cópia do retriever antigo); mostra os campos que a busca precisa devolver e o remendo decode_escapes."},
+    {"id": "code-chunker", "kind": "code", "path": "src/embedding/text_split.py", "used_for": "Formato dos chunks que o vector store vai receber: Document do LangChain com page_content e títulos h1/h2/h3 nos metadados."},
+    {"id": "code-errors-policy", "kind": "code", "path": "src/extract/errors.py", "used_for": "Política de erros do projeto (decorador guarded, erro registrado uma vez) copiada no formato."},
+    {"id": "lib-pinecone", "kind": "doc", "path": ".venv/Lib/site-packages/pinecone (7.3.0, API 2025-04)", "used_for": "Assinaturas reais de upsert, delete, fetch, update (um id por vez), list_paginated (prefixo), create_index (timeout), exceções com status e retry padrão (5xx, sem 429)."},
+    {"id": "lib-langchain-pinecone", "kind": "doc", "path": ".venv/Lib/site-packages/langchain_pinecone/vectorstores.py (0.2.13)", "used_for": "Confirma que add_texts gera ids uuid4 aleatórios quando nenhum é dado (linha 341)."},
+    {"id": "doc-pinecone-limits", "kind": "doc", "path": "documentação pública do Pinecone (de memória, não aberta nesta sessão)", "used_for": "Tipos de metadado aceitos, 40 KB de metadado por vetor, 2 MB por upsert, top_k até 10.000, list só em serverless; marcados como assumidos."},
+    {"id": "conv-claude-md", "kind": "convention", "path": "src/CLAUDE.md", "used_for": "Docstrings em português, nomes em inglês; sys.path + noqa E402 nos pontos de entrada; autoteste no fim de cada arquivo."},
+    {"id": "code-pyproject", "kind": "code", "path": "pyproject.toml", "used_for": "pinecone fixado em >=7.3,<8; Python >=3.14 (itertools.batched disponível)."}
+  ],
+  "requirements": [
+    {"id": "R1", "text": "Gerenciar índices: criar (esperando ficar pronto), listar, descrever e apagar.", "source": "chat", "covered_by": ["PineconeIndexManager.create_index", "PineconeIndexManager.list_indexes", "PineconeIndexManager.describe_index", "PineconeIndexManager.delete_index"]},
+    {"id": "R2", "text": "Gerenciar vector stores (um por namespace): abrir, listar com o total de vetores e apagar.", "source": "chat", "covered_by": ["PineconeVectorStoreManager.open", "PineconeVectorStoreManager.list_namespaces", "PineconeVectorStoreManager.delete_namespace"]},
+    {"id": "R3", "text": "Conexão com o banco: chave pelo .env, um cliente do SDK por processo, handle de índice reaproveitado.", "source": "chat", "covered_by": ["PineconeClient"]},
+    {"id": "R4", "text": "Inserir os vetores de um documento a partir dos chunks de texto e dos metadados.", "source": "chat", "covered_by": ["VectorStore.write_document", "flow:w_batch"]},
+    {"id": "R5", "text": "Apagar os vetores de um documento, todos, sem limite de quantidade.", "source": "chat", "covered_by": ["VectorStore.delete_document"]},
+    {"id": "R6", "text": "Atualizar metadados de um documento sem reindexar o texto.", "source": "chat", "covered_by": ["VectorStore.update_metadata", "flow:u_apply"]},
+    {"id": "R7", "text": "Trocar o texto de um documento só apagando e gravando de novo, nunca editando o vetor.", "source": "chat", "covered_by": ["VectorStore.write_document", "flow:w_delete_old"]},
+    {"id": "R8", "text": "Salvar datas em formato numérico que volte a ser data na leitura e permita filtro por intervalo.", "source": "chat", "covered_by": ["MetadataCodec.encode", "MetadataCodec.decode", "MetadataCodec.date_range", "MetadataCodec.encode_filter"]},
+    {"id": "R9", "text": "Buscar por similaridade com filtro de metadados (o recurso de leitura principal do módulo antigo e da tool do agente).", "source": "code-old-retriever", "covered_by": ["VectorStore.search"]},
+    {"id": "R10", "text": "Robustez de banco: nenhuma escrita deixa um documento pela metade sem avisar, cada falha tem um tipo pelo que o chamador faz, nada falha em silêncio.", "source": "chat", "covered_by": ["VectorStore._rollback", "sdk_call", "guarded"]},
+    {"id": "R11", "text": "Não repetir os erros do módulo antigo: herança de conveniência, conexão misturada com embedding, RuntimeError genérico, configuração espalhada.", "source": "chat", "covered_by": ["PineconeClient", "PineconeVectorStoreManager", "guarded"]},
+    {"id": "R12", "text": "Cada parte testável sozinha, sem rede e sem custo; um arquivo testa o fluxo inteiro no Pinecone real.", "source": "conv-claude-md", "covered_by": ["run_selftest"]},
+    {"id": "R13", "text": "Cada arquivo roda pelo botão Play e por uv run python <arquivo> a partir da raiz.", "source": "conv-claude-md", "covered_by": ["run_selftest"]}
+  ],
+  "constraints": [
+    {"id": "CONV-1", "source": "conv-claude-md", "statement": "Docstrings e logs de usuário em português, nomes de código em inglês; pontos de entrada ajustam sys.path com # noqa: E402; autoteste no fim de cada arquivo.", "status": "accepted", "how": "Todo arquivo novo segue o formato dos arquivos atuais de src/vector_store/pinecone e de src/extract; o runner e cada módulo têm o bloco __main__ com o comando no docstring.", "elements": ["run_selftest", "VectorStore", "MetadataCodec"]},
+    {"id": "LIB-1", "source": "code-pyproject", "statement": "SDK do Pinecone fixado em 7.x (API 2025-04).", "status": "accepted", "how": "O desenho só usa o que existe na 7.3.0 instalada: update é por id (um vetor por chamada) e por isso a atualização de metadados lista os ids do documento e chama update em cada um.", "elements": ["VectorStore.update_metadata", "VectorStore._list_ids"]}
+  ],
+  "scenarios": [
+    {"id": "S1", "kind": "main", "situation": "O pipeline de embedding grava o documento `manual-atendimento` com 10 chunks e metadados `{file_name: 'manual.md', source: 'upload'}` num namespace vazio.", "expected": "10 vetores com ids `manual-atendimento#<revisão>#00000`..`00009`, texto em `text`, `created_at` = `updated_at` = agora em segundos epoch; `WriteResult(written=10, removed=0)`.", "handled_by": ["VectorStore.write_document", "VectorStore._build_records", "VectorStore._upsert_batches"], "evidence": "read"},
+    {"id": "S2", "kind": "main", "situation": "A tool do agente busca 'prazo de reembolso' com k=5 e filtro `date_range('created_at', início do mês, hoje)`.", "expected": "Até 5 `VectorRecord` por score, com `document_id`, `chunk_index`, texto e `created_at` já como `datetime` UTC.", "handled_by": ["VectorStore.search", "MetadataCodec.encode_filter", "MetadataCodec.date_range", "VectorStore._to_record"], "evidence": "read"},
+    {"id": "S3", "kind": "main", "situation": "O usuário marca o documento como aprovado: `update_metadata('manual-atendimento', {'status': 'aprovado', 'reviewed_at': agora})`.", "expected": "Os 10 vetores recebem `status`, `reviewed_at` (epoch) e um `updated_at` novo; texto, vetor e `created_at` intactos; devolve 10.", "handled_by": ["VectorStore.update_metadata", "MetadataCodec.encode"], "evidence": "read"},
+    {"id": "S4", "kind": "alternative", "situation": "O arquivo foi editado e o pipeline grava o mesmo `document_id` de novo, agora com 7 chunks.", "expected": "Grava a revisão nova (7 vetores) e só depois apaga os 10 antigos; `created_at` continua o da primeira gravação, `updated_at` é o de agora; `WriteResult(written=7, removed=10)`.", "handled_by": ["VectorStore.write_document", "VectorStore._original_created_at", "VectorStore._delete_ids"], "evidence": "read"},
+    {"id": "S5", "kind": "main", "situation": "O arquivo é removido da base: `delete_document('manual-atendimento')`, e a chamada é repetida.", "expected": "A primeira devolve 7 e não sobra vetor do documento; a segunda devolve 0 sem erro.", "handled_by": ["VectorStore.delete_document", "VectorStore._list_ids", "VectorStore._delete_ids"], "evidence": "read"},
+    {"id": "S6", "kind": "alternative", "situation": "`create_index('backai-vectorstore')` com o índice já existente: uma vez com a mesma dimensão e métrica, outra com dimensão 1536.", "expected": "Mesma configuração: devolve o `IndexInfo` sem criar nada. Configuração diferente: `VectorStoreConfigError` dizendo o que difere (hoje passa em silêncio).", "handled_by": ["PineconeIndexManager.create_index", "PineconeIndexManager.describe_index"], "error": "VectorStoreConfigError", "evidence": "read"},
+    {"id": "S7", "kind": "edge", "situation": "Metadados com `datetime` sem fuso, valor `None`, dicionário aninhado, lista de números ou `datetime` numa chave que não termina em `_at`.", "expected": "`InvalidInputError` com a chave culpada, antes de qualquer chamada de rede ou de embedding.", "handled_by": ["MetadataCodec.encode"], "error": "InvalidInputError", "evidence": "assumed"},
+    {"id": "S8", "kind": "edge", "situation": "Um chunk de 45 mil caracteres (tabela gigante) passa do limite de 40 KB de metadado por vetor, porque o texto vai no metadado.", "expected": "`InvalidInputError` apontando o índice do chunk, antes de gerar qualquer embedding (sem custo).", "handled_by": ["MetadataCodec.ensure_size", "VectorStore._build_records"], "error": "InvalidInputError", "evidence": "assumed"},
+    {"id": "S9", "kind": "edge", "situation": "Documento grande: `pedidos_2025.csv` (1,2 MB) vira uns 5 mil chunks de 250 caracteres.", "expected": "Embeddings em lotes de 100 e upsert em requisições de 32 vetores; memória limitada a um lote; listagem de ids paginada de 100 em 100; nenhum teto de 10 mil.", "handled_by": ["VectorStore._upsert_batches", "VectorStore._list_ids"], "evidence": "assumed"},
+    {"id": "S10", "kind": "edge", "situation": "A busca encontra vetores legados, gravados pelo fluxo antigo via LangChain: id uuid, sem `document_id`, `created_at` em texto ('2026-03-25 18:58:43').", "expected": "Voltam como `VectorRecord` com `document_id=None`, `chunk_index=None` e `created_at` mantido como texto; nada quebra. Para apagá-los, só por namespace (ver Verificar).", "handled_by": ["VectorStore._to_record", "MetadataCodec.decode"], "evidence": "read"},
+    {"id": "S11", "kind": "edge", "situation": "`document_id` vazio, só espaços, com `#`, ou com mais de 400 caracteres.", "expected": "`InvalidInputError`: o `#` é o separador do id e permitiria que o prefixo de `doc1` pegasse os vetores de outro documento.", "handled_by": ["ChunkIdScheme.validate_document_id"], "error": "InvalidInputError", "evidence": "read"},
+    {"id": "S12", "kind": "failure", "situation": "Na gravação de 5 lotes, o upsert do lote 3 falha (Pinecone 503 depois das 5 tentativas do SDK, ou OpenAI fora).", "expected": "Os lotes 1 e 2 da revisão nova são apagados; a versão anterior do documento continua inteira e buscável; `VectorStoreUnavailableError` com `pending_cleanup` vazio.", "handled_by": ["VectorStore._upsert_batches", "VectorStore._rollback", "sdk_call"], "error": "VectorStoreUnavailableError", "evidence": "read"},
+    {"id": "S13", "kind": "failure", "situation": "No caso S12, o rollback também falha (Pinecone continua fora).", "expected": "`VectorStoreUnavailableError` com `pending_cleanup` = ids da revisão parcial e log de erro; a próxima `write_document` do mesmo id lista esses ids como antigos e os apaga.", "handled_by": ["VectorStore._rollback", "VectorStore.write_document"], "error": "VectorStoreUnavailableError", "evidence": "read"},
+    {"id": "S14", "kind": "failure", "situation": "A revisão nova foi gravada inteira, mas apagar a antiga falha.", "expected": "`VectorStoreUnavailableError` com `pending_cleanup` = ids antigos; `get_document` já devolve só a revisão mais nova; repetir a gravação limpa o resto.", "handled_by": ["VectorStore.write_document", "VectorStore._latest_revision"], "error": "VectorStoreUnavailableError", "evidence": "read"},
+    {"id": "S15", "kind": "failure", "situation": "Pinecone responde 429 (limite de requisições) no meio de uma gravação ou atualização.", "expected": "A mesma chamada é repetida até 3 vezes, esperando 1, 2 e 4 s; persistindo, `VectorStoreUnavailableError`.", "handled_by": ["sdk_call"], "error": "VectorStoreUnavailableError", "evidence": "read"},
+    {"id": "S16", "kind": "failure", "situation": "`PINECONE_API_KEY` ausente no .env, ou chave inválida (401/403).", "expected": "`VectorStoreConfigError` com a causa em uma linha, sem tentar de novo.", "handled_by": ["PineconeClient", "sdk_call"], "error": "VectorStoreConfigError", "evidence": "read"},
+    {"id": "S17", "kind": "failure", "situation": "Alguém injeta um modelo de embedding de 1536 dimensões num índice de 3072.", "expected": "`VectorStoreConfigError` no primeiro lote, antes de qualquer upsert (o custo é só o embedding desse lote); na busca, antes de consultar.", "handled_by": ["VectorStore._check_dimension"], "error": "VectorStoreConfigError", "evidence": "read"},
+    {"id": "S18", "kind": "edge", "situation": "`update_metadata` num documento sem vetores, ou com a chave reservada `text`/`document_id`/`created_at` nas mudanças.", "expected": "Sem vetores: `DocumentNotFoundError`. Chave reservada: `InvalidInputError` antes de qualquer chamada.", "handled_by": ["VectorStore.update_metadata", "MetadataCodec.encode"], "error": "DocumentNotFoundError", "evidence": "read"},
+    {"id": "S19", "kind": "edge", "situation": "`get_document` logo depois de `write_document`: o Pinecone serverless leva alguns segundos para refletir escritas.", "expected": "Pode vir incompleto por alguns segundos; o módulo não espera. O runner espera com limite de 60 s (como o autoteste atual).", "handled_by": ["run_selftest"], "evidence": "read"},
+    {"id": "S20", "kind": "alternative", "situation": "Duas gravações do mesmo `document_id` ao mesmo tempo (dois workers).", "expected": "Sem trava (o Pinecone não tem transação): podem sobrar duas revisões; `get_document` devolve a mais nova e a próxima gravação apaga a outra.", "handled_by": ["VectorStore._latest_revision", "VectorStore.write_document"], "evidence": "assumed"},
+    {"id": "S21", "kind": "operational", "situation": "O dev roda o autoteste de um arquivo pelo botão Play ou `uv run python src/vector_store/pinecone/vector_store.py`.", "expected": "Roda contra um índice falso em memória e embeddings determinísticos, sem rede e sem custo; última linha `vector_store: ok`.", "handled_by": ["VectorStore", "MetadataCodec", "ChunkIdScheme"], "evidence": "read"},
+    {"id": "S22", "kind": "operational", "situation": "O dev roda `uv run python src/vector_store/pinecone/runner.py --write` para validar no Pinecone real.", "expected": "Grava, lê, atualiza, busca com filtro de data, regrava e apaga num namespace temporário `selftest-<hora>`, que é apagado mesmo se algo falhar; custo de embedding de poucos textos.", "handled_by": ["run_selftest"], "evidence": "read"},
+    {"id": "S23", "kind": "edge", "situation": "`delete_index` num índice com proteção contra exclusão ligada.", "expected": "`VectorStoreConfigError` dizendo para desligar a proteção antes; nada é apagado.", "handled_by": ["PineconeIndexManager.delete_index"], "error": "VectorStoreConfigError", "evidence": "assumed"},
+    {"id": "S24", "kind": "edge", "situation": "`search` com consulta vazia, `k=0` ou `k=20000`.", "expected": "`InvalidInputError` antes de gerar embedding.", "handled_by": ["VectorStore.search"], "error": "InvalidInputError", "evidence": "assumed"},
+    {"id": "S25", "kind": "edge", "situation": "O Pinecone devolve números inteiros como float (`chunk_index` 3.0, `created_at` 1765238400.0).", "expected": "`decode` devolve `chunk_index` como int e as chaves `_at` como `datetime`.", "handled_by": ["MetadataCodec.decode"], "evidence": "assumed"},
+    {"id": "S26", "kind": "failure", "situation": "Filtro com operador inexistente (`{'status': {'$like': 'a%'}}`).", "expected": "O Pinecone responde 400 e o chamador recebe `InvalidInputError` com a mensagem dele.", "handled_by": ["sdk_call"], "error": "InvalidInputError", "evidence": "read"}
+  ],
+  "flows": [
+    {
+      "id": "open",
+      "title": "Abrir um vector store (índice + namespace)",
+      "caption": "Nada é lido nem gravado nos vetores: só confere que o índice serve.",
+      "nodes": [
+        {"id": "o_start", "kind": "start", "text": "Pedido: abrir (namespace, índice)", "row": 0, "col": 1},
+        {"id": "o_ns", "kind": "step", "text": "Validar o nome do namespace", "row": 1, "col": 1, "implemented_by": ["PineconeVectorStoreManager.validate_namespace", "PineconeVectorStoreManager.resolve_namespace"]},
+        {"id": "o_ns_ok", "kind": "decision", "text": "Nome válido?", "row": 2, "col": 1, "implemented_by": ["PineconeVectorStoreManager.validate_namespace"]},
+        {"id": "o_bad_input", "kind": "fail", "text": "InvalidInputError", "row": 2, "col": 2},
+        {"id": "o_desc", "kind": "step", "text": "Ler a descrição do índice", "row": 3, "col": 1, "implemented_by": ["PineconeIndexManager.describe_index"]},
+        {"id": "o_usable", "kind": "decision", "text": "Existe, pronto e serverless?", "row": 4, "col": 1, "implemented_by": ["PineconeVectorStoreManager.open"]},
+        {"id": "o_bad_cfg", "kind": "fail", "text": "VectorStoreConfigError", "row": 4, "col": 2},
+        {"id": "o_build", "kind": "step", "text": "Montar o VectorStore com a dimensão do índice", "row": 5, "col": 1, "implemented_by": ["PineconeVectorStoreManager.open", "PineconeClient.index"]},
+        {"id": "o_end", "kind": "end", "text": "VectorStore pronto", "row": 6, "col": 1}
+      ],
+      "edges": [
+        {"from": "o_start", "to": "o_ns"},
+        {"from": "o_ns", "to": "o_ns_ok"},
+        {"from": "o_ns_ok", "to": "o_bad_input", "label": "não"},
+        {"from": "o_ns_ok", "to": "o_desc", "label": "sim"},
+        {"from": "o_desc", "to": "o_usable"},
+        {"from": "o_usable", "to": "o_bad_cfg", "label": "não"},
+        {"from": "o_usable", "to": "o_build", "label": "sim"},
+        {"from": "o_build", "to": "o_end"}
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Gravar um documento (criar ou substituir)",
+      "caption": "A revisão nova é gravada inteira antes de a antiga ser apagada: em nenhum momento o documento some.",
+      "nodes": [
+        {"id": "w_start", "kind": "start", "text": "write_document(document_id, chunks, metadados)", "row": 0, "col": 1},
+        {"id": "w_build", "kind": "step", "text": "Validar e montar os registros da revisão nova (ids, texto, metadados, datas, tamanho)", "row": 1, "col": 1, "implemented_by": ["ChunkIdScheme.validate_document_id", "MetadataCodec.encode", "VectorStore._build_records", "MetadataCodec.ensure_size"]},
+        {"id": "w_valid", "kind": "decision", "text": "Entrada válida?", "row": 2, "col": 1, "implemented_by": ["VectorStore._build_records"]},
+        {"id": "w_fail_input", "kind": "fail", "text": "InvalidInputError (nada gravado, sem custo)", "row": 2, "col": 2},
+        {"id": "w_list_old", "kind": "step", "text": "Listar os ids atuais do documento e ler o created_at deles", "row": 3, "col": 1, "implemented_by": ["VectorStore._list_ids", "VectorStore._original_created_at"]},
+        {"id": "w_batch", "kind": "step", "text": "Gerar os embeddings do lote e gravar", "row": 4, "col": 1, "implemented_by": ["VectorStore._upsert_batches", "VectorStore._check_dimension"]},
+        {"id": "w_batch_ok", "kind": "decision", "text": "Lote gravado?", "row": 5, "col": 1, "implemented_by": ["VectorStore._upsert_batches"]},
+        {"id": "w_rollback", "kind": "step", "text": "Apagar o que a revisão nova já gravou", "row": 5, "col": 2, "implemented_by": ["VectorStore._rollback"]},
+        {"id": "w_fail_write", "kind": "fail", "text": "VectorStoreUnavailableError (versão antiga intacta)", "row": 6, "col": 2},
+        {"id": "w_more", "kind": "decision", "text": "Mais lotes?", "row": 6, "col": 1, "implemented_by": ["VectorStore._upsert_batches"]},
+        {"id": "w_delete_old", "kind": "step", "text": "Apagar os ids da versão antiga", "row": 7, "col": 1, "implemented_by": ["VectorStore._delete_ids"]},
+        {"id": "w_del_ok", "kind": "decision", "text": "Versão antiga apagada?", "row": 8, "col": 1, "implemented_by": ["VectorStore.write_document"]},
+        {"id": "w_fail_stale", "kind": "fail", "text": "VectorStoreUnavailableError (sobrou a antiga; repetir limpa)", "row": 8, "col": 2},
+        {"id": "w_end", "kind": "end", "text": "WriteResult", "row": 9, "col": 1}
+      ],
+      "edges": [
+        {"from": "w_start", "to": "w_build"},
+        {"from": "w_build", "to": "w_valid"},
+        {"from": "w_valid", "to": "w_fail_input", "label": "não"},
+        {"from": "w_valid", "to": "w_list_old", "label": "sim"},
+        {"from": "w_list_old", "to": "w_batch"},
+        {"from": "w_batch", "to": "w_batch_ok"},
+        {"from": "w_batch_ok", "to": "w_rollback", "label": "não"},
+        {"from": "w_rollback", "to": "w_fail_write"},
+        {"from": "w_batch_ok", "to": "w_more", "label": "sim"},
+        {"from": "w_more", "to": "w_batch", "label": "sim", "from_side": "left", "to_side": "left"},
+        {"from": "w_more", "to": "w_delete_old", "label": "não"},
+        {"from": "w_delete_old", "to": "w_del_ok"},
+        {"from": "w_del_ok", "to": "w_fail_stale", "label": "não"},
+        {"from": "w_del_ok", "to": "w_end", "label": "sim"}
+      ]
+    },
+    {
+      "id": "update",
+      "title": "Atualizar metadados de um documento",
+      "caption": "Só metadados: texto e vetor não mudam. Repetir é seguro (set_metadata é idempotente).",
+      "nodes": [
+        {"id": "u_start", "kind": "start", "text": "update_metadata(document_id, mudanças)", "row": 0, "col": 1},
+        {"id": "u_validate", "kind": "step", "text": "Validar as mudanças (sem chaves reservadas; datas viram epoch)", "row": 1, "col": 1, "implemented_by": ["ChunkIdScheme.validate_document_id", "MetadataCodec.encode"]},
+        {"id": "u_valid", "kind": "decision", "text": "Mudanças válidas?", "row": 2, "col": 1, "implemented_by": ["VectorStore.update_metadata"]},
+        {"id": "u_fail_input", "kind": "fail", "text": "InvalidInputError", "row": 2, "col": 2},
+        {"id": "u_list", "kind": "step", "text": "Listar os ids do documento", "row": 3, "col": 1, "implemented_by": ["VectorStore._list_ids"]},
+        {"id": "u_found", "kind": "decision", "text": "Tem vetores?", "row": 4, "col": 1, "implemented_by": ["VectorStore.update_metadata"]},
+        {"id": "u_fail_missing", "kind": "fail", "text": "DocumentNotFoundError", "row": 4, "col": 2},
+        {"id": "u_apply", "kind": "step", "text": "Aplicar mudanças + updated_at em cada id", "row": 5, "col": 1, "implemented_by": ["VectorStore.update_metadata"]},
+        {"id": "u_ok", "kind": "decision", "text": "Todos aplicados?", "row": 6, "col": 1, "implemented_by": ["VectorStore.update_metadata"]},
+        {"id": "u_fail_partial", "kind": "fail", "text": "VectorStoreUnavailableError (repetir é seguro)", "row": 6, "col": 2},
+        {"id": "u_end", "kind": "end", "text": "Quantidade de vetores atualizados", "row": 7, "col": 1}
+      ],
+      "edges": [
+        {"from": "u_start", "to": "u_validate"},
+        {"from": "u_validate", "to": "u_valid"},
+        {"from": "u_valid", "to": "u_fail_input", "label": "não"},
+        {"from": "u_valid", "to": "u_list", "label": "sim"},
+        {"from": "u_list", "to": "u_found"},
+        {"from": "u_found", "to": "u_fail_missing", "label": "não"},
+        {"from": "u_found", "to": "u_apply", "label": "sim"},
+        {"from": "u_apply", "to": "u_ok"},
+        {"from": "u_ok", "to": "u_fail_partial", "label": "não"},
+        {"from": "u_ok", "to": "u_end", "label": "sim"}
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Buscar por similaridade",
+      "caption": "Tudo que pode ser recusado de graça é recusado antes do embedding da consulta.",
+      "nodes": [
+        {"id": "s_start", "kind": "start", "text": "search(consulta, k, filtro)", "row": 0, "col": 1},
+        {"id": "s_validate", "kind": "step", "text": "Validar consulta e k; datas do filtro viram epoch", "row": 1, "col": 1, "implemented_by": ["VectorStore.search", "MetadataCodec.encode_filter"]},
+        {"id": "s_valid", "kind": "decision", "text": "Pedido válido?", "row": 2, "col": 1, "implemented_by": ["VectorStore.search"]},
+        {"id": "s_fail_input", "kind": "fail", "text": "InvalidInputError", "row": 2, "col": 2},
+        {"id": "s_embed", "kind": "step", "text": "Gerar o embedding da consulta", "row": 3, "col": 1, "implemented_by": ["VectorStore.search", "VectorStore._check_dimension"]},
+        {"id": "s_query", "kind": "step", "text": "Consultar o índice no namespace", "row": 4, "col": 1, "implemented_by": ["VectorStore.search", "sdk_call"]},
+        {"id": "s_decode", "kind": "step", "text": "Converter os resultados (epoch vira datetime, texto à parte)", "row": 5, "col": 1, "implemented_by": ["VectorStore._to_record", "MetadataCodec.decode"]},
+        {"id": "s_end", "kind": "end", "text": "Lista de VectorRecord por score", "row": 6, "col": 1}
+      ],
+      "edges": [
+        {"from": "s_start", "to": "s_validate"},
+        {"from": "s_validate", "to": "s_valid"},
+        {"from": "s_valid", "to": "s_fail_input", "label": "não"},
+        {"from": "s_valid", "to": "s_embed", "label": "sim"},
+        {"from": "s_embed", "to": "s_query"},
+        {"from": "s_query", "to": "s_decode"},
+        {"from": "s_decode", "to": "s_end"}
+      ]
+    }
+  ],
+  "layers": [
+    {"name": "entry", "may_use": ["pinecone", "model"], "why": "O runner monta os objetos concretos e exercita o fluxo real; ninguém importa o runner."},
+    {"name": "pinecone", "may_use": ["model"], "why": "Só aqui entram o SDK do Pinecone e o LangChain; as exceções do SDK são traduzidas aqui e não sobem."},
+    {"name": "model", "may_use": [], "why": "Regras de dados (formato de metadados, datas, ids, erros, resultados) sem rede nem SDK, testáveis com dicionários."}
+  ],
+  "classes": [
+    {
+      "name": "run_selftest", "stereotype": "function", "file": "runner.py", "layer": "entry", "row": 0, "col": 1,
+      "responsibility": "Exercitar o fluxo inteiro no Pinecone real, num namespace temporário que sempre é apagado.",
+      "changes_when": "Muda o que precisa ser provado contra o serviço real (um recurso novo no VectorStore).",
+      "why": "Os autotestes de cada arquivo usam um índice falso; só uma execução real prova ids por prefixo, consistência eventual e filtros numéricos do Pinecone.",
+      "isolated_test": "É o próprio teste: `uv run python src/vector_store/pinecone/runner.py` (só leitura) e com `--write`; esperado na última linha `runner: ok`.",
+      "methods": [
+        {"name": "run_selftest", "visibility": "+",
+         "params": [{"name": "write", "type": "bool", "default": "False", "why": "Sem `--write` só lista índices e namespaces (grátis); com ele grava e apaga dados e gasta embedding, por isso é opt-in na linha de comando."}],
+         "returns": "None",
+         "does": "Monta `PineconeClient`, `PineconeIndexManager` e `PineconeVectorStoreManager`; lista índices e namespaces. Com `write`: abre `selftest-<hora>`, quebra o manual de exemplo com `MarkdownChunker`, grava, espera ficar visível (até 60 s), lê, atualiza metadados, busca com `date_range`, regrava com menos chunks conferindo `created_at` preservado, apaga o documento e, num `finally`, o namespace.",
+         "why": "Um único ponto de montagem para o caso real, no formato dos autotestes atuais (`--write` opt-in, sys.path ajustado para o botão Play).",
+         "used_by": ["external:desenvolvedor (botão Play ou uv run)"]}
+      ]
+    },
+    {
+      "name": "PineconeClient", "file": "pinecone_client.py", "layer": "pinecone", "row": 1, "col": 2, "existing": true,
+      "responsibility": "Abrir a conexão com o Pinecone e entregar handles de índice reaproveitados.",
+      "changes_when": "Muda a forma de autenticar ou de conectar (chave, host, proxy, versão do SDK).",
+      "why": "Já existe e está certo: chave só do PINECONE_API_KEY, cliente criado uma vez, cache de handles. Única mudança: chave ausente vira `VectorStoreConfigError` em vez de `EnvironmentError`, para o chamador tratar uma família só.",
+      "isolated_test": "Sem chave no ambiente: o construtor levanta `VectorStoreConfigError`; com chave falsa: `index('x') is index('x')` sem rede (o SDK só conecta na primeira chamada).",
+      "attributes": [
+        {"name": "index_name", "type": "str", "visibility": "+", "why": "Índice padrão quando ninguém informa outro (INDEX_NAME do config)."},
+        {"name": "_indexes", "type": "dict[str, Index]", "visibility": "-", "why": "Handle por índice reaproveitado: cada handle guarda o pool de conexões HTTP."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+", "params": [{"name": "index_name", "type": "str | None", "default": "None", "why": "O runner e os testes usam o padrão; quem tiver outro índice informa."}], "raises": ["VectorStoreConfigError"], "does": "Lê PINECONE_API_KEY (via dotenv); sem ela, `VectorStoreConfigError`. Não abre conexão.", "why": "Falhar na montagem, e não na primeira escrita, quando falta a chave.", "used_by": ["run_selftest.run_selftest"]},
+        {"name": "client", "visibility": "+", "params": [], "returns": "Pinecone", "does": "Propriedade: cliente do SDK criado no primeiro uso.", "why": "As operações de controle (índices) saem dele.", "used_by": ["PineconeIndexManager.list_indexes", "PineconeIndexManager.describe_index", "PineconeIndexManager.create_index", "PineconeIndexManager.delete_index"]},
+        {"name": "has_index", "visibility": "+", "params": [{"name": "index_name", "type": "str | None", "default": "None", "why": "Padrão quando omitido."}], "returns": "bool", "does": "Pergunta ao SDK se o índice existe.", "why": "Distinguir 'não existe' (resposta normal) de falha, sem depender de capturar 404.", "used_by": ["PineconeIndexManager.describe_index"]},
+        {"name": "index", "visibility": "+", "params": [{"name": "index_name", "type": "str | None", "default": "None", "why": "Padrão quando omitido; o gerente de namespaces informa o índice pedido."}], "returns": "Index", "does": "Devolve o handle do índice, criando-o na primeira vez.", "why": "Os dados (vetores, namespaces) saem do handle, não do cliente.", "used_by": ["PineconeVectorStoreManager.open", "PineconeVectorStoreManager.list_namespaces", "PineconeVectorStoreManager.delete_namespace"]}
+      ]
+    },
+    {
+      "name": "sdk_call", "stereotype": "function", "file": "pinecone_client.py", "layer": "pinecone", "row": 2, "col": 2,
+      "responsibility": "Traduzir as falhas de uma chamada ao SDK para os erros do módulo, repetindo quando o limite de requisições estourou.",
+      "changes_when": "Muda o contrato de erro do Pinecone (códigos, exceções) ou a política de repetição.",
+      "why": "Sem ela, cada método repetiria o mesmo try/except e as exceções do SDK (`PineconeApiException`, `MaxRetryError`) subiriam até o pipeline. O SDK já repete 5xx 5 vezes, mas não 429 (lido em `openapi_support/rest_urllib3.py`).",
+      "isolated_test": "Uma função falsa que levanta `PineconeApiException(status=429)` duas vezes e depois devolve 1: `sdk_call` devolve 1 depois de 2 esperas (sleep injetado). Com status 401: `VectorStoreConfigError` sem repetir.",
+      "methods": [
+        {"name": "sdk_call", "visibility": "+",
+         "params": [
+           {"name": "operation", "type": "Callable[[], T]", "why": "A chamada ao SDK embrulhada num lambda, para poder repeti-la inteira."},
+           {"name": "action", "type": "str", "why": "Texto curto ('upsert em ns', 'list de doc') para a mensagem de erro dizer o que falhou sem logar conteúdo."}
+         ],
+         "returns": "T", "raises": ["VectorStoreConfigError", "InvalidInputError", "VectorStoreUnavailableError"],
+         "does": "Chama `operation()`. `PineconeApiException` 429: espera RATE_LIMIT_BACKOFF_S × 2^tentativa e repete, até RATE_LIMIT_RETRIES vezes. 400 e 422: `InvalidInputError` com a razão do Pinecone. 401, 403 e 404: `VectorStoreConfigError`. 5xx, `PineconeProtocolError`, `urllib3` `MaxRetryError`/`ProtocolError` e o 429 esgotado: `VectorStoreUnavailableError`. Sempre `from` a exceção original. `KeyboardInterrupt` passa direto.",
+         "why": "Fronteira única com o SDK: é o único lugar que importa exceções do Pinecone.",
+         "used_by": ["VectorStore._list_ids", "VectorStore._upsert_batches", "VectorStore._delete_ids", "VectorStore.update_metadata", "VectorStore.search", "VectorStore._original_created_at", "VectorStore.get_document", "PineconeIndexManager.describe_index", "PineconeIndexManager.create_index", "PineconeIndexManager.delete_index", "PineconeIndexManager.list_indexes", "PineconeVectorStoreManager.list_namespaces", "PineconeVectorStoreManager.delete_namespace"]}
+      ]
+    },
+    {
+      "name": "PineconeIndexManager", "file": "index_manager.py", "layer": "pinecone", "row": 1, "col": 0,
+      "responsibility": "Administrar os índices da conta.",
+      "changes_when": "Muda como os índices são criados ou protegidos (tipo de spec, métrica, proteção, nuvem).",
+      "why": "Criar e apagar índice é operação rara, cara e irreversível; fica separada do uso diário dos dados. Arquivo existente, reescrito: hoje `create_index` aceita em silêncio um índice existente com outra dimensão (index_manager.py:107-109) e `describe_index` devolve um dict sem tipo.",
+      "isolated_test": "Com um `PineconeClient` falso cujo `client` devolve modelos de índice prontos: `create_index` de um nome existente com dimensão 1536 levanta `VectorStoreConfigError`; `describe_index('nao-existe')` devolve None.",
+      "attributes": [
+        {"name": "_client", "type": "PineconeClient", "visibility": "-", "why": "De onde vêm o cliente do SDK e a checagem de existência."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+", "params": [{"name": "client", "type": "PineconeClient", "why": "Conexão compartilhada com o gerente de namespaces, criada no ponto de montagem."}], "does": "Guarda o cliente.", "why": "Dependência por construtor.", "used_by": ["run_selftest.run_selftest"]},
+        {"name": "validate_name", "visibility": "+", "params": [{"name": "name", "type": "str", "why": "Nome a conferir."}], "returns": "str", "raises": ["InvalidInputError"], "does": "Minúsculas, dígitos e hífen, começando e terminando com letra ou dígito, até 45 caracteres (regra atual).", "why": "Recusar antes de chamar a API, com mensagem que diz a regra.", "used_by": ["PineconeIndexManager.create_index"]},
+        {"name": "list_indexes", "visibility": "+", "params": [], "returns": "list[str]", "does": "Nomes dos índices da conta.", "why": "Administração e runner.", "used_by": ["run_selftest.run_selftest"]},
+        {"name": "describe_index", "visibility": "+", "params": [{"name": "name", "type": "str", "why": "Índice a descrever."}], "returns": "IndexInfo | None", "returns_why": "None quando não existe: ausência é resposta normal para quem abre ou apaga.", "does": "`has_index`; se existe, `describe_index` do SDK convertido por `_to_info`.", "why": "Quem abre um vector store precisa saber dimensão, prontidão e tipo; quem apaga precisa saber a proteção.", "used_by": ["PineconeVectorStoreManager.open", "PineconeIndexManager.create_index", "PineconeIndexManager.delete_index", "run_selftest.run_selftest"]},
+        {"name": "create_index", "visibility": "+",
+         "params": [
+           {"name": "name", "type": "str", "why": "Nome do índice novo."},
+           {"name": "dimension", "type": "int", "default": "DIMENSIONS", "why": "Tem que bater com o modelo de embedding; o padrão é o do config, um teste com modelo menor informa outro."},
+           {"name": "metric", "type": "str", "default": "METRIC", "why": "cosine para embeddings da OpenAI; quem usar dotproduct informa."},
+           {"name": "deletion_protection", "type": "bool", "default": "DELETION_PROTECTION", "why": "Produção liga, o autoteste com índice temporário desliga."},
+           {"name": "cloud", "type": "str", "default": "CLOUD", "why": "Nuvem do serverless."},
+           {"name": "region", "type": "str", "default": "REGION", "why": "Região do serverless."}
+         ],
+         "returns": "IndexInfo", "raises": ["InvalidInputError", "VectorStoreConfigError", "VectorStoreUnavailableError"],
+         "does": "Valida o nome. Se já existe: compara dimensão e métrica e devolve o `IndexInfo` se iguais, senão `VectorStoreConfigError` dizendo o que difere. Se não existe: `create_index` do SDK com `ServerlessSpec` e `timeout=INDEX_READY_TIMEOUT_S` (o SDK espera ficar pronto) e devolve a descrição.",
+         "why": "Idempotente e assertivo: rodar duas vezes não quebra, e um índice incompatível nunca passa em silêncio.",
+         "used_by": ["external:administração (autoteste de index_manager.py --write, script de setup)"]},
+        {"name": "delete_index", "visibility": "+", "params": [{"name": "name", "type": "str", "why": "Índice a apagar."}], "returns": "bool", "raises": ["VectorStoreConfigError", "VectorStoreUnavailableError"], "does": "Descreve; não existe: False. Proteção ligada: `VectorStoreConfigError` pedindo para desligá-la antes. Senão apaga e devolve True.", "why": "Operação irreversível: a recusa por proteção vem com mensagem clara em vez do erro cru da API.", "used_by": ["external:administração (autoteste de index_manager.py --write)"]},
+        {"name": "_to_info", "visibility": "-", "params": [{"name": "model", "type": "IndexModel", "why": "Resposta do SDK."}], "returns": "IndexInfo", "does": "Copia nome, dimensão, métrica, host, `status.ready`, se o spec é serverless e se `deletion_protection == 'enabled'`.", "why": "O tipo do SDK não sai desta classe.", "used_by": ["PineconeIndexManager.describe_index"]}
+      ]
+    },
+    {
+      "name": "PineconeVectorStoreManager", "file": "vector_store_manager.py", "layer": "pinecone", "row": 1, "col": 1,
+      "responsibility": "Entregar vector stores (um por namespace) prontos para uso e administrar os namespaces de um índice.",
+      "changes_when": "Muda a regra de namespaces (nome padrão, validação) ou como um vector store é montado (modelo de embedding).",
+      "why": "É o ponto que conhece as três dependências (conexão, índices, embedding) e entrega um `VectorStore` que não precisa conhecer nenhuma delas. Arquivo atual `vector_store.py` renomeado: o nome passa a ser da classe de dados.",
+      "isolated_test": "Com cliente falso (handle = `FakeIndex`) e `IndexManager` falso que descreve um índice serverless pronto de 8 dimensões: `open('a')` devolve um `VectorStore` com `namespace == 'a'`; índice não pronto: `VectorStoreConfigError`.",
+      "attributes": [
+        {"name": "_client", "type": "PineconeClient", "visibility": "-", "why": "Handles de índice para os vector stores e para listar/apagar namespaces."},
+        {"name": "_indexes", "type": "PineconeIndexManager", "visibility": "-", "why": "Descrição do índice antes de abrir."},
+        {"name": "_embedding", "type": "Embeddings | None", "visibility": "-", "why": "Modelo injetado (testes) ou criado no primeiro uso (OpenAI do config)."},
+        {"name": "default_namespace", "type": "str", "visibility": "+", "why": "Namespace quando ninguém informa outro (NAMESPACE do config)."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+",
+         "params": [
+           {"name": "client", "type": "PineconeClient", "why": "Conexão compartilhada."},
+           {"name": "indexes", "type": "PineconeIndexManager", "why": "Para descrever o índice ao abrir."},
+           {"name": "embedding", "type": "Embeddings | None", "default": "None", "why": "Testes passam `DeterministicFakeEmbedding`; produção omite e usa OpenAI."},
+           {"name": "default_namespace", "type": "str | None", "default": "None", "why": "Omitido usa o do config; um consumidor com namespace fixo informa."}
+         ],
+         "raises": ["InvalidInputError"], "does": "Guarda dependências e valida o namespace padrão. Sem rede.", "why": "Dependências por construtor; namespace padrão inválido falha na montagem.", "used_by": ["run_selftest.run_selftest"]},
+        {"name": "embedding", "visibility": "+", "params": [], "returns": "Embeddings", "does": "Propriedade: o injetado ou `OpenAIEmbeddings(model=EMBEDDING_MODEL, dimensions=DIMENSIONS, chunk_size=EMBEDDING_BATCH_SIZE)` criado no primeiro uso.", "why": "Ninguém paga a criação do cliente OpenAI só para listar namespaces.", "used_by": ["PineconeVectorStoreManager.open"]},
+        {"name": "validate_namespace", "visibility": "+", "params": [{"name": "namespace", "type": "str", "why": "Nome a conferir."}], "returns": "str", "raises": ["InvalidInputError"], "does": "Não vazio, não só espaços, até 512 caracteres (regra atual).", "why": "Namespace errado cria outro vector store em silêncio no primeiro upsert.", "used_by": ["PineconeVectorStoreManager.resolve_namespace", "PineconeVectorStoreManager.delete_namespace", "PineconeVectorStoreManager.__init__"]},
+        {"name": "resolve_namespace", "visibility": "+", "params": [{"name": "namespace", "type": "str | None", "why": "Pedido do chamador ou None."}], "returns": "str", "raises": ["InvalidInputError"], "does": "O pedido validado, ou o padrão.", "why": "Uma regra só para 'qual namespace' em abrir.", "used_by": ["PineconeVectorStoreManager.open"]},
+        {"name": "open", "visibility": "+",
+         "params": [
+           {"name": "namespace", "type": "str | None", "default": "None", "why": "Omitido usa o padrão; o runner abre um temporário."},
+           {"name": "index_name", "type": "str | None", "default": "None", "why": "Omitido usa o índice do cliente; um teste com índice próprio informa."},
+           {"name": "expected_dimension", "type": "int | None", "default": "None", "why": "Conferir a dimensão do índice contra a do modelo de embedding ao abrir."}
+         ],
+         "returns": "VectorStore", "raises": ["InvalidInputError", "VectorStoreConfigError", "VectorStoreUnavailableError"],
+         "does": "Resolve o namespace; `describe_index`: None, não pronto ou não serverless viram `VectorStoreConfigError` (list por prefixo só existe em serverless); dimensão diferente da esperada também. Devolve `VectorStore(client.index(nome), namespace, embedding, info.dimension)`.",
+         "why": "Toda incompatibilidade de infraestrutura aparece aqui, uma vez, e não no meio de uma gravação.",
+         "used_by": ["run_selftest.run_selftest", "external:pipeline de embedding (src/embedding)", "external:tool vector_db do agente"]},
+        {"name": "list_namespaces", "visibility": "+", "params": [{"name": "index_name", "type": "str | None", "default": "None", "why": "Padrão quando omitido."}], "returns": "dict[str, int]", "does": "`describe_index_stats` e devolve nome → total de vetores.", "why": "Ver o que existe antes de apagar; runner.", "used_by": ["run_selftest.run_selftest", "PineconeVectorStoreManager.delete_namespace"]},
+        {"name": "delete_namespace", "visibility": "+",
+         "params": [{"name": "namespace", "type": "str", "why": "Obrigatório: apagar o padrão por omissão seria perigoso."}, {"name": "index_name", "type": "str | None", "default": "None", "why": "Padrão quando omitido."}],
+         "returns": "bool", "raises": ["InvalidInputError", "VectorStoreUnavailableError"], "does": "Valida; não listado: False; senão `delete_namespace` do handle e True.", "why": "Remove um vector store inteiro (inclusive vetores legados sem prefixo).", "used_by": ["run_selftest.run_selftest", "external:administração"]}
+      ]
+    },
+    {
+      "name": "VectorStore", "file": "vector_store.py", "layer": "pinecone", "row": 2, "col": 1,
+      "responsibility": "Guardar, ler, atualizar e apagar os vetores dos documentos de um namespace.",
+      "changes_when": "Muda a forma como um documento é guardado no Pinecone (formato dos registros, lotes, ordem de gravação).",
+      "why": "Substitui o `PineconeVectorStore` do LangChain que o módulo entrega hoje: ele gera ids uuid4 aleatórios (langchain_pinecone/vectorstores.py:341), o que obriga a achar os vetores de um arquivo por consulta com vetor zero e teto de 10 mil (Pinecone/vector_store/pinecone/embedding.py:327-332). Com ids `documento#revisão#chunk`, todo o CRUD sai por prefixo.",
+      "isolated_test": "`VectorStore(FakeIndex(dimension=8), 'ns', DeterministicFakeEmbedding(size=8), 8, now=relógio fixo)`: grava 3 chunks, regrava com 2 e confere 2 ids, `created_at` preservado e `removed=3`; `FakeIndex` que falha no 2º upsert: `VectorStoreUnavailableError` e nenhum id da revisão nova sobrando.",
+      "attributes": [
+        {"name": "_index", "type": "Index", "visibility": "-", "why": "Handle do índice; nos testes, um `FakeIndex` com os mesmos métodos."},
+        {"name": "namespace", "type": "str", "visibility": "+", "why": "Todas as chamadas vão para ele; público para logs e `WriteResult`."},
+        {"name": "_embedding", "type": "Embeddings", "visibility": "-", "why": "Gera os vetores dos chunks e da consulta."},
+        {"name": "_dimension", "type": "int", "visibility": "-", "why": "Dimensão do índice, para recusar vetores de tamanho errado antes de gravar."},
+        {"name": "_codec", "type": "MetadataCodec", "visibility": "-", "why": "Formato de metadados e datas."},
+        {"name": "_ids", "type": "ChunkIdScheme", "visibility": "-", "why": "Formato dos ids."},
+        {"name": "_now", "type": "Callable[[], datetime]", "visibility": "-", "why": "Relógio injetável: as datas e a revisão dependem dele e os testes precisam fixá-lo."}
+      ],
+      "methods": [
+        {"name": "__init__", "visibility": "+",
+         "params": [
+           {"name": "index", "type": "Index", "why": "Handle já aberto pelo gerente."},
+           {"name": "namespace", "type": "str", "why": "Já validado pelo gerente."},
+           {"name": "embedding", "type": "Embeddings", "why": "Modelo escolhido no ponto de montagem."},
+           {"name": "dimension", "type": "int", "why": "Lida do índice pelo gerente."},
+           {"name": "now", "type": "Callable[[], datetime]", "default": "utc_now", "why": "Produção usa o relógio real; testes passam um fixo."}
+         ],
+         "does": "Guarda tudo e cria `MetadataCodec` e `ChunkIdScheme`. Sem rede.", "why": "Recebe pronto o que é caro ou externo.", "used_by": ["PineconeVectorStoreManager.open"]},
+        {"name": "write_document", "visibility": "+",
+         "params": [
+           {"name": "document_id", "type": "str", "why": "Identidade estável do documento dada pelo chamador (ex.: file_id); gravar o mesmo id de novo substitui."},
+           {"name": "chunks", "type": "Sequence[Document]", "why": "Saída do `MarkdownChunker`: texto em `page_content` e títulos em `metadata`, que viram metadados do vetor."},
+           {"name": "metadata", "type": "Mapping[str, Any] | None", "default": "None", "why": "Metadados do documento inteiro (file_name, source…), repetidos em cada vetor; o runner omite em um caso."}
+         ],
+         "returns": "WriteResult", "raises": ["InvalidInputError", "VectorStoreConfigError", "VectorStoreUnavailableError"],
+         "does": "1) `validate_document_id`; chunks vazios ou com texto em branco: `InvalidInputError`. 2) `revision = new_revision(now)`; `_build_records` (encode + tamanho, sem rede). 3) `_list_ids` (antigos) e `_original_created_at` (senão `now`). 4) `_upsert_batches`; se falhar, `_rollback` dos ids escritos e relança com `pending_cleanup` do que sobrou. 5) `_delete_ids(antigos − escritos)`; se falhar, `VectorStoreUnavailableError(pending_cleanup=antigos)`. 6) `WriteResult`.",
+         "why": "Criar e substituir são a mesma operação: grava a revisão nova inteira e só depois apaga a antiga. Repetir depois de qualquer falha converge, porque a próxima chamada vê tudo o que sobrou como 'antigo'.",
+         "used_by": ["run_selftest.run_selftest", "external:pipeline de embedding (src/embedding)"]},
+        {"name": "delete_document", "visibility": "+", "params": [{"name": "document_id", "type": "str", "why": "Documento a remover."}], "returns": "int", "raises": ["InvalidInputError", "VectorStoreUnavailableError"], "does": "Valida o id, `_list_ids`, `_delete_ids` e devolve quantos eram (0 quando não havia).", "why": "Remoção idempotente: apagar duas vezes não é erro.", "used_by": ["run_selftest.run_selftest", "external:pipeline de embedding (src/embedding)"]},
+        {"name": "update_metadata", "visibility": "+",
+         "params": [{"name": "document_id", "type": "str", "why": "Documento a atualizar."}, {"name": "changes", "type": "Mapping[str, Any]", "why": "Só as chaves que mudam; as outras ficam (set_metadata faz merge)."}],
+         "returns": "int", "raises": ["InvalidInputError", "DocumentNotFoundError", "VectorStoreUnavailableError"],
+         "does": "Valida o id; `encode(changes)` (recusa reservadas e vazio); acrescenta `updated_at = to_epoch(now)`; `_list_ids`; nenhum: `DocumentNotFoundError`; para cada id, `sdk_call(update(id, set_metadata, namespace))`; para no primeiro erro e relança com quantos foram aplicados na mensagem. Devolve a quantidade.",
+         "why": "Na API 2025-04 o update é por id; parar no primeiro erro evita martelar um serviço fora, e repetir é seguro.",
+         "used_by": ["run_selftest.run_selftest", "external:pipeline de embedding (src/embedding)"]},
+        {"name": "get_document", "visibility": "+", "params": [{"name": "document_id", "type": "str", "why": "Documento a ler."}], "returns": "list[VectorRecord]", "returns_why": "Lista vazia quando não existe: ausência não é erro numa leitura.", "raises": ["InvalidInputError", "VectorStoreUnavailableError"],
+         "does": "Valida; `_list_ids`; `_latest_revision`; `fetch` em lotes de FETCH_BATCH_SIZE; `_to_record` sem score; ordena por `chunk_index`.",
+         "why": "Conferir o que foi gravado e remontar o documento (substitui `get_all_docs_by_metadata`, que parava em 10 mil).",
+         "used_by": ["run_selftest.run_selftest", "external:pipeline de embedding (src/embedding)"]},
+        {"name": "search", "visibility": "+",
+         "params": [
+           {"name": "query", "type": "str", "why": "Texto da pergunta."},
+           {"name": "k", "type": "int", "default": "K", "why": "A tool do agente escolhe de 3 a 10 por pergunta; o runner usa o padrão."},
+           {"name": "filter", "type": "Mapping[str, Any] | None", "default": "None", "why": "Sintaxe de filtro do Pinecone (`$eq`, `$in`, `$gte`…), com `datetime` aceito nos valores; o runner passa um `date_range`."}
+         ],
+         "returns": "list[VectorRecord]", "raises": ["InvalidInputError", "VectorStoreConfigError", "VectorStoreUnavailableError"],
+         "does": "Consulta não vazia e 1 ≤ k ≤ TOP_K_MAX; `encode_filter`; `embed_query`; `_check_dimension`; `sdk_call(query(vector, top_k=k, namespace, filter, include_metadata=True))`; `_to_record` com score.",
+         "why": "Leitura principal; recusa o que é inválido antes do embedding pago.",
+         "used_by": ["run_selftest.run_selftest", "external:tool vector_db do agente"]},
+        {"name": "_build_records", "visibility": "-",
+         "params": [
+           {"name": "document_id", "type": "str", "why": "Vai no id e no metadado `document_id`."},
+           {"name": "revision", "type": "str", "why": "Vai no id; o mesmo para todos os chunks desta gravação."},
+           {"name": "chunks", "type": "Sequence[Document]", "why": "Texto e metadados de cada chunk."},
+           {"name": "metadata", "type": "Mapping[str, Any]", "why": "Metadados do documento."},
+           {"name": "now", "type": "datetime", "why": "Data desta gravação (`updated_at`), lida uma vez para todos os chunks."}
+         ],
+         "returns": "list[dict]", "raises": ["InvalidInputError"],
+         "does": "`encode(metadata)` uma vez; por chunk: `encode(chunk.metadata)`, junta documento + chunk + reservados (`text`, `document_id`, `chunk_index`, `updated_at`, e `created_at` provisório = `now`), `ensure_size` (erro diz o índice do chunk) e monta `{id: chunk_id(...), metadata}`. Chave de chunk igual à do documento: vale a do chunk.",
+         "why": "Tudo que pode falhar sem custo falha aqui, antes da rede e do embedding.",
+         "used_by": ["VectorStore.write_document"]},
+        {"name": "_list_ids", "visibility": "-", "params": [{"name": "document_id", "type": "str", "why": "Para montar o prefixo."}], "returns": "list[str]", "raises": ["VectorStoreUnavailableError"],
+         "does": "`list_paginated(prefix=ids.prefix(document_id), namespace, limit=LIST_PAGE_SIZE, pagination_token)` em laço até `pagination` vir vazio, cada página por `sdk_call`.",
+         "why": "Base de todo o CRUD por documento; o laço explícito (e não o gerador `list`) deixa cada página passar pela tradução de erros.",
+         "used_by": ["VectorStore.write_document", "VectorStore.delete_document", "VectorStore.update_metadata", "VectorStore.get_document"]},
+        {"name": "_original_created_at", "visibility": "-", "params": [{"name": "ids", "type": "list[str]", "why": "Ids atuais do documento."}], "returns": "int | None", "raises": ["VectorStoreUnavailableError"],
+         "does": "Sem ids: None. Senão `fetch` do primeiro id da revisão mais nova e devolve `created_at` se for número; texto legado: None.",
+         "why": "Substituir o texto não pode apagar a data de criação do documento.",
+         "used_by": ["VectorStore.write_document"]},
+        {"name": "_upsert_batches", "visibility": "-",
+         "params": [{"name": "records", "type": "list[dict]", "why": "Registros montados."}, {"name": "created_at", "type": "int", "why": "Original ou agora; carimbado em todos os registros."}],
+         "returns": "list[str]", "raises": ["VectorStoreConfigError", "VectorStoreUnavailableError"],
+         "does": "Por lote de EMBEDDING_BATCH_SIZE (`itertools.batched`): `embed_documents(textos)`, `_check_dimension`, `sdk_call(upsert(vectors, namespace, batch_size=UPSERT_BATCH_SIZE, show_progress=False))`, acumula os ids. Em falha, levanta o erro com os ids já gravados em `written`.",
+         "why": "Memória limitada a um lote; se falhar, o chamador sabe exatamente o que desfazer.",
+         "used_by": ["VectorStore.write_document"]},
+        {"name": "_rollback", "visibility": "-", "params": [{"name": "ids", "type": "list[str]", "why": "Ids da revisão nova já gravados."}], "returns": "list[str]", "returns_why": "Os ids que não puderam ser apagados (vazio se deu certo).",
+         "does": "Tenta `_delete_ids(ids)`; se falhar, registra em log uma vez e devolve os ids.", "why": "Melhor esforço: a falha original é a que importa ao chamador; o que sobrar vai em `pending_cleanup`.", "used_by": ["VectorStore.write_document"]},
+        {"name": "_delete_ids", "visibility": "-", "params": [{"name": "ids", "type": "list[str]", "why": "Ids já conhecidos pelo chamador (antigos, escritos ou do documento inteiro)."}], "returns": "None", "raises": ["VectorStoreUnavailableError"],
+         "does": "`sdk_call(delete(ids=lote, namespace))` em lotes de DELETE_BATCH_SIZE.", "why": "Deleção por id, sem consulta com vetor zero e sem teto.", "used_by": ["VectorStore.write_document", "VectorStore.delete_document", "VectorStore._rollback"]},
+        {"name": "_latest_revision", "visibility": "-", "params": [{"name": "ids", "type": "list[str]", "why": "Ids do documento, possivelmente de mais de uma revisão."}], "returns": "list[str]",
+         "does": "Agrupa por `ids.revision_of` e devolve os da maior; se havia mais de uma, log de aviso.", "why": "Leitor nunca vê duas versões misturadas, mesmo depois de S13/S14/S20.", "used_by": ["VectorStore.get_document", "VectorStore._original_created_at"]},
+        {"name": "_check_dimension", "visibility": "-", "params": [{"name": "vectors", "type": "list[list[float]]", "why": "Vetores recém-gerados."}], "returns": "None", "raises": ["VectorStoreConfigError"],
+         "does": "Algum vetor com tamanho diferente de `_dimension`: erro com os dois números.", "why": "Modelo errado é configuração, e a mensagem do Pinecone (400) chegaria como entrada inválida e depois de gastar a requisição.", "used_by": ["VectorStore._upsert_batches", "VectorStore.search"]},
+        {"name": "_to_record", "visibility": "-",
+         "params": [{"name": "vector_id", "type": "str", "why": "Id do vetor, de onde não se tira nada: os campos vêm dos metadados."}, {"name": "metadata", "type": "Mapping[str, Any]", "why": "Metadados crus do Pinecone."}, {"name": "score", "type": "float | None", "why": "Da busca; None no fetch."}],
+         "returns": "VectorRecord", "does": "`decode(metadata)`, tira `text`, `document_id` e `chunk_index` para campos próprios (None nos legados) e deixa o resto em `metadata`.", "why": "Uma conversão só para busca e leitura.", "used_by": ["VectorStore.get_document", "VectorStore.search"]}
+      ]
+    },
+    {
+      "name": "ChunkIdScheme", "file": "ids.py", "layer": "model", "row": 3, "col": 1,
+      "responsibility": "Definir o formato dos ids dos vetores.",
+      "changes_when": "Muda o formato do id (separador, tamanho, ordenação da revisão).",
+      "why": "O prefixo é a base do CRUD; um erro aqui faz o prefixo de `doc1` pegar `doc10`.",
+      "isolated_test": "`chunk_id('doc', 'r1', 3) == 'doc#r1#00003'`; `prefix('doc1')` não é prefixo de `chunk_id('doc10', ...)`; `validate_document_id('a#b')` levanta `InvalidInputError`.",
+      "methods": [
+        {"name": "validate_document_id", "visibility": "+", "params": [{"name": "document_id", "type": "str", "why": "Id do chamador."}], "returns": "str", "raises": ["InvalidInputError"], "does": "Não vazio, sem `#`, ASCII imprimível, até DOCUMENT_ID_MAX_LENGTH.", "why": "Garante que o prefixo identifica um documento só.", "used_by": ["VectorStore.write_document", "VectorStore.delete_document", "VectorStore.update_metadata", "VectorStore.get_document"]},
+        {"name": "new_revision", "visibility": "+", "params": [{"name": "now", "type": "datetime", "why": "Momento da gravação."}], "returns": "str", "does": "Milissegundos epoch com 13 dígitos (ordenam como texto).", "why": "Revisão ordenável sem contador guardado.", "used_by": ["VectorStore.write_document"]},
+        {"name": "prefix", "visibility": "+", "params": [{"name": "document_id", "type": "str", "why": "Documento já validado cujos vetores serão listados."}], "returns": "str", "does": "`document_id + '#'`.", "why": "O separador no fim impede `doc1` de casar `doc10`.", "used_by": ["VectorStore._list_ids"]},
+        {"name": "chunk_id", "visibility": "+", "params": [{"name": "document_id", "type": "str", "why": "Primeiro campo do id, base do prefixo."}, {"name": "revision", "type": "str", "why": "Segundo campo, igual para todos os chunks da gravação."}, {"name": "index", "type": "int", "why": "Posição do chunk."}], "returns": "str", "does": "`f'{document_id}#{revision}#{index:05d}'`.", "why": "Id determinístico: regravar o mesmo lote sobrescreve em vez de duplicar.", "used_by": ["VectorStore._build_records"]},
+        {"name": "revision_of", "visibility": "+", "params": [{"name": "vector_id", "type": "str", "why": "Id lido do índice."}], "returns": "str", "does": "Segundo campo do id.", "why": "Separar revisões ao ler.", "used_by": ["VectorStore._latest_revision"]}
+      ]
+    },
+    {
+      "name": "MetadataCodec", "file": "metadata.py", "layer": "model", "row": 3, "col": 0,
+      "responsibility": "Converter metadados entre o Python e o que o Pinecone aceita.",
+      "changes_when": "Muda o que o Pinecone aceita em metadados ou a convenção de datas.",
+      "why": "O Pinecone só guarda texto, número, booleano e lista de textos, sem nulo e sem data (assumido da documentação). Datas viram segundos epoch UTC (inteiro) e voltam como `datetime` nas chaves terminadas em `_at`; assim `$gte`/`$lt` filtram intervalo.",
+      "isolated_test": "`decode(encode({'published_at': datetime(2026,1,1,tzinfo=UTC)}))` devolve o mesmo datetime; `encode({'x': None})` levanta `InvalidInputError`; `date_range('created_at', a, b)` passado por `encode_filter` vira `{'created_at': {'$gte': 1767225600, '$lt': ...}}`.",
+      "methods": [
+        {"name": "encode", "visibility": "+", "params": [{"name": "metadata", "type": "Mapping[str, Any]", "why": "Metadados do chamador ou de um chunk."}], "returns": "dict[str, str | int | float | bool | list[str]]", "raises": ["InvalidInputError"],
+         "does": "Chave texto não vazia e fora de RESERVED_KEYS. Valor: str, bool, int, float finito, list[str]. `datetime` com fuso → `to_epoch`, só em chave com sufixo `_at`; chave `_at` exige `datetime`. Recusa None, dict, datetime sem fuso, `date`. A mensagem cita a chave, nunca o valor.",
+         "why": "Erro de tipo aparece antes da rede, com a chave culpada, e não como 400 no meio de um lote.",
+         "used_by": ["VectorStore._build_records", "VectorStore.update_metadata"]},
+        {"name": "decode", "visibility": "+", "params": [{"name": "metadata", "type": "Mapping[str, Any]", "why": "Metadados crus do Pinecone."}], "returns": "dict[str, Any]",
+         "does": "Float inteiro vira int; chave `_at` numérica vira `datetime` UTC; chave `_at` em texto (legado) fica como veio.", "why": "Quem lê recebe datas como datas e não quebra com dados antigos.", "used_by": ["VectorStore._to_record", "VectorStore._original_created_at"]},
+        {"name": "encode_filter", "visibility": "+", "params": [{"name": "filter", "type": "Mapping[str, Any]", "why": "Filtro na sintaxe do Pinecone."}], "returns": "dict[str, Any]", "raises": ["InvalidInputError"],
+         "does": "Percorre o filtro (inclusive `$and`/`$or` e listas) e troca todo `datetime` por `to_epoch`; datetime sem fuso: erro. O resto passa como está (o Pinecone valida operadores).", "why": "Quem filtra escreve datas como datas.", "used_by": ["VectorStore.search"]},
+        {"name": "ensure_size", "visibility": "+", "params": [{"name": "metadata", "type": "Mapping[str, Any]", "why": "Metadados completos de um vetor, com o texto."}], "returns": "None", "raises": ["InvalidInputError"],
+         "does": "`len(json.dumps(metadata, ensure_ascii=False).encode())` acima de METADATA_MAX_BYTES: erro com o tamanho.", "why": "O texto vai no metadado; um chunk gigante seria recusado pelo Pinecone só depois do embedding pago.", "used_by": ["VectorStore._build_records"]},
+        {"name": "to_epoch", "visibility": "+", "params": [{"name": "value", "type": "datetime", "why": "Data a gravar; precisa ter fuso para o número não depender do servidor."}], "returns": "int", "raises": ["InvalidInputError"], "does": "`int(value.timestamp())`; sem fuso: erro.", "why": "Uma regra só para toda data gravada (inclusive `created_at`/`updated_at` do store).", "used_by": ["MetadataCodec.encode", "MetadataCodec.encode_filter", "VectorStore.write_document", "VectorStore.update_metadata"]},
+        {"name": "date_range", "visibility": "+",
+         "params": [
+           {"name": "field", "type": "str", "why": "Chave de data (termina em `_at`)."},
+           {"name": "start", "type": "datetime | None", "default": "None", "why": "Limite inferior inclusivo; 'até hoje' omite."},
+           {"name": "end", "type": "datetime | None", "default": "None", "why": "Limite superior exclusivo; 'desde ontem' omite."}
+         ],
+         "returns": "dict[str, Any]", "raises": ["InvalidInputError"],
+         "does": "Estático. `{field: {'$gte': start, '$lt': end}}` só com os limites dados; nenhum limite, `field` sem `_at` ou `start >= end`: erro. Combina com outros filtros via `$and`.",
+         "why": "Filtro por intervalo de data pedido no chat, sem o chamador lembrar que a data é número.",
+         "used_by": ["run_selftest.run_selftest", "external:tool vector_db do agente"]}
+      ]
+    },
+    {
+      "name": "guarded", "stereotype": "function", "file": "errors.py", "layer": "model", "row": 3, "col": 2,
+      "responsibility": "Registrar cada falha uma vez e garantir que só erros do módulo saem de um método público.",
+      "changes_when": "Muda a política de log de erros do projeto.",
+      "why": "Hoje cada método faz `logger.exception` e relança (vector_store.py:102-114 sobre pinecone_client.py:86-88), então a mesma falha aparece duas ou três vezes no log. Mesmo formato de `src/extract/errors.py`.",
+      "isolated_test": "Função decorada que levanta `KeyError` chega como `VectorStoreError` com `__cause__` KeyError e um único registro ERROR (mesmo teste de src/extract/errors.py).",
+      "methods": [
+        {"name": "guarded", "visibility": "+", "params": [{"name": "failure", "type": "type[VectorStoreError]", "default": "VectorStoreError", "why": "Tipo para falhas não previstas; o padrão serve a todos hoje."}], "returns": "Callable[[Callable[P, R]], Callable[P, R]]",
+         "does": "Decorador: erro do módulo passa (registrado uma vez via flag `logged`); outra exceção vira `failure` com a causa encadeada. `KeyboardInterrupt` não é capturado.", "why": "Política única em vez de try/except em cada método.",
+         "used_by": ["VectorStore.write_document", "VectorStore.delete_document", "VectorStore.update_metadata", "VectorStore.get_document", "VectorStore.search", "PineconeIndexManager.create_index", "PineconeIndexManager.delete_index", "PineconeVectorStoreManager.open", "PineconeVectorStoreManager.delete_namespace"]}
+      ]
+    },
+    {
+      "name": "IndexInfo", "stereotype": "dataclass frozen", "file": "records.py", "layer": "model", "row": 4, "col": 0,
+      "responsibility": "Descrever um índice com os campos que o módulo usa.",
+      "changes_when": "O módulo passa a decidir com outro campo do índice.",
+      "why": "Substitui o dict sem tipo de `describe_index`; o tipo do SDK não sai do adaptador.",
+      "isolated_test": "Construir e comparar; imutável.",
+      "attributes": [
+        {"name": "name", "type": "str", "visibility": "+", "why": "Identifica o índice nas mensagens de erro e no runner."},
+        {"name": "dimension", "type": "int", "visibility": "+", "why": "Vai para o VectorStore; comparado no create."},
+        {"name": "metric", "type": "str", "visibility": "+", "why": "Comparado no create."},
+        {"name": "host", "type": "str", "visibility": "+", "why": "Diagnóstico no runner."},
+        {"name": "ready", "type": "bool", "visibility": "+", "why": "Não abrir índice ainda subindo."},
+        {"name": "serverless", "type": "bool", "visibility": "+", "why": "list por prefixo só existe em serverless."},
+        {"name": "deletion_protection", "type": "bool", "visibility": "+", "why": "delete_index recusa com mensagem clara."}
+      ],
+      "methods": []
+    },
+    {
+      "name": "VectorRecord", "stereotype": "dataclass frozen", "file": "records.py", "layer": "model", "row": 4, "col": 1,
+      "responsibility": "Representar um vetor lido do índice, com o texto e os metadados já convertidos.",
+      "changes_when": "Os leitores passam a precisar de outro campo de primeira classe.",
+      "why": "Substitui o dict `{id, text, metadata, score}` do retriever antigo com os mesmos campos (a tool do agente migra sem mudar o que mostra) mais `document_id` e `chunk_index`.",
+      "isolated_test": "Construir e comparar; imutável.",
+      "attributes": [
+        {"name": "id", "type": "str", "visibility": "+", "why": "Referência do vetor (fontes do agente)."},
+        {"name": "text", "type": "str", "visibility": "+", "why": "Conteúdo do chunk."},
+        {"name": "score", "type": "float | None", "visibility": "+", "why": "Similaridade na busca; None quando lido por get_document."},
+        {"name": "document_id", "type": "str | None", "visibility": "+", "why": "None em vetores legados."},
+        {"name": "chunk_index", "type": "int | None", "visibility": "+", "why": "Ordem no documento; None em legados."},
+        {"name": "metadata", "type": "dict[str, Any]", "visibility": "+", "why": "Demais metadados, datas como datetime."}
+      ],
+      "methods": []
+    },
+    {
+      "name": "WriteResult", "stereotype": "dataclass frozen", "file": "records.py", "layer": "model", "row": 4, "col": 2,
+      "responsibility": "Contar o que uma gravação fez.",
+      "changes_when": "O pipeline passa a registrar outra informação da gravação.",
+      "why": "O pipeline antigo guardava a resposta da gravação junto com o processo (embedding_file.py:375-400); um tipo pequeno diz o que aconteceu sem a lista de ids inteira.",
+      "isolated_test": "Construir e comparar; imutável.",
+      "attributes": [
+        {"name": "document_id", "type": "str", "visibility": "+", "why": "Qual documento."},
+        {"name": "namespace", "type": "str", "visibility": "+", "why": "Onde foi gravado, para o registro do pipeline."},
+        {"name": "revision", "type": "str", "visibility": "+", "why": "Qual revisão está valendo."},
+        {"name": "written", "type": "int", "visibility": "+", "why": "Vetores gravados."},
+        {"name": "removed", "type": "int", "visibility": "+", "why": "Vetores antigos apagados (0 = documento novo)."},
+        {"name": "created_at", "type": "datetime", "visibility": "+", "why": "Criação original preservada."},
+        {"name": "updated_at", "type": "datetime", "visibility": "+", "why": "Momento desta gravação, igual ao gravado nos vetores."}
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {"from": "run_selftest", "to": "PineconeVectorStoreManager", "kind": "creates", "why": "Ponto de montagem do caso real."},
+    {"from": "run_selftest", "to": "PineconeIndexManager", "kind": "creates", "why": "Lista índices e é dependência do gerente."},
+    {"from": "run_selftest", "to": "PineconeClient", "kind": "creates", "why": "Uma conexão compartilhada pelos dois gerentes."},
+    {"from": "run_selftest", "to": "VectorStore", "kind": "uses", "why": "Exercita o CRUD no namespace temporário."},
+    {"from": "PineconeVectorStoreManager", "to": "PineconeClient", "kind": "aggregates", "why": "Handles de índice; a conexão é compartilhada."},
+    {"from": "PineconeVectorStoreManager", "to": "PineconeIndexManager", "kind": "aggregates", "why": "Descreve o índice antes de abrir."},
+    {"from": "PineconeVectorStoreManager", "to": "VectorStore", "kind": "creates", "label": "open()", "why": "Entrega o vector store montado."},
+    {"from": "PineconeIndexManager", "to": "PineconeClient", "kind": "aggregates", "why": "Cliente do SDK para operações de controle."},
+    {"from": "PineconeIndexManager", "to": "IndexInfo", "kind": "creates", "why": "Tradução do modelo do SDK."},
+    {"from": "VectorStore", "to": "MetadataCodec", "kind": "composes", "why": "Toda gravação e leitura passa pelo formato de metadados."},
+    {"from": "VectorStore", "to": "ChunkIdScheme", "kind": "composes", "why": "Monta e lê os ids."},
+    {"from": "VectorStore", "to": "sdk_call", "kind": "uses", "why": "Cada chamada ao handle passa pela tradução de erros."},
+    {"from": "PineconeIndexManager", "to": "sdk_call", "kind": "uses", "why": "Chamadas de controle também traduzidas."},
+    {"from": "PineconeVectorStoreManager", "to": "sdk_call", "kind": "uses", "why": "Listar e apagar namespaces."},
+    {"from": "VectorStore", "to": "guarded", "kind": "uses", "why": "Métodos públicos decorados."},
+    {"from": "PineconeIndexManager", "to": "guarded", "kind": "uses", "why": "create_index e delete_index decorados."},
+    {"from": "PineconeVectorStoreManager", "to": "guarded", "kind": "uses", "why": "open e delete_namespace decorados."},
+    {"from": "run_selftest", "to": "MetadataCodec", "kind": "uses", "why": "Monta o filtro de data da busca com date_range."},
+    {"from": "VectorStore", "to": "VectorRecord", "kind": "creates", "why": "Resultado de leitura e busca."},
+    {"from": "VectorStore", "to": "WriteResult", "kind": "creates", "why": "Resultado de gravação."}
+  ],
+  "errors": [
+    {"name": "VectorStoreError", "parent": "Exception", "when": "Base de toda falha que sai do módulo; carrega `logged` para o registro único.", "action": "Pegar no limite do sistema (pipeline, tool) quando não importa o motivo."},
+    {"name": "VectorStoreConfigError", "parent": "VectorStoreError", "when": "Chave ausente ou recusada (401/403), índice inexistente (404), não pronto, não serverless, índice existente com outra dimensão/métrica, dimensão do modelo ≠ do índice, índice protegido contra exclusão.", "action": "Corrigir ambiente ou configuração; repetir não adianta."},
+    {"name": "InvalidInputError", "parent": "VectorStoreError, ValueError", "when": "Nome de índice/namespace/documento inválido, metadado com tipo não aceito, chave reservada, datetime sem fuso, metadado acima de 40 KB, chunks vazios, k fora da faixa, filtro recusado pelo Pinecone (400).", "action": "Corrigir a chamada; nada foi gravado."},
+    {"name": "DocumentNotFoundError", "parent": "VectorStoreError, LookupError", "when": "`update_metadata` em documento sem vetores.", "action": "Decidir: ignorar ou gravar o documento antes."},
+    {"name": "VectorStoreUnavailableError", "parent": "VectorStoreError", "when": "Rede, 5xx depois das 5 tentativas do SDK, 429 depois das 3 nossas, falha do provedor de embedding. Atributo `pending_cleanup: tuple[str, ...]` com ids que ficaram para trás.", "action": "Repetir a mesma operação mais tarde: todas convergem ao serem repetidas."}
+  ],
+  "sequences": [
+    {
+      "id": "write-replace", "title": "Substituir um documento (S4)",
+      "caption": "Revisão nova inteira primeiro, antiga apagada depois.",
+      "participants": ["Pipeline", "VectorStore", "ChunkIdScheme", "MetadataCodec", "OpenAI", "Pinecone"],
+      "messages": [
+        {"from": "Pipeline", "to": "VectorStore", "text": "write_document('manual', 7 chunks, meta)", "kind": "call"},
+        {"from": "VectorStore", "to": "ChunkIdScheme", "text": "validate_document_id('manual')", "kind": "call"},
+        {"from": "VectorStore", "to": "ChunkIdScheme", "text": "new_revision(now)", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_build_records(...)", "kind": "call"},
+        {"from": "VectorStore", "to": "MetadataCodec", "text": "encode(meta); ensure_size(registro) ×7", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_list_ids('manual')", "kind": "call"},
+        {"from": "VectorStore", "to": "Pinecone", "text": "list_paginated(prefix='manual#')", "kind": "call"},
+        {"from": "Pinecone", "to": "VectorStore", "text": "10 ids antigos", "kind": "return"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_original_created_at(ids)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pinecone", "text": "fetch([1º id])", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_upsert_batches(registros, created_at)", "kind": "call"},
+        {"from": "VectorStore", "to": "OpenAI", "text": "embed_documents(7 textos)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pinecone", "text": "upsert(7 vetores, batch_size=32)", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_delete_ids(10 antigos)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pinecone", "text": "delete(ids, namespace)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pipeline", "text": "WriteResult(written=7, removed=10)", "kind": "return"}
+      ],
+      "fragments": [{"label": "por lote de 100", "start": 12, "end": 13}]
+    },
+    {
+      "id": "write-failure", "title": "Falha no meio da gravação (S12)",
+      "caption": "O rollback é de melhor esforço; o que sobrar vai em pending_cleanup e a próxima gravação limpa.",
+      "participants": ["Pipeline", "VectorStore", "sdk_call", "Pinecone"],
+      "messages": [
+        {"from": "Pipeline", "to": "VectorStore", "text": "write_document('pedidos', 5000 chunks)", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_upsert_batches(registros, created_at)", "kind": "call"},
+        {"from": "VectorStore", "to": "sdk_call", "text": "sdk_call(upsert lote 1 e 2, ação)", "kind": "call"},
+        {"from": "sdk_call", "to": "Pinecone", "text": "upsert(...) ok", "kind": "call"},
+        {"from": "VectorStore", "to": "sdk_call", "text": "sdk_call(upsert lote 3, ação)", "kind": "call"},
+        {"from": "sdk_call", "to": "Pinecone", "text": "upsert(...)", "kind": "call"},
+        {"from": "Pinecone", "to": "sdk_call", "text": "503 (já repetido 5× pelo SDK)", "kind": "return"},
+        {"from": "sdk_call", "to": "VectorStore", "text": "VectorStoreUnavailableError", "kind": "return"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_rollback(200 ids escritos)", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_delete_ids(200 ids)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pipeline", "text": "VectorStoreUnavailableError(pending_cleanup=())", "kind": "return"}
+      ]
+    },
+    {
+      "id": "update", "title": "Atualizar metadados (S3)",
+      "caption": "Um update por vetor (API 2025-04); para no primeiro erro.",
+      "participants": ["Pipeline", "VectorStore", "MetadataCodec", "Pinecone"],
+      "messages": [
+        {"from": "Pipeline", "to": "VectorStore", "text": "update_metadata('manual', {status, reviewed_at})", "kind": "call"},
+        {"from": "VectorStore", "to": "MetadataCodec", "text": "encode(changes)", "kind": "call"},
+        {"from": "VectorStore", "to": "MetadataCodec", "text": "to_epoch(now)", "kind": "call"},
+        {"from": "VectorStore", "to": "VectorStore", "text": "_list_ids('manual')", "kind": "call"},
+        {"from": "VectorStore", "to": "Pinecone", "text": "update(id, set_metadata, namespace)", "kind": "call"},
+        {"from": "VectorStore", "to": "Pipeline", "text": "10", "kind": "return"}
+      ],
+      "fragments": [{"label": "para cada id", "start": 5, "end": 5}]
+    }
+  ],
+  "patterns": {
+    "used": [
+      {"name": "Adapter", "where": ["VectorStore", "PineconeIndexManager", "sdk_call"], "signal": "Tipos e exceções do SDK (`IndexModel`, `QueryResponse`, `PineconeApiException`) chegariam ao pipeline e à tool do agente.", "without": "O pipeline teria de conhecer o formato de resposta do Pinecone e capturar exceções dele; a tool atual já faz `match.get('metadata')` e `decode_escapes` por conta própria."},
+      {"name": "Decorator", "where": ["guarded"], "signal": "O mesmo 'registra uma vez e traduz' em volta de todo método público.", "without": "Um try/except/logger.exception por método, como hoje, que registra a mesma falha duas ou três vezes."},
+      {"name": "Factory Method", "where": ["PineconeVectorStoreManager.open"], "signal": "Montar um VectorStore depende de dados (descrição do índice) e de três dependências que o chamador não deveria conhecer.", "without": "Cada consumidor repetiria describe + checagens + handle + embedding, e um esqueceria de conferir se o índice é serverless."},
+      {"name": "Dependency injection", "where": ["VectorStore", "PineconeVectorStoreManager"], "signal": "Embedding é pago e externo; o índice é rede; o relógio decide datas e revisões.", "without": "Nenhum autoteste rodaria sem rede e sem custo, e as datas não seriam verificáveis."}
+    ],
+    "discarded": [
+      {"name": "Repository (interface neutra de vector store)", "why": "Só existe um provedor; uma interface com uma implementação só duplicaria as assinaturas. Os tipos de resultado (`VectorRecord`, `WriteResult`) já não têm nada do Pinecone.", "revisit": "Quando entrar um segundo banco vetorial (pgvector, Qdrant): extrair um Protocol com os 5 métodos públicos de `VectorStore` para `src/vector_store/`."},
+      {"name": "Unit of Work / trava distribuída", "why": "O Pinecone não tem transação nem trava; simular com outro serviço seria mais infraestrutura que o problema (S20 é raro e se resolve na próxima gravação).", "revisit": "Quando mais de um worker gravar o mesmo documento de forma rotineira."},
+      {"name": "Builder de filtros", "why": "O filtro do Pinecone já é um dicionário legível; só datas precisavam de ajuda (`date_range` + `encode_filter`).", "revisit": "Quando filtros forem montados a partir de entrada do usuário em vários lugares."},
+      {"name": "Biblioteca de retry (tenacity)", "why": "Um lugar só repete (429 em `sdk_call`), em poucas linhas; o SDK já repete 5xx.", "revisit": "Quando outra fronteira (OpenAI, Mongo) precisar da mesma política."},
+      {"name": "Singleton do cliente", "why": "Uma segunda instância não quebra nada; o runner cria uma e passa adiante.", "revisit": "Nunca, salvo medição de conexões demais."},
+      {"name": "Cliente assíncrono (IndexAsyncio) e upserts paralelos", "why": "O volume conhecido (milhares de chunks por arquivo) cabe em lotes sequenciais; paralelismo complica o rollback.", "revisit": "Quando a ingestão de um arquivo passar de alguns minutos medidos."}
+    ]
+  },
+  "leaning": []
+}

@@ -172,7 +172,7 @@ class JsonModelBuilder:
             model = self._example_class(self._infer(root).members["object"], root_name, description, "", names)
         else:
             model = self._spec_root(root, name, description, names)
-        logger.info("modelo criado: nome=%s modo=%s classes=%d", model.__name__, resolved, len(names))
+        logger.info("model created: name=%s mode=%s classes=%d", model.__name__, resolved, len(names))
         return model
 
     @guarded(InvalidInputError)

@@ -1,0 +1,311 @@
+<section data-section="summary">
+<p><strong>Problema.</strong> O módulo antigo grava cada chunk com um id aleatório (uuid4). Por isso, para achar os vetores de um arquivo ele precisa fazer uma consulta com um vetor de zeros, que para em 10.000 resultados. Apagar, fazer rollback e atualizar dependem dessa consulta. O módulo novo (<code>src/vector_store/pinecone</code>) entrega o mesmo <code>PineconeVectorStore</code> do LangChain e herda o problema. Datas não são gravadas, ou são gravadas como texto, que não serve para filtrar.</p>
+<p><strong>Solução.</strong></p>
+<ul>
+  <li>O id de cada vetor passa a ser <code>documento#revisão#chunk</code>. Listar, ler, apagar e atualizar um documento sai pelo prefixo <code>documento#</code>, sem consulta falsa e sem teto.</li>
+  <li><strong>Gravar = criar ou substituir.</strong> A revisão nova é gravada inteira e só depois a antiga é apagada. Se algo falhar no meio, a versão anterior continua valendo. Repetir a operação sempre termina no estado certo.</li>
+  <li>Os metadados são atualizados vetor a vetor com <code>set_metadata</code>. Texto e vetor não mudam. Para trocar o texto, grava-se o documento de novo.</li>
+  <li><strong>Datas</strong> viram segundos epoch UTC (inteiro) e voltam como <code>datetime</code> em toda chave terminada em <code>_at</code>. <code>created_at</code> fica preservado entre gravações e <code>updated_at</code> muda a cada gravação ou atualização. <code>date_range</code> monta filtros <code>$gte</code>/<code>$lt</code>.</li>
+  <li>Há quatro erros, um para cada reação do chamador: configurar, corrigir a chamada, decidir, repetir. Cada falha é registrada uma vez só, e as exceções do SDK não saem do módulo.</li>
+  <li>Três classes ficam com a infraestrutura: conexão (<code>PineconeClient</code>, já existe), índices (<code>PineconeIndexManager</code>) e namespaces (<code>PineconeVectorStoreManager</code>). Os dados ficam no <code>VectorStore</code>.</li>
+</ul>
+<p><strong>O que não muda:</strong> índice <code>backai-vectorstore</code>, chave <code>text</code> do texto, modelo <code>text-embedding-3-large</code> com 3072 dimensões, a chave <code>PINECONE_API_KEY</code> no <code>.env</code>, o SDK 7.x e o formato dos autotestes (<code>--write</code> opcional, botão Play).</p>
+</section>
+
+<section data-section="problem">
+<h3>Como funciona hoje</h3>
+<p>Existem duas versões. A <strong>antiga</strong> (<code>Pinecone/</code>, de outro projeto) funcionava em produção: o <code>EmbeddingFile</code> extrai o conteúdo, chama <code>PineconeEmbedding.embedding_document</code>, que quebra o texto e grava via LangChain em um namespace principal e, opcionalmente, em um global. A busca é feita pelo <code>PineconeRetriever</code>, copiado depois para a tool do agente em <code>src/agents/shared/tools/vector_db/</code>. A <strong>nova</strong> (<code>src/vector_store/pinecone</code>) já separou conexão, índices e namespaces, mas ainda não tem nenhuma operação sobre documentos: ela só entrega o vector store do LangChain.</p>
+<h3>O que dá errado, com evidência</h3>
+<div class="scroll"><table>
+<tr><th>Dor</th><th>Onde</th><th>Consequência</th></tr>
+<tr><td>Ids aleatórios por chunk</td><td><code>langchain_pinecone/vectorstores.py:341</code>; usado em <code>Pinecone/vector_store/pinecone/embedding.py:216</code> e entregue hoje por <code>src/vector_store/pinecone/vector_store.py:100-111</code></td><td>Não há como saber quais vetores pertencem a um arquivo sem consultar por metadado.</td></tr>
+<tr><td>Deleção por consulta com vetor de zeros e <code>top_k=10000</code></td><td><code>Pinecone/vector_store/pinecone/embedding.py:327-341</code></td><td>Um arquivo com mais de 10 mil chunks fica com vetores para trás em silêncio. O vetor zero com métrica cosine tem similaridade indefinida (comportamento do Pinecone não verificado).</td></tr>
+<tr><td>Paginação inexistente</td><td><code>Pinecone/vector_store/pinecone/retriever.py:222-247</code> passa <code>pagination_token</code> para <code>query</code></td><td><code>query</code> não pagina (lido no SDK 7.3: a assinatura não tem esse parâmetro). A cópia da tool já admite isso e só avisa (<code>pinecone_retriever.py:243-247</code>).</td></tr>
+<tr><td>Data como texto e mutação do dicionário do chamador</td><td><code>embedding.py:186-187</code></td><td><code>"2026-03-25 18:58:43"</code> não filtra por intervalo, e o <code>metadata</code> de quem chamou é alterado.</td></tr>
+<tr><td>Texto gravado como <code>json.dumps</code></td><td><code>Pinecone/embedding/modules/embedding_file.py:451</code></td><td>O índice guarda <code>\n</code> e <code>Â</code> literais, e por isso existe o remendo <code>decode_escapes</code> na tool (<code>pinecone_retriever.py:22-35</code>).</td></tr>
+<tr><td>Rollback que não avisa</td><td><code>embedding.py:223-252</code></td><td>Em caso de falha, devolve um dict <code>status: error</code> em vez de levantar exceção. Quem não conferir segue em frente.</td></tr>
+<tr><td>Conexão misturada com embedding e herança de conveniência</td><td><code>client.py:48-55</code> exige a chave da OpenAI para conectar ao Pinecone; <code>vector_db_connection.py:6</code> herda de <code>PineconeClient</code> e de <code>PineconeEmbedding</code> e, mesmo assim, cria instâncias dos dois</td><td>Não dá para testar uma parte sem a outra, nem sem as duas chaves.</td></tr>
+<tr><td>Erros genéricos</td><td><code>RuntimeError(f"...{str(e)}")</code> em todos os arquivos antigos</td><td>O tipo e a causa se perdem, e o chamador não consegue distinguir "configure" de "tente de novo".</td></tr>
+<tr><td>Índice existente aceito em silêncio</td><td><code>src/vector_store/pinecone/index_manager.py:107-109</code></td><td><code>create_index</code> de um nome já existente com outra dimensão devolve sucesso.</td></tr>
+<tr><td>Log repetido</td><td><code>vector_store.py:102-114</code> sobre <code>pinecone_client.py:86-88</code></td><td>Cada camada faz <code>logger.exception</code> e relança, então a mesma falha aparece duas ou três vezes.</td></tr>
+</table></div>
+<h3>Causa</h3>
+<p>A identidade do documento nunca entrou no id do vetor. Tudo o que vem depois (deleção, rollback, atualização) virou consulta por metadado, e o Pinecone não foi feito para isso: <code>query</code> exige vetor, tem teto e não pagina.</p>
+<h3>O que foi medido e o que não foi</h3>
+<p>Foram <strong>lidos</strong> no código instalado: SDK <code>pinecone</code> 7.3.0 (API <code>2025-04</code>), onde <code>update</code> aceita um <code>id</code> só, <code>list_paginated(prefix=...)</code> existe, <code>create_index(timeout=...)</code> espera o índice ficar pronto e o retry padrão do urllib3 cobre 500/502/503/504 cinco vezes, mas não 429 (<code>openapi_support/rest_urllib3.py:53-61</code>). Também foi lido o <code>langchain-pinecone</code> 0.2.13. Foram <strong>assumidos</strong>, a partir da documentação pública e de memória, sem abrir nesta sessão: 40 KB de metadado por vetor, 2 MB por requisição de upsert, <code>top_k</code> máximo de 10.000, <code>list</code> só em índices serverless, tipos de metadado aceitos (texto, número, booleano, lista de textos, sem nulo) e números devolvidos como float. Nenhuma chamada ao Pinecone real foi feita: o índice <code>backai-vectorstore</code> é presumido serverless.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<ul>
+  <li>Um módulo de vector store com os recursos principais do Pinecone (índices, namespaces, conexão, CRUD de documentos e busca), em que cada operação de dados ou termina certa ou levanta um erro que diz o que ficou para trás.</li>
+  <li>Datas gravadas como número, lidas como data e filtráveis por intervalo.</li>
+</ul>
+<h3>Fora do escopo</h3>
+<ul>
+  <li>Extração e chunking (<code>src/extract</code>, <code>src/embedding</code>): o vector store recebe os chunks prontos.</li>
+  <li>Migrar a tool do agente e o pipeline de embedding para o módulo novo (os passos estão no plano, mas a implementação é deles).</li>
+  <li>Migrar os vetores legados que já estão no índice.</li>
+  <li>Custo e tokens do embedding (o <code>TokenCounter</code> antigo).</li>
+</ul>
+<h3>Anti-objetivos</h3>
+<ul>
+  <li>Repetir o módulo antigo: herança para reaproveitar, <code>RuntimeError</code> genérico, falha devolvida como dict, configuração espalhada entre <code>.env</code>, dataclass e dict.</li>
+  <li>Construir para provedores que não existem: nada de interface neutra com uma implementação só.</li>
+</ul>
+{{requirements}}
+{{constraints}}
+<h3>Contrato que muda</h3>
+<ul>
+  <li><code>PineconeVectorStoreManager.vector_store()</code> (devolvia o <code>PineconeVectorStore</code> do LangChain) passa a ser <code>open()</code>, que devolve o <code>VectorStore</code> deste módulo. Nenhum código fora da pasta chama o método atual (busca por <code>PineconeVectorStoreManager</code> no repositório).</li>
+  <li><code>describe_index</code> devolve <code>IndexInfo | None</code> em vez de <code>dict</code> e de levantar erro quando o índice não existe.</li>
+  <li><code>vector_store.py</code> passa a conter o <code>VectorStore</code>. O gerente de namespaces vai para <code>vector_store_manager.py</code>.</li>
+  <li>Os parâmetros <code>index_name</code> do gerente de namespaces saem: o índice é o do <code>PineconeClient</code>.</li>
+</ul>
+</section>
+
+<section data-section="approaches">
+<h3>1. Como achar os vetores de um documento</h3>
+<div class="scroll"><table>
+<tr><th>Abordagem</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Consulta com vetor zero + filtro por <code>file_id</code> (antiga)</td><td>Funciona com ids aleatórios</td><td>Teto de 10 mil, similaridade indefinida em cosine, um <code>query</code> por operação</td><td>Descartada: é a causa das dores.</td></tr>
+<tr><td>Delete com <code>filter</code> do Pinecone</td><td>Uma chamada só</td><td>Não resolve leitura nem atualização (update é por id). O suporte em serverless varia por versão da API (não verificado na 2025-04)</td><td>Descartada como base. Fica como recurso administrativo futuro.</td></tr>
+<tr><td><strong>Id com prefixo <code>documento#revisão#chunk</code> + <code>list(prefix)</code></strong></td><td>Lista exata e paginada, sem teto e sem custo de embedding. É o padrão recomendado pelo Pinecone para "chunks de um documento"</td><td>Só funciona em índice serverless. Vetores legados (uuid) ficam de fora</td><td><strong>Escolhida.</strong> <code>open()</code> recusa índice que não é serverless.</td></tr>
+</table></div>
+<h3>2. Como trocar o texto de um documento</h3>
+<div class="scroll"><table>
+<tr><th>Abordagem</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Apagar tudo e gravar de novo (o que foi dito no pedido)</td><td>Simples</td><td>Entre o apagar e o fim do gravar, o documento some da busca. Se a gravação falhar, o documento está perdido</td><td>Descartada na ordem literal.</td></tr>
+<tr><td>Sobrescrever os mesmos ids <code>documento#chunk</code> e apagar as sobras</td><td>Sem janela vazia</td><td>Se falhar no meio, o documento fica metade novo e metade velho, sem volta</td><td>Descartada.</td></tr>
+<tr><td><strong>Gravar a revisão nova com ids próprios e depois apagar a antiga</strong></td><td>O documento nunca some e uma falha não estraga a versão que vale. Repetir a operação limpa qualquer sobra</td><td>Por alguns segundos, a busca pode trazer chunks das duas revisões</td><td><strong>Escolhida.</strong> Continua sendo "apagar e gravar", só que na ordem segura.</td></tr>
+</table></div>
+<h3>3. Datas</h3>
+<div class="scroll"><table>
+<tr><th>Abordagem</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Texto ISO (<code>"2026-12-09T10:00:00Z"</code>)</td><td>Legível no console</td><td>O Pinecone só compara números com <code>$gt</code>/<code>$lt</code>: não filtra por intervalo</td><td>Descartada.</td></tr>
+<tr><td>Inteiro <code>AAAAMMDD</code></td><td>Legível e filtrável</td><td>Perde a hora. Conversão própria</td><td>Descartada.</td></tr>
+<tr><td><strong>Segundos epoch UTC (inteiro), chaves com sufixo <code>_at</code></strong></td><td>Filtra por intervalo, converte com a biblioteca padrão e o sufixo diz na leitura o que é data</td><td>Ilegível no console do Pinecone</td><td><strong>Escolhida.</strong> Milissegundos foram descartados: o segundo basta e o número fica menor.</td></tr>
+</table></div>
+<h3>4. Quem gera o vetor</h3>
+<p>Uma opção é o vector store receber vetores prontos do pipeline. A outra é ele receber texto e chamar o modelo de embedding. <strong>Escolhida: texto.</strong> Assim o vetor e o texto gravado vêm da mesma string, a busca usa o mesmo modelo da gravação, e a memória fica limitada a um lote. Se recebesse vetores prontos, os 5 mil vetores de um CSV grande (uns 490 MB em listas Python, estimado) passariam de uma camada para a outra de uma vez.</p>
+<h3>5. Tamanho da solução</h3>
+<p><em>Simples demais:</em> continuar com o <code>PineconeVectorStore</code> do LangChain passando <code>ids=</code> explícitos. Resolve a escrita, mas ele não tem <code>list</code>, update de metadados, datas nem tradução de erros, e cada um desses viraria código em volta dele. <em>Robusto demais:</em> interface neutra de vector store, unidade de trabalho, trava distribuída, cliente assíncrono. Nada disso tem um segundo caso hoje (seção 13).</p>
+</section>
+
+<section data-section="architecture">
+<h3>Arquivos</h3>
+<pre>src/vector_store/pinecone/
+├── config.py               constantes (índice, namespace, modelo, lotes, limites do Pinecone, retry)
+├── errors.py               VectorStoreError e filhos; decorador guarded (log uma vez)
+├── records.py              IndexInfo, VectorRecord, WriteResult (dataclasses congeladas)
+├── metadata.py             MetadataCodec: tipos aceitos, datas ↔ epoch, filtros, tamanho
+├── pinecone_client.py      PineconeClient (existente) + sdk_call (tradução de erros, retry de 429)
+├── index_manager.py        PineconeIndexManager: criar, listar, descrever, apagar índices
+├── vector_store_manager.py PineconeVectorStoreManager: abrir vector store, listar/apagar namespaces (renomeado de vector_store.py)
+├── vector_store.py         VectorStore: gravar, ler, atualizar metadados, apagar e buscar documentos
+├── runner.py               run_selftest: fluxo inteiro no Pinecone real (--write)
+└── test/
+    └── fakes.py            FakeIndex: índice em memória com os métodos usados (upsert, list_paginated, fetch, delete, update, query, describe_index_stats, delete_namespace)</pre>
+{{layers}}
+<p><strong>Regra de dependência:</strong> <code>model</code> (<code>errors</code>, <code>records</code>, <code>metadata</code>) não importa nem o Pinecone nem o LangChain. <code>pinecone</code> é o único lugar onde aparecem <code>pinecone.*</code>, <code>langchain_openai</code> e <code>langchain_core</code>. <code>entry</code> é só o runner. O pipeline de embedding e a tool do agente usam <code>PineconeVectorStoreManager.open()</code> e os tipos de <code>records.py</code>.</p>
+<p><strong>Montagem:</strong> quem consome cria <code>PineconeClient()</code>, <code>PineconeIndexManager(client)</code> e <code>PineconeVectorStoreManager(client, indexes)</code> uma vez e chama <code>open(namespace)</code>. O <code>run_selftest</code> é o exemplo.</p>
+<h3>Decisões técnicas</h3>
+<div class="scroll"><table>
+<tr><th>Decisão</th><th>Valor</th><th>Por quê</th></tr>
+<tr><td>Formato do id</td><td><code>{document_id}#{revisão:13}#{chunk:05}</code></td><td>O <code>#</code> no fim do prefixo impede <code>doc1</code> de casar <code>doc10</code>. A revisão em milissegundos ordena como texto. 5 dígitos de chunk cobrem 99.999 chunks.</td></tr>
+<tr><td><code>DOCUMENT_ID_MAX_LENGTH</code></td><td>400</td><td>O id do Pinecone vai até 512 (assumido). Sobram 112 para revisão, chunk e separadores.</td></tr>
+<tr><td><code>EMBEDDING_BATCH_SIZE</code></td><td>100 (atual)</td><td>Textos por chamada de embedding e tamanho do lote de gravação. Limita a memória a 100 vetores.</td></tr>
+<tr><td><code>UPSERT_BATCH_SIZE</code></td><td>32</td><td>Um vetor de 3072 floats em JSON ocupa uns 60 KB. 32 × ~62 KB ≈ 2 MB, que é o limite por requisição (estimado; é também o padrão do LangChain).</td></tr>
+<tr><td><code>LIST_PAGE_SIZE</code> / <code>FETCH_BATCH_SIZE</code></td><td>100 / 100</td><td>100 é o máximo por página do <code>list</code> (assumido). O <code>fetch</code> manda os ids na URL, então lotes de 100 mantêm a URL curta.</td></tr>
+<tr><td><code>DELETE_BATCH_SIZE</code></td><td>1000 (atual)</td><td>Limite de ids por <code>delete</code> (assumido).</td></tr>
+<tr><td><code>METADATA_MAX_BYTES</code></td><td>40960</td><td>Limite de metadado por vetor. O texto do chunk conta.</td></tr>
+<tr><td><code>TOP_K_MAX</code> / <code>K</code></td><td>10000 / 5</td><td><code>TOP_K</code> (usado na consulta com vetor zero) sai. <code>TOP_K_MAX</code> só valida a busca.</td></tr>
+<tr><td><code>RESERVED_KEYS</code></td><td><code>text, document_id, chunk_index, created_at, updated_at</code></td><td>São gravadas pelo store. O chamador não pode sobrescrever.</td></tr>
+<tr><td><code>DATE_SUFFIX</code></td><td><code>_at</code></td><td>Diz na leitura quais números são datas, sem um esquema guardado em outro lugar.</td></tr>
+<tr><td><code>RATE_LIMIT_RETRIES</code> / <code>RATE_LIMIT_BACKOFF_S</code></td><td>3 / 1.0</td><td>Esperas de 1, 2 e 4 s, 7 s no total por chamada. O SDK não repete 429.</td></tr>
+<tr><td><code>INDEX_READY_TIMEOUT_S</code></td><td>300</td><td>Com <code>timeout=None</code>, o SDK espera para sempre. 5 minutos cobrem um serverless novo.</td></tr>
+<tr><td><code>DELETION_PROTECTION</code></td><td><code>True</code> (hoje <code>"disabled"</code>)</td><td>Índice de produção é irreversível. O autoteste passa <code>False</code> para o índice temporário.</td></tr>
+<tr><td>Texto do embedding</td><td><code>chunk.page_content</code> como chegar</td><td>O pipeline decide se manda <code>MarkdownChunker.with_context(chunk)</code> (títulos + texto). O store grava e vetoriza a mesma string.</td></tr>
+<tr><td><code>itertools.batched</code></td><td>Python ≥ 3.12</td><td>O projeto exige 3.14, então não é preciso um utilitário próprio de lotes.</td></tr>
+</table></div>
+</section>
+
+<section data-section="flow">
+<p>Quatro fluxos: abrir (infraestrutura), gravar (o mais delicado), atualizar metadados e buscar. Apagar um documento é a parte final do fluxo de gravação (listar ids, depois <code>_delete_ids</code>), por isso não tem desenho próprio.</p>
+{{flow:open}}
+{{flow:write}}
+<h3>O que trafega na gravação</h3>
+<div class="scroll"><table>
+<tr><th>De → para</th><th>Dados</th></tr>
+<tr><td>início → montar</td><td><code>document_id: str</code>, <code>chunks: list[Document]</code> (texto + h1/h2/h3), <code>metadata: dict</code></td></tr>
+<tr><td>montar → listar</td><td><code>registros: list[{id, metadata}]</code> com texto, <code>document_id</code>, <code>chunk_index</code>, <code>updated_at</code> e <code>created_at</code> provisório</td></tr>
+<tr><td>listar → lotes</td><td><code>ids antigos: list[str]</code>, <code>created_at: int</code> (original ou agora)</td></tr>
+<tr><td>lote</td><td>100 textos → 100 vetores de 3072 floats → upsert em 4 requisições de até 32; <code>written</code> recebe os ids</td></tr>
+<tr><td>apagar antiga</td><td><code>ids antigos − escritos</code> em lotes de 1000</td></tr>
+<tr><td>fim</td><td><code>WriteResult(document_id, namespace, written, removed, created_at, updated_at)</code></td></tr>
+</table></div>
+<h3>Análise da gravação</h3>
+<ul>
+  <li><strong>Custo:</strong> o único passo pago é o embedding. Tudo o que pode ser recusado sem custo (id, tipos, chaves reservadas, datas sem fuso, tamanho de 40 KB, chunks vazios) é recusado em "montar", antes da rede. A dimensão do modelo só pode ser conferida depois do primeiro lote, e por isso custa no máximo um lote.</li>
+  <li><strong>Pontos de commit:</strong> cada upsert grava. Até o último lote, o que existe para desfazer é a revisão nova parcial (<code>_rollback</code>). Depois de "apagar antiga", não há nada para desfazer.</li>
+  <li><strong>Idempotência:</strong> repetir a gravação depois de qualquer falha converge. A nova chamada lista tudo o que tem o prefixo, inclusive revisões parciais e antigas que sobraram, grava outra revisão e apaga as demais. Repetir sem falha também converge: o resultado é o mesmo documento, com revisão nova.</li>
+  <li><strong>Estado:</strong> nada fica guardado entre chamadas além do próprio índice. A revisão vale só dentro de uma gravação.</li>
+  <li><strong>Concorrência:</strong> não há trava. Duas gravações do mesmo documento ao mesmo tempo podem deixar duas revisões. <code>get_document</code> devolve a mais nova e a próxima gravação apaga a outra (S20). Documentos diferentes não se afetam.</li>
+  <li><strong>Consistência eventual:</strong> o serverless leva alguns segundos para refletir escritas. Uma gravação feita logo depois de uma falha pode não ver os ids parciais. Nesse caso eles sobram até a gravação seguinte (raro, e <code>get_document</code> filtra).</li>
+</ul>
+{{flow:update}}
+<p>Atualizar faz um <code>update</code> por vetor (a API 2025-04 não tem update por filtro). Um documento de 5 mil chunks leva 5 mil chamadas sequenciais, alguns minutos (estimado). Para no primeiro erro: repetir é seguro porque <code>set_metadata</code> faz merge. Remover uma chave não é possível com <code>set_metadata</code>, e quem precisar disso grava o documento de novo.</p>
+{{flow:search}}
+<p>A busca devolve vetores legados como estão (S10). Por alguns segundos depois de uma substituição, pode trazer chunks das duas revisões. A tool do agente já agrupa por arquivo para mostrar as fontes, então o efeito é pequeno.</p>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo. O <code>run_selftest</code> monta tudo. Na linha do meio ficam as três classes de infraestrutura: índices à esquerda, namespaces no centro, conexão à direita. O <code>VectorStore</code>, entregue pelo <code>open()</code>, é o centro do módulo e só conhece o handle do índice, o modelo de embedding e o relógio. Embaixo, a camada <code>model</code>, sem SDK: formato de metadados, erros e tipos de resultado. A ideia que organiza tudo é a seguinte: <strong>a identidade do documento está no id</strong>. Por isso o <code>VectorStore</code> não precisa de consulta por metadado para nada além da busca.</p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Regras que valem para todas as classes:</p>
+<ul>
+  <li>Todo método público de <code>VectorStore</code>, <code>PineconeIndexManager</code> e <code>PineconeVectorStoreManager</code> que fala com o Pinecone é decorado com <code>@guarded()</code>, e cada chamada ao SDK dentro dele passa por <code>sdk_call</code>.</li>
+  <li>Os loggers se chamam <code>vector_store.&lt;Classe&gt;</code>, como hoje.</li>
+  <li>Construtores não fazem rede.</li>
+</ul>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:write-replace}}
+<p>O que observar: o <code>fetch</code> do <code>created_at</code> custa uma chamada e nenhum embedding. O <code>delete</code> da versão antiga só acontece depois do último upsert. Os ids apagados são os <em>antigos menos os escritos</em>, para que uma revisão nova que caia no mesmo milissegundo de uma antiga nunca apague a si mesma.</p>
+{{sequence:write-failure}}
+<p>O que observar: o 503 chega depois de o SDK já ter tentado 5 vezes, e o <code>sdk_call</code> não repete de novo (só repete 429). O rollback apaga os 200 ids que estão em <code>written</code>. Se ele também falhar, esses ids vão em <code>pending_cleanup</code> e a falha que o chamador recebe continua sendo a original.</p>
+{{sequence:update}}
+<p>O que observar: <code>encode</code> recusa chaves reservadas antes de listar. O <code>updated_at</code> é o mesmo para todos os vetores da chamada.</p>
+</section>
+
+<section data-section="errors">
+{{errors}}
+<h3>Onde nascem, onde são traduzidos, onde viram mensagem</h3>
+<ul>
+  <li><strong>Nascem</strong> em três lugares: nas validações do módulo (<code>MetadataCodec</code>, <code>_check_document_id</code>, <code>validate_name</code>, <code>validate_namespace</code>, <code>_check_dimension</code>, <code>open</code>), que levantam os erros do módulo diretamente; no SDK, cujas exceções são traduzidas <strong>só</strong> em <code>sdk_call</code>; e no LangChain/OpenAI (embedding), onde a exceção é pega pelo <code>guarded</code> e vira <code>VectorStoreError</code>. Por isso as chamadas de embedding também passam por um <code>try</code> em <code>_upsert_batches</code>/<code>search</code>, que as traduz em <code>VectorStoreUnavailableError</code>. Assim a falha da OpenAI segue o mesmo caminho de "repetir depois".</li>
+  <li><strong>Viram mensagem</strong> no chamador: o pipeline registra a falha do arquivo, e a tool devolve o texto do erro para o modelo, como já faz.</li>
+</ul>
+<h3>Repetições e pior caso</h3>
+<p>Por chamada ao SDK: até 5 tentativas do SDK para 5xx (backoff de 0,25 s com jitter, cerca de 4 s no total) e, separadamente, até 3 tentativas nossas para 429 (7 s). As duas não se multiplicam, porque 429 não está na lista do SDK e 5xx não está na nossa. Pior caso de uma gravação de 5 mil chunks com o serviço instável: 50 lotes × (4 upserts × ~7 s) no extremo. O pipeline vê a demora, não um travamento. Nada repete a operação inteira: isso é decisão do chamador.</p>
+<h3>Estado depois de cada falha</h3>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>Estado no índice</th><th>O que o chamador faz</th></tr>
+<tr><td>Entrada inválida</td><td>Nada mudou</td><td>Corrige e chama de novo</td></tr>
+<tr><td>Lote falhou, rollback ok</td><td>Versão anterior intacta</td><td>Repete mais tarde</td></tr>
+<tr><td>Lote falhou, rollback falhou</td><td>Versão anterior + revisão parcial (<code>pending_cleanup</code>)</td><td>Repete; a repetição apaga a parcial</td></tr>
+<tr><td>Apagar a antiga falhou</td><td>Revisão nova completa + antiga (<code>pending_cleanup</code>)</td><td>Repete; <code>get_document</code> já mostra só a nova</td></tr>
+<tr><td>Update parou no vetor N</td><td>N−1 vetores atualizados</td><td>Repete; é idempotente</td></tr>
+<tr><td>Configuração</td><td>Nada mudou</td><td>Corrige <code>.env</code>/índice/modelo</td></tr>
+</table></div>
+<h3>Logs</h3>
+<p><code>ERROR</code> uma vez, onde o <code>guarded</code> vê a falha pela primeira vez, com a causa encadeada visível só em <code>DEBUG</code> (mesmo formato de <code>src/extract/errors.py</code>). <code>WARNING</code>: rollback que falhou, documento com mais de uma revisão na leitura, 429 com nova tentativa. <code>INFO</code>: contagens (documento, namespace, gravados, removidos, atualizados). O nível vem de <code>DEEP_AGENTS_LOG_LEVEL</code> (<code>src/logging</code>). <strong>Nunca é registrado:</strong> a chave da API, o texto dos chunks, valores de metadados e a consulta da busca. Só ids, namespaces, chaves de metadado e números. <code>KeyboardInterrupt</code> passa por tudo sem ser capturado.</p>
+</section>
+
+<section data-section="usage">
+<h3>Usar</h3>
+<pre>from src.vector_store.pinecone.pinecone_client import PineconeClient
+from src.vector_store.pinecone.index_manager import PineconeIndexManager
+from src.vector_store.pinecone.vector_store_manager import PineconeVectorStoreManager
+from src.vector_store.pinecone.metadata import MetadataCodec
+
+client = PineconeClient()
+stores = PineconeVectorStoreManager(client, PineconeIndexManager(client))
+store = stores.open("default")
+
+result = store.write_document("manual-atendimento", chunks, {"file_name": "manual.md", "published_at": publicado})
+store.update_metadata("manual-atendimento", {"status": "aprovado", "reviewed_at": datetime.now(UTC)})
+hits = store.search("prazo de reembolso", k=5,
+                    filter={"$and": [{"status": {"$eq": "aprovado"}},
+                                     MetadataCodec.date_range("created_at", start=inicio_do_mes)]})
+store.delete_document("manual-atendimento")</pre>
+<h3>Testar</h3>
+<p>Sempre a partir da raiz do repositório, ou pelo botão Play com o arquivo aberto.</p>
+<div class="scroll"><table>
+<tr><th>Comando</th><th>Confere</th><th>Custo</th></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/metadata.py</code></td><td>Ida e volta de datas, recusa de tipos, <code>date_range</code>, tamanho</td><td>Nenhum</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/errors.py</code></td><td>Registro único e causa encadeada</td><td>Nenhum</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/pinecone_client.py</code></td><td><code>sdk_call</code> com exceções falsas (429 repetido, 401, 503). Com a chave, também lê as estatísticas do índice</td><td>Nenhum</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/vector_store.py</code></td><td>CRUD inteiro sobre <code>FakeIndex</code> + <code>DeterministicFakeEmbedding</code>: S1, S3, S4, S5, S11, S12, S13, S14, S17, S18</td><td>Nenhum</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/vector_store_manager.py</code></td><td><code>open</code> com índice falso pronto/não pronto/não serverless</td><td>Nenhum</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/index_manager.py [--write]</code></td><td>Regras de nome e listagem. Com <code>--write</code>: cria e apaga <code>deep-agents-selftest</code> sem proteção, e recria com outra dimensão esperando <code>VectorStoreConfigError</code></td><td>Uma vaga de índice por alguns segundos</td></tr>
+<tr><td><code>uv run python src/vector_store/pinecone/runner.py [--write]</code></td><td>Fluxo inteiro no Pinecone real (S22)</td><td>Embedding de uns 20 textos curtos, uma fração de centavo</td></tr>
+<tr><td><code>uv run --with pytest python -m pytest tests/test_vector_store_pinecone.py</code></td><td>Os mesmos casos do autoteste do <code>vector_store.py</code>, em pytest</td><td>Nenhum</td></tr>
+</table></div>
+<h3>Estender</h3>
+<div class="scroll"><table>
+<tr><th>Preciso…</th><th>Faço…</th><th>Não mexo em…</th></tr>
+<tr><td>gravar o mesmo documento em outro namespace (o "global" antigo)</td><td><code>stores.open("global").write_document(...)</code> no pipeline</td><td>VectorStore</td></tr>
+<tr><td>listar os documentos de um namespace</td><td><code>VectorStore.list_document_ids()</code>: <code>list</code> sem prefixo, cortando no primeiro <code>#</code></td><td>Formato do id</td></tr>
+<tr><td>atualizar metadados mais rápido</td><td>Subir o SDK para 8.x se a API nova tiver update por filtro (verificar) ou paralelizar o laço com <code>ThreadPoolExecutor</code></td><td>Contrato de <code>update_metadata</code></td></tr>
+<tr><td>ligar/desligar a proteção de um índice existente</td><td><code>PineconeIndexManager.set_deletion_protection(name, enabled)</code> via <code>configure_index</code></td><td>Gerente de namespaces</td></tr>
+<tr><td>um segundo banco vetorial</td><td>Extrair um Protocol com os 5 métodos públicos de <code>VectorStore</code> em <code>src/vector_store/</code>, junto com <code>records.py</code></td><td>Pipeline e tool</td></tr>
+<tr><td>apagar vetores legados (uuid) de um arquivo</td><td>Script único com <code>delete(filter={"file_id": ...})</code>, se a API aceitar, ou <code>delete_namespace</code></td><td>VectorStore</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+  <li><strong>Idiomas:</strong> docstrings e mensagens em português, nomes em inglês (<code>src/CLAUDE.md</code>). Verificação: leitura.</li>
+  <li><strong>Docstring curta</strong> em toda classe (o que faz e seus parâmetros) e em toda função. Sem comentários no corpo. Verificação: leitura.</li>
+  <li><strong>Docstring do topo de cada arquivo executável = guia de teste:</strong> comando completo a partir da raiz, o que confere, a saída esperada (<code>&lt;arquivo&gt;: ok</code>) e o custo. Verificação: rodar cada comando da seção 11.</li>
+  <li><strong>Ponto de entrada:</strong> <code>sys.path</code> ajustado e imports com <code># noqa: E402</code>, para o botão Play funcionar. Verificação: rodar pelo Play.</li>
+  <li><strong>Erros:</strong> só tipos de <code>errors.py</code> saem dos métodos públicos. Exceção do SDK só aparece em <code>sdk_call</code>. Nenhum <code>logger.exception</code> fora do <code>guarded</code>. Verificação: <code>rg "pinecone.exceptions|PineconeApiException" src/vector_store</code> só acha <code>pinecone_client.py</code>; <code>rg "logger.exception" src/vector_store</code> não acha nada.</li>
+  <li><strong>Camadas:</strong> <code>errors.py</code>, <code>records.py</code> e <code>metadata.py</code> não importam <code>pinecone</code> nem <code>langchain</code>. Verificação: <code>rg "^from (pinecone|langchain)|^import pinecone" src/vector_store/pinecone/{errors,records,metadata}.py</code> vazio.</li>
+  <li><strong>Dependências por construtor;</strong> classes concretas só no ponto de montagem (runner, pipeline). Construtores sem rede.</li>
+  <li><strong>Datas:</strong> nenhum <code>datetime.now()</code> fora do relógio padrão de <code>VectorStore</code>, sempre com <code>UTC</code>.</li>
+  <li><strong>Nada de log com conteúdo:</strong> nem texto, nem valores de metadado, nem consulta. Verificação: leitura dos <code>logger.*</code>.</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>O que a segunda passada mudou</h3>
+<p>A primeira passada tinha 11 classes. Ficaram 10, e saíram 4 métodos e 7 parâmetros, sem perder requisito nem cenário. O corte principal foi o <code>ChunkIdScheme</code>, que virou dois métodos estáticos privados do <code>VectorStore</code>: o formato do id muda pelo mesmo motivo que o formato de gravação, e só ele o usa. O gerente de namespaces perdeu o <code>index_name</code> (outro índice é outro cliente) e a checagem de dimensão ao abrir, que já era feita vetor a vetor no <code>VectorStore</code>. O <code>create_index</code> perdeu nuvem, região e métrica, que ninguém variava.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<p>Antes de começar, rode e guarde a saída dos três autotestes atuais (<code>pinecone_client.py</code>, <code>index_manager.py</code>, <code>vector_store.py</code>) e o <code>describe_index_stats</code> do índice. Isso prova que o índice é serverless e mostra quantos vetores legados existem.</p>
+<ol>
+  <li><strong>config + errors + records.</strong> Constantes da seção 5, hierarquia de erros, <code>guarded</code>, as três dataclasses. Verificação: <code>errors.py</code> imprime <code>errors: ok</code>.</li>
+  <li><strong>metadata.py.</strong> <code>MetadataCodec</code> completo. Verificação: autoteste com S7, S8, S25 e ida e volta de datas.</li>
+  <li><strong>sdk_call</strong> em <code>pinecone_client.py</code> e chave ausente como <code>VectorStoreConfigError</code>. Verificação: autoteste com exceções falsas (429 ×2 e depois ok, 401, 503, 400).</li>
+  <li><strong>test/fakes.py.</strong> <code>FakeIndex</code> com os 8 métodos, ids ordenados, <code>list_paginated</code> com prefixo e página de 100, e <code>fail_on</code> para injetar falha na chamada N. Verificação: usado nos passos 5 e 6.</li>
+  <li><strong>vector_store.py (VectorStore).</strong> Na ordem: <code>_check_document_id</code>/<code>_chunk_id</code>, <code>_build_records</code>, <code>_list_ids</code>, <code>write_document</code> (sem falhas), <code>get_document</code>, <code>delete_document</code>, <code>update_metadata</code>, <code>search</code> e, por fim, os caminhos de falha (<code>_rollback</code>, <code>pending_cleanup</code>). Verificação: autoteste com os cenários da seção 11 e <code>tests/test_vector_store_pinecone.py</code>.</li>
+  <li><strong>index_manager.py.</strong> <code>IndexInfo</code>, <code>create_index</code> comparando a configuração, proteção em <code>delete_index</code>. Verificação: autoteste, e <code>--write</code> uma vez.</li>
+  <li><strong>vector_store_manager.py.</strong> Renomeia o arquivo e troca <code>vector_store()</code> por <code>open()</code>. Verificação: autoteste com índice falso.</li>
+  <li><strong>runner.py.</strong> Verificação: <code>--write</code> no Pinecone real termina em <code>runner: ok</code> e não deixa namespace <code>selftest-*</code>.</li>
+  <li><strong>README</strong> de <code>src/vector_store</code> (hoje vazio) com a seção 11. Atualizar <code>src/CLAUDE.md</code>.</li>
+  <li><strong>Depois, fora deste escopo:</strong> a tool <code>vector_db</code> passa a usar <code>VectorStore.search</code> (mantendo <code>decode_escapes</code> enquanto houver vetores legados), e o pipeline de <code>src/embedding</code> chama <code>write_document</code>.</li>
+</ol>
+<h3>Resultado</h3>
+<p><em>A preencher depois da implementação.</em></p>
+</section>
+
+<section data-section="to-check">
+<ol>
+  <li><strong>"Apagar e gravar" virou "gravar a revisão nova e depois apagar a antiga".</strong> O pedido falava em apagar primeiro. A ordem invertida evita que o documento suma da busca durante a troca e que fique perdido se a gravação falhar. O custo é que, por alguns segundos, a busca pode trazer chunks das duas versões. Se preferir a ordem literal, só muda a ordem dos passos 4 e 5 de <code>write_document</code>, mas aí uma falha no meio perde o documento.</li>
+  <li><strong>Gravar o mesmo <code>document_id</code> substitui, sem perguntar.</strong> A alternativa seria ter <code>add_document</code>, que falha se já existe, e <code>replace_document</code>. Escolhi uma operação só porque ela é a que converge depois de qualquer falha. Se o pipeline puder gerar ids repetidos por engano (dois arquivos com o mesmo <code>file_id</code>), vale separar.</li>
+  <li><strong>O índice <code>backai-vectorstore</code> é presumido serverless.</strong> Se for pod-based, <code>list</code> por prefixo não existe e <code>open()</code> recusa o índice. Confirme com <code>describe_index</code> antes do passo 5.</li>
+  <li><strong>Vetores legados</strong> (ids uuid, sem <code>document_id</code>, <code>created_at</code> em texto) continuam buscáveis, mas não podem ser apagados nem atualizados por documento. Opções: deixar como estão, regravar os arquivos com o pipeline novo e depois apagar o namespace antigo, ou um script de migração. Não há ADR sobre isso. Vale registrar a decisão.</li>
+  <li><strong>Data:</strong> segundos epoch UTC, só em chaves terminadas em <code>_at</code>. <code>datetime</code> sem fuso e <code>date</code> são recusados, em vez de assumir UTC. É mais rígido, mas evita gravar uma hora errada sem perceber. Se o pipeline tiver datas sem hora, a alternativa é aceitar <code>date</code> como meia-noite UTC.</li>
+  <li><strong><code>created_at</code> é preservado entre gravações</strong> e <code>updated_at</code> muda em gravação e em atualização de metadados. Se quiser saber "quando o texto mudou" separado de "quando o metadado mudou", entra uma terceira data.</li>
+  <li><strong><code>DELETION_PROTECTION</code> passa a ser ligada por padrão</strong> na criação de índices. Isso muda o comportamento do <code>create_index</code> atual.</li>
+  <li><strong>O namespace "global"</strong> (cópia de tudo num namespace compartilhado) não virou recurso do módulo: o pipeline grava duas vezes, se quiser. Confirme se esse recurso ainda é usado.</li>
+  <li><strong>Números assumidos</strong> (seção 2): 40 KB, 2 MB, 512 caracteres de id, páginas de 100, números como float e <code>fetch</code> pela URL. O runner do passo 8 confirma os que importam (prefixo, datas, filtros). Os limites podem ser conferidos na documentação antes do passo 1.</li>
+  <li><strong>Visto fora do escopo:</strong> <code>src/CLAUDE.md</code> está desatualizado (descreve <code>src/model</code>, <code>src/memory</code> e outros que hoje estão em <code>src/harness</code>). <code>src/agents/shared/tools/vector_db/config.py</code> e <code>pinecone_client.py</code> duplicam a configuração e a conexão deste módulo.</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Os relatórios de arquitetura do módulo ficam em <code>src/vector_store/docs/&lt;AAAA-MM-DD&gt;-&lt;tipo&gt;-&lt;assunto&gt;/</code>, com <code>index.html</code> gerado e <code>source/</code> com o modelo (<code>design.json</code>), a primeira passada congelada (<code>design-pass1.json</code>) e a prosa (<code>content.html</code>). O tipo vai traduzido no nome da pasta (<code>novo</code>, <code>feature</code>, <code>refatoracao</code>, <code>manutencao</code>). Em uma refatoração, o peso está nas dores com <code>arquivo:linha</code>, no contrato que muda e no plano verificável passo a passo. O status vai de "aguardando aprovação" para "aprovado" quando o desenho é aceito, e para "implementado" quando o "Resultado" da seção 14 for preenchido. Um relatório implementado não é reescrito: a próxima mudança ganha uma pasta nova.</p>
+</section>

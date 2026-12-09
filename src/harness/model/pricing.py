@@ -66,7 +66,7 @@ class ModelPrice:
                      + usage.output_tokens * tier.output)
             return total / 1_000_000
         except Exception:
-            logger.exception("falha ao calcular o custo de %s", usage)
+            logger.exception("failed to compute the cost of %s", usage)
             return None
 
 
@@ -99,7 +99,7 @@ class PriceTable:
             try:
                 self.prices[name] = price if isinstance(price, ModelPrice) else ModelPrice(*price)
             except Exception:
-                logger.exception("preço inválido para o modelo %s: %r", name, price)
+                logger.exception("invalid price for model %s: %r", name, price)
 
     def find(self, model: str | None) -> ModelPrice | None:
         """Preço pelo nome exato; um snapshot datado (`gpt-5-mini-2025-08-07`) usa o do nome base."""
@@ -108,7 +108,7 @@ class PriceTable:
                 return None
             return self.prices.get(model) or self.prices.get(_SNAPSHOT_SUFFIX.sub("", model))
         except Exception:
-            logger.exception("falha ao procurar o preço de %r", model)
+            logger.exception("failed to look up the price of %r", model)
             return None
 
     def cost(self, models: Iterable[str | None], usage: TokenUsage) -> float | None:
@@ -121,7 +121,7 @@ class PriceTable:
                 if price is not None:
                     return price.cost(usage)
         except Exception:
-            logger.exception("falha ao calcular o custo")
+            logger.exception("failed to compute the cost")
         return None
 
 

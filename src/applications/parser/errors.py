@@ -78,7 +78,7 @@ def guarded[**P, R](
 def _report(logger: logging.Logger, error: ParserError) -> None:
     """Registra error uma vez. logger: destino; error: falha a registrar."""
     if error.logged:
-        logger.debug("propagando %s", type(error).__name__)
+        logger.debug("propagating %s", type(error).__name__)
         return
     error.logged = True
     trace = error if logger.isEnabledFor(logging.DEBUG) else None

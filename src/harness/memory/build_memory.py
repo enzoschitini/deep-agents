@@ -103,7 +103,7 @@ class MemoryBuilder:
         try:
             self.storage.star_session(session_id, starred)
         except StorageError:
-            logger.exception("falha ao fixar a sessão %s", session_id)
+            logger.exception("failed to pin session %s", session_id)
             raise
 
     def replace_last_turn(self, user_text: str, ai_text: str) -> str:
@@ -116,7 +116,7 @@ class MemoryBuilder:
             self.storage.delete_messages(old)
             return answer_id
         except Exception:
-            logger.exception("falha ao substituir o último turno da sessão %s", self.session_id)
+            logger.exception("failed to replace the last turn of session %s", self.session_id)
             raise
 
     def delete_session(self, session_id: str) -> int:

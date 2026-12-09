@@ -114,7 +114,10 @@
         <form class="composer" id="form">
           <textarea id="input" rows="1" placeholder="How can I help you today?" aria-label="Message"></textarea>
           <div class="composer-row">
-            <button type="button" class="tool-btn" id="plusBtn" aria-haspopup="menu" aria-label="Suggestions and options" title="Suggestions and options"><svg class="icon"><use href="#i-plus"/></svg></button>
+            <div class="composer-tools">
+              <button type="button" class="tool-btn" id="plusBtn" aria-haspopup="menu" aria-label="Knowledge bases and options" title="Knowledge bases and options"><svg class="icon"><use href="#i-plus"/></svg></button>
+              <div class="picked-bases" id="pickedBases" aria-label="Knowledge bases in this chat"></div>
+            </div>
             <button type="submit" class="send" id="send" aria-label="Send message" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
           </div>
         </form>

@@ -67,7 +67,7 @@ class FakeVectorialDatabase(MemoryRepository):
             self._rows = [(r, emb) for r, emb in self._rows if r.id not in wanted]
             return before - len(self._rows)
         except TypeError:
-            logger.exception("IDs inválidos para apagar: %r", record_ids)
+            logger.exception("invalid IDs to delete: %r", record_ids)
             raise
 
     def delete_all(self) -> int:

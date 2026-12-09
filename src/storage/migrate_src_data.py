@@ -41,7 +41,7 @@ class LocalDatabaseMigration:
                     "runs": self._count_dirs(self._source / "tracing" / "runs"),
                     "workspace": self._count_files(self._source / "workspace")}
         except (OSError, ValueError) as error:
-            logger.exception("falha ao ler %s", self._source)
+            logger.exception("failed to read %s", self._source)
             raise StorageError(f"falha ao ler {self._source}: {error}") from error
 
     def apply(self) -> dict[str, int]:
@@ -51,14 +51,14 @@ class LocalDatabaseMigration:
             return {"messages": self._messages(), "sessions": self._sessions(), "attachments": self._attachments(),
                     "files": self._copy_folders()}
         except (OSError, ValueError) as error:
-            logger.exception("falha ao migrar %s", self._source)
+            logger.exception("failed to migrate %s", self._source)
             raise StorageError(f"falha ao migrar {self._source}: {error}") from error
 
     def _ensure_empty(self) -> None:
         """`StorageError` se `messages`, `sessions` ou `attachments` já têm documentos."""
         for name in ("messages", "sessions", "attachments"):
             if self._storage.database.collection(name).find({}):
-                logger.error("local_database já tem dados na coleção %s", name)
+                logger.error("local_database already has data in collection %s", name)
                 raise StorageError(f"local_database já tem dados (coleção {name}); nada foi migrado")
 
     def _messages(self) -> int:
@@ -87,7 +87,7 @@ class LocalDatabaseMigration:
                 suffix = Path(str(meta.get("name"))).suffix.lower()
                 copy = folder / f"{meta.get('id')}{suffix}"
                 if not copy.is_file():
-                    logger.warning("cópia do anexo ausente, pulado: %s", copy)
+                    logger.warning("attachment copy missing, skipped: %s", copy)
                     continue
                 self._storage.files.put(f"attachments/{meta['id']}{suffix}", copy)
                 records.insert({**meta, "message_id": message_id})
