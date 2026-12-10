@@ -52,7 +52,7 @@ export class Sidebar {
   }
 
   toggle() {
-    if (this.narrow.matches) return this.closeDrawer();
+    if (this.narrow.matches) return this.app.classList.toggle("side-open");
     this.setCollapsed(!this.app.classList.contains("collapsed"));
   }
 
@@ -61,7 +61,7 @@ export class Sidebar {
     this.prefs.set("sidebarClosed", collapsed);
     const label = collapsed ? "Show sidebar" : "Close sidebar";
     this.toggleButton.setAttribute("aria-label", label);
-    this.toggleButton.title = label;
+    this.toggleButton.title = `${label} (Ctrl+B)`;
   }
 
   setApplicationsActive(active) {

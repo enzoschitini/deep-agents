@@ -1,6 +1,7 @@
 import { bytes } from "../js/core/format.js";
 import { logger } from "../js/core/log.js";
 import { byId, el, icon, iconButton } from "../js/ui/dom.js";
+import { defaultBasePage } from "./default_base.js";
 import { baseBadge, baseColor, dateOf, fileList, filesLabel, uploader } from "./files.js";
 import { ACCEPTED, summary } from "./store.js";
 
@@ -16,8 +17,8 @@ const DESCRIPTION_MAX = 300;
  * servidor e acompanha a indexação dos arquivos. `onOpen(id)` muda o endereço: quem faz isso é o App.
  */
 export class KnowledgeView {
-  constructor({ onOpen, onMenu, onNotice, confirm, menu, store }) {
-    Object.assign(this, { onOpen, onMenu, onNotice, confirm, menu, store });
+  constructor({ onOpen, onAsk, onMenu, onNotice, confirm, menu, store }) {
+    Object.assign(this, { onOpen, onAsk, onMenu, onNotice, confirm, menu, store });
     this.main = byId("main");
     this.node = byId("knowledge");
     this.current = null;
@@ -71,7 +72,7 @@ export class KnowledgeView {
       let page;
       if (!this.current) page = this.list();
       else if (this.current === NEW) page = this.create();
-      else if (base) page = this.detail(base);
+      else if (base) page = base.readonly ? this.readonlyDetail(base) : this.detail(base);
       else if (!this.store.loaded) page = this.notice("Loading", "Reading the knowledge bases…");
       else page = this.notice("Knowledge base not found", "This knowledge base does not exist or was deleted.");
       this.node.replaceChildren(el("div", { class: "kb-page" }, page));
@@ -130,18 +131,24 @@ export class KnowledgeView {
   }
 
   sections(bases, needle) {
-    if (!bases.length && !needle) return [this.emptyState()];
+    const fixed = bases.filter((base) => base.readonly);
+    const own = bases.filter((base) => !base.readonly);
+    const defaults = fixed.length ? [this.section("Default knowledge bases", fixed.map((base) => this.row(base)))] : [];
+    if (!own.length && !needle) return [...defaults, this.emptyState(defaults.length > 0)];
     if (!bases.length) {
       return [el("div", { class: "kb-notice" },
         el("span", { class: "kb-notice-icon" }, icon("search")),
         el("h2", { text: "Nothing matches your search" }),
         el("p", { text: "Try another word, or clear the search to see every base." }))];
     }
-    const tiles = bases.map((base) => this.row(base));
-    if (!needle) tiles.push(this.newTile());
-    return [el("section", { class: "kb-section" },
-      el("h2", { class: "kb-section-title", text: needle ? "Results" : "Your knowledge bases" }),
-      el("div", { class: "kb-grid" }, ...tiles))];
+    if (needle) return [this.section("Results", bases.map((base) => this.row(base)))];
+    return [...defaults, this.section("Your knowledge bases", [...own.map((base) => this.row(base)), this.newTile()])];
+  }
+
+  section(title, tiles) {
+    return el("section", { class: "kb-section" },
+      el("h2", { class: "kb-section-title", text: title }),
+      el("div", { class: "kb-grid" }, ...tiles));
   }
 
   newTile() {
@@ -151,12 +158,12 @@ export class KnowledgeView {
       el("span", { class: "kb-card-new-hint", text: "Upload documents and give them a name" }));
   }
 
-  emptyState() {
+  emptyState(hasDefaults = false) {
     return el("div", { class: "kb-empty-state" },
       el("div", { class: "kb-stack", "aria-hidden": "true" },
         el("span", { class: "kb-stack-sheet" }), el("span", { class: "kb-stack-sheet" }),
         el("span", { class: "kb-stack-sheet" }, icon("database"))),
-      el("h2", { text: "No knowledge bases yet" }),
+      el("h2", { text: hasDefaults ? "No bases of your own yet" : "No knowledge bases yet" }),
       el("p", { text: "Create a base, give it a name and upload the documents it should know about." }),
       el("button", { type: "button", class: "btn btn-primary kb-create", onclick: () => this.onOpen(NEW) },
         icon("plus", "icon-sm"), el("span", { text: "Create your first base" })),
@@ -171,7 +178,7 @@ export class KnowledgeView {
 
   row(base) {
     const { count, total, pending, failed } = summary(base);
-    const state = this.stateOf({ count, pending, failed });
+    const state = base.readonly ? { tone: "ok", text: "Default" } : this.stateOf({ count, pending, failed });
     const card = el("button", { type: "button", class: "kb-card", onclick: () => this.onOpen(base.id) },
       el("span", { class: "kb-card-top" },
         baseBadge(base),
@@ -180,10 +187,13 @@ export class KnowledgeView {
           el("span", { text: state.text }))),
       el("span", { class: "kb-card-name", text: base.name }),
       el("span", { class: "kb-card-summary", text: base.description || "No description" }),
-      el("span", { class: "kb-card-stats" },
+      el("span", { class: "kb-card-stats" }, ...(base.readonly ? [
+        el("span", { class: "kb-card-stat" }, icon("database", "icon-sm"), el("span", { text: "Read-only" })),
+      ] : [
         el("span", { class: "kb-card-stat" }, icon("file", "icon-sm"), el("span", { text: filesLabel(count) })),
         el("span", { class: "kb-card-stat" }, icon("database", "icon-sm"), el("span", { text: bytes(total) })),
-        el("span", { class: "kb-card-stat kb-card-date" }, icon("clock", "icon-sm"), el("span", { text: dateOf(base.updatedAt) }))));
+        el("span", { class: "kb-card-stat kb-card-date" }, icon("clock", "icon-sm"), el("span", { text: dateOf(base.updatedAt) })),
+      ])));
     card.style.setProperty("--kb-color", baseColor(base));
     return card;
   }
@@ -271,6 +281,12 @@ export class KnowledgeView {
   }
 
   /* ───────────── Gerenciar ───────────── */
+
+  readonlyDetail(base) {
+    return el("div", {},
+      el("header", { class: "kb-header" }, this.menuButton(), this.backLink()),
+      ...defaultBasePage(base, (question) => this.onAsk(base.id, question)));
+  }
 
   detail(base) {
     const uploadBox = uploader({

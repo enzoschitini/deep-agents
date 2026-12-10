@@ -99,7 +99,7 @@ export class Composer {
       const ready = base.files.filter((file) => file.status === "processed").length;
       return {
         label: base.name,
-        hint: ready ? `${ready} ${ready === 1 ? "file" : "files"}` : "No processed files yet",
+        hint: base.readonly ? "Default" : ready ? `${ready} ${ready === 1 ? "file" : "files"}` : "No processed files yet",
         switched: selected.includes(base.id),
         onSelect: () => this.toggleBase(base.id),
       };

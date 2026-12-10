@@ -114,6 +114,7 @@ class App {
     this.knowledge = new KnowledgeView({
       store: this.knowledgeStore,
       onOpen: (id) => this.openKnowledge(id),
+      onAsk: (id, question) => this.askKnowledge(id, question),
       onNotice: (message) => this.toast.show(message),
       confirm: (options) => this.dialog.confirm(options),
       menu: this.menu,
@@ -181,6 +182,9 @@ class App {
       event.preventDefault();
       if (this.search.isOpen) this.search.close();
       else this.search.open(this.store.state.sessions);
+    } else if (key === "b" && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      this.sidebar.toggle();
     } else if (key === "o" && event.shiftKey) {
       event.preventDefault();
       this.newChat();
@@ -366,6 +370,13 @@ class App {
     this.leaveBlog();
     if (!this.guard()) return;
     if (await this.mutate(() => this.api.newSession(), { redraw: true })) this.composer.focus();
+  }
+
+  async askKnowledge(id, question) {
+    if (!this.picked.ids().includes(id)) this.picked.toggle(id);
+    await this.newChat();
+    this.composer.renderPicked();
+    if (question) this.composer.fill(question);
   }
 
   async openSession(id) {

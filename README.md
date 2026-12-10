@@ -140,7 +140,6 @@ copy .env.example .env
 | `PINECONE_API_KEY` | yes | API key for Pinecone, the vector database. Required by the vector store client together with `OPENAI_API_KEY`. |
 | `PINECONE_ENVIRONMENT` | no | Pinecone region/environment of the index (e.g. `us-east-1`). |
 | `PINECONE_INDEX_NAME` | no | Name of the Pinecone index. Default: `backai-vectorstore`. |
-| `PINECONE_NAMESPACE` | no | Main Pinecone namespace used for searches and writes. |
 | `ENV` | no | Name of the running environment (`development`, `production`...). |
 | `DEEP_AGENTS_TRACING` | no | Turns run tracing on or off. Default: on; `0`, `false`, `off` or `no` disables it. |
 | `DEEP_AGENTS_DEBUG` | no | When set (e.g. `1`), the CLI shows full tracebacks on errors. |

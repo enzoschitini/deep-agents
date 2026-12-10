@@ -48,6 +48,7 @@
 
 .kb-empty-state { display: flex; flex-direction: column; align-items: center; padding: 64px 24px 56px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 22px; background:
     radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.6px) 0 0 / 16px 16px, var(--side); }
+.kb-section + .kb-empty-state { padding: 32px 24px 28px; }
 .kb-empty-state h2 { margin: 26px 0 6px; font: 400 24px/1.25 var(--serif); }
 .kb-empty-state > p { margin: 0 0 22px; max-width: 44ch; color: var(--text-2); line-height: 1.5; }
 .kb-empty-state .kb-empty-formats { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
@@ -87,6 +88,24 @@
 .kb-progress-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .kb-progress-bar { height: 6px; border-radius: 999px; background: var(--active); overflow: hidden; }
 .kb-progress-bar span { display: block; height: 100%; border-radius: inherit; background: var(--ok); transition: width .4s ease; }
+
+.kb-about { display: flex; flex-direction: column; gap: 40px; }
+.kb-about-block > .kb-block-title { margin-bottom: 14px; }
+.kb-about-block > p { margin: 0 0 12px; max-width: 72ch; line-height: 1.65; }
+.kb-about-block > .kb-hint { color: var(--muted); font-size: 14px; }
+.kb-topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.kb-topics li { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--side); }
+.kb-topics span { color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.kb-ask-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+.kb-ask-group { display: flex; flex-direction: column; gap: 8px; }
+.kb-ask-group h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.kb-ask { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--side); text-align: left; line-height: 1.45; }
+.kb-ask:hover { background: var(--hover); border-color: var(--line-strong); }
+.kb-ask:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.kb-ask-icon { flex: none; rotate: -90deg; color: var(--muted); }
+.kb-tips { margin: 0; padding-left: 20px; max-width: 72ch; color: var(--text-2); line-height: 1.7; }
+.kb-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kb-docs li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--side); font-size: 14px; }
 
 .kb-form { display: flex; flex-direction: column; gap: 22px; max-width: 720px; }
 .kb-field { display: flex; flex-direction: column; gap: 6px; }
@@ -152,6 +171,7 @@
   .kb-header h1 { font-size: 28px; }
   .kb-lede { margin-bottom: 20px; }
   .kb-grid { grid-template-columns: 1fr; gap: 14px; }
+  .kb-topics, .kb-ask-grid { grid-template-columns: 1fr; }
   .kb-card { min-height: 0; }
   .kb-side { position: static; }
   .kb-hero:not(.kb-hero-plain) { padding: 22px; gap: 16px; }

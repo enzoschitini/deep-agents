@@ -40,13 +40,13 @@ from src.vector_store.pinecone.vector_store_manager import PineconeVectorStoreMa
 logger = logging.getLogger("embedding.EmbeddingPipeline")
 
 
-def open_pinecone_store() -> VectorStore:
-    """VectorStore do namespace temporário no Pinecone real."""
+def open_pinecone_store(namespace: str = NAMESPACE) -> VectorStore:
+    """VectorStore de um namespace no Pinecone real (padrão: o temporário)."""
     try:
         client = PineconeClient()
-        return PineconeVectorStoreManager(client, PineconeIndexManager(client)).open(NAMESPACE)
+        return PineconeVectorStoreManager(client, PineconeIndexManager(client)).open(namespace)
     except Exception:
-        logger.exception("failed to open the vector store (namespace %r)", NAMESPACE)
+        logger.exception("failed to open the vector store (namespace %r)", namespace)
         raise
 
 
