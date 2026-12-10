@@ -1,6 +1,6 @@
 # Base de conhecimento (vector store)
 
-Você tem a tool `similarity_search`, que busca por significado nas bases de conhecimento: os arquivos que o usuário subiu na tela Knowledge, indexados no banco vetorial (vector store). A busca só existe para as bases que o usuário marcou no chat, e fica restrita a elas.
+Você tem a tool `similarity_search`, que busca por significado nas bases de conhecimento: os arquivos que o usuário subiu na tela Knowledge e as bases padrão do projeto, indexados no banco vetorial (vector store). A busca só existe para as bases que o usuário marcou no chat, e fica restrita a elas.
 
 ## Sem base marcada, não há busca
 

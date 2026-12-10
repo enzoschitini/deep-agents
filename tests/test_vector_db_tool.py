@@ -30,7 +30,7 @@ def build(*files, index=None):
         store.write_document(f"{base_id}.{file_name}", [Document(page_content=text)],
                              {"knowledge_base_id": base_id, "file_id": f"id-{file_name}", "file_name": file_name})
     channel = SideChannel()
-    return VectorDbTools(channel, open_store=lambda: store), channel
+    return VectorDbTools(channel, open_store=lambda namespace: store), channel
 
 
 def search_inside_a_turn(tools, configurable, query="perfume", k=10):
@@ -53,7 +53,7 @@ def test_toolkit_builder_offers_only_similarity_search():
 
 
 def test_building_the_toolkit_does_not_connect_to_pinecone(monkeypatch):
-    def explode():
+    def explode(namespace):
         raise AssertionError("não deveria conectar antes do primeiro uso")
 
     monkeypatch.setattr(vector_db, "open_knowledge_store", explode)
@@ -114,7 +114,7 @@ def test_the_search_stays_inside_the_bases_selected_in_the_turn(configurable, ex
 def test_without_a_selected_base_the_vector_store_is_never_touched(configurable):
     opened = []
 
-    def open_store():
+    def open_store(namespace):
         opened.append(1)
         return make_store()
 
@@ -158,7 +158,7 @@ def test_search_failure_is_returned_to_the_model():
 def test_connection_failure_is_returned_and_retried_on_the_next_call():
     attempts = []
 
-    def failing_store():
+    def failing_store(namespace):
         attempts.append(1)
         raise RuntimeError("chave ausente")
 
@@ -169,3 +169,18 @@ def test_connection_failure_is_returned_and_retried_on_the_next_call():
 
     assert first == "Erro na busca: RuntimeError: chave ausente"
     assert len(attempts) == 2
+
+
+def test_default_base_searches_its_own_namespace_without_filter_and_merges_with_the_user_ones():
+    own, fixed = make_store(), VectorStore(FakeIndex(), "fixed", DeterministicFakeEmbedding(size=8), 8)
+    own.write_document("kb_a.a", [Document(page_content="alfa")], {"knowledge_base_id": "kb_a", "file_name": "a.txt"})
+    fixed.write_document("doc", [Document(page_content="beta")], {"file_name": "catalog.pdf"})
+    stores = {"knowledge_base_temp": own, "fixed": fixed}
+    channel = SideChannel()
+    tools = VectorDbTools(channel, open_store=stores.__getitem__,
+                          default_bases=({"id": "kb_default", "namespace": "fixed"},))
+
+    search(tools, bases=("kb_a", "kb_default"))
+
+    [publication] = channel.query(kind="documents")
+    assert {document["file_name"] for document in publication.payload} == {"a.txt", "catalog.pdf"}

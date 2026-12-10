@@ -13,7 +13,7 @@ _RAIZ = Path(__file__).resolve().parents[4]
 if str(_RAIZ) not in sys.path:
     sys.path.insert(0, str(_RAIZ))
 
-from src.embedding.config import MAX_FILE_BYTES  # noqa: E402
+from src.embedding.config import DEFAULT_BASES, MAX_FILE_BYTES  # noqa: E402
 from src.embedding.errors import EmbeddingError, guarded  # noqa: E402
 from src.embedding.knowledge_base import KnowledgeBaseService  # noqa: E402
 from src.embedding.pipeline import EmbeddingPipeline  # noqa: E402
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 MAX_LISTED_FILES = 20
 
-SERVICE = KnowledgeBaseService(Storage.open(StorageSettings()).database, EmbeddingPipeline())
+SERVICE = KnowledgeBaseService(Storage.open(StorageSettings()).database, EmbeddingPipeline(), DEFAULT_BASES)
 
 
 @guarded
@@ -47,7 +47,9 @@ def turn_scope(requested: object) -> dict[str, Any]:
     for base in chosen:
         names = [file["name"] for file in base["files"] if file["status"] == "processed"]
         about = f" — {base['description']}" if base["description"] else ""
-        lines.append(f"- {base['name']}{about}. Arquivos: {', '.join(names[:MAX_LISTED_FILES]) or 'nenhum ainda'}")
+        files = "base padrão, já indexada" if base.get("readonly") else \
+            f"Arquivos: {', '.join(names[:MAX_LISTED_FILES]) or 'nenhum ainda'}"
+        lines.append(f"- {base['name']}{about}. {files}")
     context = ("## Bases de conhecimento marcadas pelo usuário\n"
                "Para este pedido, consulte-as com a busca na base de conhecimento (ela já está restrita a elas).\n"
                + "\n".join(lines))

@@ -46,20 +46,25 @@ class KnowledgeBaseService:
     Parâmetros:
         database: onde fica a coleção das bases.
         pipeline: indexa e apaga os arquivos no vector store.
+        default_bases: bases padrão, somente leitura, já indexadas em namespace próprio.
     """
 
-    def __init__(self, database: Database, pipeline: EmbeddingPipeline) -> None:
+    def __init__(self, database: Database, pipeline: EmbeddingPipeline,
+                 default_bases: tuple[dict[str, str], ...] = ()) -> None:
         """Guarda as dependências. Sem disco nem rede."""
         self._database = database
         self._pipeline = pipeline
+        self._defaults = [{**{key: value for key, value in base.items() if key != "namespace"},
+                           "createdAt": 0, "updatedAt": 0, "files": [], "readonly": True} for base in default_bases]
         self._lock = threading.RLock()
         self._running: set[tuple[str, str]] = set()
 
     @guarded
     def bases(self) -> list[dict[str, Any]]:
-        """Todas as bases."""
+        """Todas as bases, as padrão primeiro."""
         with self._lock:
-            return [self._view(base) for base in self._collection().find({})]
+            return ([{**base, "files": []} for base in self._defaults]
+                    + [self._view(base) for base in self._collection().find({})])
 
     @guarded
     def create(self, name: str, description: str = "") -> dict[str, Any]:
@@ -201,7 +206,9 @@ class KnowledgeBaseService:
 
     @guarded
     def _require(self, base_id: str) -> dict[str, Any]:
-        """A base, ou 404."""
+        """A base do usuário; 403 se for padrão, 404 se não existir."""
+        if any(base["id"] == base_id for base in self._defaults):
+            raise EmbeddingError("Default knowledge bases cannot be changed.", 403)
         base = self._collection().get(base_id)
         if base is None:
             raise EmbeddingError("Knowledge base not found.", 404)
@@ -219,7 +226,7 @@ class KnowledgeBaseService:
         value = str(name).strip()[:NAME_MAX_LENGTH]
         if not value:
             raise EmbeddingError("Give the base a name.")
-        if any(base["name"].lower() == value.lower() and base["id"] != base_id for base in self._collection().find({})):
+        if any(base["name"].lower() == value.lower() and base["id"] != base_id for base in [*self._defaults, *self._collection().find({})]):
             raise EmbeddingError("A knowledge base with this name already exists.", 409)
         return value
 

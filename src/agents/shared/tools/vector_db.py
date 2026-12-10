@@ -1,4 +1,4 @@
-"""Busca semântica nas bases de conhecimento do usuário (namespace temporário do vector store).
+"""Busca semântica nas bases de conhecimento: as do usuário (namespace temporário) e as padrão (namespace próprio).
 
 Canal direto: arquivo, score e texto de cada trecho, para o modelo.
 Canal lateral: kind="documents" com `{id, file_id, file_name, score}` de cada trecho.
@@ -14,10 +14,11 @@ from typing import Annotated
 
 from pydantic import WithJsonSchema
 
+from src.embedding.config import DEFAULT_BASES, NAMESPACE
 from src.harness.toolkit.base import ToolGroup
 from src.harness.toolkit.side_channel import SideChannel
 from src.harness.toolkit.turn_scope import selected_knowledge_bases
-from src.vector_store.pinecone.vector_store import VectorStore
+from src.vector_store.pinecone.vector_store import VectorRecord, VectorStore
 
 MIN_RESULTS = 3
 MAX_RESULTS = 10
@@ -28,12 +29,12 @@ NO_BASE_SELECTED = ("Busca não executada: nenhuma base de conhecimento marcada 
 logger = logging.getLogger(__name__)
 
 
-def open_knowledge_store() -> VectorStore:
-    """VectorStore onde o Knowledge grava; o import é tardio para só conectar se a tool for usada."""
+def open_knowledge_store(namespace: str) -> VectorStore:
+    """VectorStore de um namespace; o import é tardio para só conectar se a tool for usada."""
     try:
         from src.embedding.pipeline import open_pinecone_store
 
-        return open_pinecone_store()
+        return open_pinecone_store(namespace)
     except Exception:
         logger.warning("knowledge vector store unavailable", exc_info=logger.isEnabledFor(logging.DEBUG))
         raise
@@ -44,23 +45,26 @@ class VectorDbTools(ToolGroup):
 
     Parâmetros:
         channel: canal lateral.
-        open_store: devolve o VectorStore; chamado na primeira busca (padrão: o do Knowledge).
+        open_store: devolve o VectorStore de um namespace; chamado na primeira busca nele.
+        default_bases: bases padrão, cada uma com `id` e `namespace`.
     """
 
     name = "vector_db"
 
-    def __init__(self, channel: SideChannel, open_store: Callable[[], VectorStore] | None = None) -> None:
+    def __init__(self, channel: SideChannel, open_store: Callable[[str], VectorStore] | None = None,
+                 default_bases: tuple[dict[str, str], ...] = DEFAULT_BASES) -> None:
         """Guarda as dependências. Sem rede."""
         super().__init__(channel)
         self._open_store = open_store
-        self._store: VectorStore | None = None
+        self._stores: dict[str, VectorStore] = {}
+        self._default_namespaces = {base["id"]: base["namespace"] for base in default_bases}
 
     def tools(self) -> dict[str, Callable]:
         """A tool oferecida ao agente."""
         return {"similarity_search": self.similarity_search}
 
     def similarity_search(self, query: str, k: TopK) -> str:
-        """Busca por significado nas bases de conhecimento: os arquivos que o usuário subiu na tela Knowledge.
+        """Busca por significado nas bases de conhecimento: os arquivos da tela Knowledge.
 
         Use para perguntas sobre o conteúdo desses arquivos. Só funciona quando o usuário marcou bases no chat, e a
         busca fica restrita a elas.
@@ -77,7 +81,7 @@ class VectorDbTools(ToolGroup):
             if not bases:
                 logger.info("similarity search skipped: no knowledge base selected")
                 return NO_BASE_SELECTED
-            records = self._get_store().search(query, k=k, filter={"knowledge_base_id": {"$in": bases}})
+            records = self._search(query, k, bases)
             self.publish("similarity_search", "documents", [
                 {
                     "id": record.id,
@@ -99,12 +103,27 @@ class VectorDbTools(ToolGroup):
                            exc_info=logger.isEnabledFor(logging.DEBUG))
             return f"Erro na busca: {type(error).__name__}: {error}"
 
-    def _get_store(self) -> VectorStore:
+    def _search(self, query: str, k: int, bases: list[str]) -> list[VectorRecord]:
+        """Os k melhores trechos entre o namespace do usuário (filtrado pelas bases) e o de cada base padrão."""
+        try:
+            records: list[VectorRecord] = []
+            own = [base for base in bases if base not in self._default_namespaces]
+            if own:
+                records += self._get_store(NAMESPACE).search(query, k=k, filter={"knowledge_base_id": {"$in": own}})
+            for base in bases:
+                if base in self._default_namespaces:
+                    records += self._get_store(self._default_namespaces[base]).search(query, k=k)
+            return sorted(records, key=lambda record: record.score, reverse=True)[:k]
+        except Exception:
+            logger.debug("failed to search the knowledge bases", exc_info=True)
+            raise
+
+    def _get_store(self, namespace: str) -> VectorStore:
         """VectorStore aberto na primeira busca; se falhar, a próxima tenta de novo."""
         try:
-            if self._store is None:
-                self._store = (self._open_store or open_knowledge_store)()
-            return self._store
+            if namespace not in self._stores:
+                self._stores[namespace] = (self._open_store or open_knowledge_store)(namespace)
+            return self._stores[namespace]
         except Exception:
             logger.debug("failed to open the vector store", exc_info=True)
             raise
