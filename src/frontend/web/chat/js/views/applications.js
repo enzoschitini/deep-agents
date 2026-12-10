@@ -8,7 +8,7 @@ const log = logger("applications");
 
 const TITLE = "Applications";
 const KIND = "Application";
-const AUTHOR = "Deep Agents";
+const AUTHOR = "Alighiero";
 
 
 /** Pagina delle applicazioni: elenco, scheda di una applicazione e avvisi. `onOpen(id)` cambia l'indirizzo: lo fa l'App. */

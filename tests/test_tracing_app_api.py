@@ -391,7 +391,7 @@ def fetch(url, method="GET", headers=None):
 def test_server_serves_html_and_api(server):
     st, hd, body = fetch(server + "/")
     assert st == 200 and "text/html" in hd["Content-Type"] and "utf-8" in hd["Content-Type"].lower() and hd["Cache-Control"] == "no-store"
-    assert b"<title>Deep Agents" in body
+    assert b"<title>Alighiero" in body
     st, hd, body = fetch(server + "/api/meta")
     assert st == 200 and "application/json" in hd["Content-Type"] and hd["Cache-Control"] == "no-store"
     assert json.loads(body)["n_runs"] == 11

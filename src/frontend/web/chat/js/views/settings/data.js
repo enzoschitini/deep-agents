@@ -13,7 +13,7 @@ export class DataSection {
   render(container) {
     try {
       this.total = el("span", { class: "set-value" });
-      this.exportLink = el("a", { class: "btn", href: "/api/export", download: "deep-agents-chat.json", text: "Export" });
+      this.exportLink = el("a", { class: "btn", href: "/api/export", download: "alighiero-chat.json", text: "Export" });
       this.deleteButton = el("button", {
         type: "button", class: "btn btn-outline-danger", text: "Delete all", onclick: () => this.actions.removeAll(),
       });

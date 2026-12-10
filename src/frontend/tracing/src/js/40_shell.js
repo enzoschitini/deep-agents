@@ -43,7 +43,7 @@ TA.shell = (function () {
     });
     const sidebar = h('aside', { class: 'sidebar', 'aria-label': 'Barra lateral' },
       h('div', { class: 'side-top' },
-        h('span', { class: 'side-brand' }, h('span', { class: 'mark', 'aria-hidden': 'true' }), h('span', { class: 'side-brand-name' }, 'Deep Agents'), h('span', { class: 'side-brand-sub' }, 'Tracing')),
+        h('span', { class: 'side-brand' }, h('span', { class: 'mark', 'aria-hidden': 'true' }), h('span', { class: 'side-brand-name' }, 'Alighiero'), h('span', { class: 'side-brand-sub' }, 'Tracing')),
         h('button', { type: 'button', class: 'icon-btn', title: 'Recolher barra lateral', 'aria-label': 'Recolher barra lateral', onClick: toggleSide }, TA.ui.icon('panel', 'lg'))),
       h('nav', { class: 'side-nav' }, nav),
       h('div', { class: 'sidebar-spacer' }),

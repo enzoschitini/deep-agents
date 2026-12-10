@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="src/frontend/web/chat/icon.svg" alt="Deep Agents logo" width="160">
+<img src="image/logo_blink.svg" alt="Alighiero logo" width="218">
 
-# Trasumanar · AI Ecosystem
+# Alighiero · AI Ecosystem
+
+<i>trasumanar: going beyond the human</i>
 
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
 

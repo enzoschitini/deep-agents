@@ -25,6 +25,7 @@ class ProviderRules:
 
 
 _BUDGETS = {"low": 2048, "medium": 8192, "high": 16384}
+_ANTHROPIC_MAX_TOKENS = 32000
 
 
 def _openai_is_reasoning(model_id: str) -> bool:
@@ -43,7 +44,7 @@ def _anthropic_thinking(cfg: ModelConfig) -> dict[str, Any]:
         return {}
     budget = _BUDGETS[cfg.thinking]
     # O budget precisa ser menor que max_tokens; com thinking ligado a temperature fica no padrão.
-    max_tokens = cfg.max_tokens if cfg.max_tokens and cfg.max_tokens > budget else budget + 4096
+    max_tokens = cfg.max_tokens if cfg.max_tokens and cfg.max_tokens > budget else max(_ANTHROPIC_MAX_TOKENS, budget + 4096)
     return {
         "thinking": {"type": "enabled", "budget_tokens": budget},
         "max_tokens": max_tokens,
@@ -69,7 +70,7 @@ DEFAULT_RULES: dict[str, ProviderRules] = {
         drop_if=[(lambda m: m.startswith(("o1", "o3", "o4", "gpt-5")), ["temperature"])],
         thinking=_openai_thinking,
     ),
-    "anthropic": ProviderRules(thinking=_anthropic_thinking),
+    "anthropic": ProviderRules(defaults={"max_tokens": _ANTHROPIC_MAX_TOKENS}, thinking=_anthropic_thinking),
 }
 
 

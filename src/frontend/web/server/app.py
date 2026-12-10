@@ -339,7 +339,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _export(self) -> None:
         """Envia as conversas como arquivo para baixar."""
         try:
-            self._json(self.service.export(), filename="deep-agents-chat.json")
+            self._json(self.service.export(), filename="alighiero-chat.json")
         except Exception:
             logger.exception("failed to export")
             self._json({"error": "export failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)

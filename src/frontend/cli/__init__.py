@@ -1,4 +1,4 @@
-"""CLI do Deep Agents.
+"""CLI do Alighiero.
 
 Módulos (uma responsabilidade cada):
 - theme.py     nome/versão e paleta de cores

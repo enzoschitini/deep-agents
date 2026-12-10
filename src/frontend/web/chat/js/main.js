@@ -27,7 +27,7 @@ import { WelcomeDialog } from "./views/welcome.js";
 
 const log = logger("app");
 const BUSY_MESSAGE = "A response is in progress: wait for it to finish.";
-const BRAND = "Deep Agents";
+const BRAND = "Alighiero";
 const SETTINGS_ROUTE = /^#settings(?:\/([a-z]+))?$/;
 const APPLICATIONS_ROUTE = /^#applications(?:\/([\w-]+)(?:\/(run))?)?$/;
 const KNOWLEDGE_ROUTE = /^#knowledge(?:\/([\w-]+))?$/;

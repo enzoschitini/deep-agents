@@ -95,7 +95,7 @@ export class BlogView {
     fill();
     return el("div", { class: "blog-page" },
       this.topbar(el("div", { class: "blog-title" },
-        el("p", { class: "blog-eyebrow", text: "Trasumanar · Blog" }),
+        el("p", { class: "blog-eyebrow", text: "Alighiero · Blog" }),
         el("h1", { text: "Notes on AI, agents and the machinery behind them" }))),
       el("div", { class: "blog-toolbar" },
         el("label", { class: "blog-search" }, icon("search", "icon-sm"), search),
