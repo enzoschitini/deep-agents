@@ -79,7 +79,7 @@ export class WelcomeDialog {
         el("img", { src: "assets/welcome.jpg", alt: "Dante and Virgil in the mist", width: "1120", height: "466" }),
       ),
       el("div", { class: "welcome-body" },
-        el("p", { class: "welcome-eyebrow", text: "Trasumanar · AI Ecosystem" }),
+        el("p", { class: "welcome-eyebrow", text: "Alighiero · trasumanar" }),
         el("h2", { id: "welcomeTitle", text: "Go beyond what one assistant can do" }),
         el("p", {
           class: "welcome-lead",

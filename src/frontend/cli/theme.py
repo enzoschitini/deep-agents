@@ -1,6 +1,6 @@
 """Tema visual da CLI: nome/versão do app e paleta de cores."""
 
-APP_NAME = "Deep Agents CLI"
+APP_NAME = "Alighiero CLI"
 APP_VERSION = "0.1.0"
 
 # Degradê do banner (ciano -> azul -> violeta -> magenta), aplicado por coluna.

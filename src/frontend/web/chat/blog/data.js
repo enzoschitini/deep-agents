@@ -23,7 +23,7 @@ export const CATEGORIES = [
   },
 ];
 
-export const AUTHOR = { name: "Trasumanar", role: "Notes on AI, agents and the machinery behind them" };
+export const AUTHOR = { name: "Alighiero", role: "Notes on AI, agents and the machinery behind them" };
 
 const SAMPLE_BODY = `
 Large language models are very good at one thing: continuing text. Everything else, from searching the web to editing a file, has to be **handed to them** from the outside. The Model Context Protocol (MCP) is the standard way of doing that handover.

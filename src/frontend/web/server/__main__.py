@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> None:
         log.critical("could not listen on %s:%s (is the port already in use? try --port)", args.host, args.port, exc_info=True)
         raise SystemExit(1)
     url = f"http://{args.host}:{args.port}"
-    logs.show_banner(Banner("Deep Agents", subtitle="local web interface · Ctrl+C to quit", details={
+    logs.show_banner(Banner("Alighiero", subtitle="local web interface · Ctrl+C to quit", details={
         "address": url, "agent": args.agent, "model": runtime.gateway.config.spec, "logs": level,
     }))
     log.info("listening on %s", url)
