@@ -82,7 +82,7 @@ class ChatService:
             "messages": self._messages_with_files(),
             "sessions": [
                 {"id": s.id, "count": s.count, "updated_at": s.updated_at, "preview": _clip(s.preview, 60), "title": s.title,
-                 "starred": s.starred}
+                 "starred": s.starred, "folder": s.folder}
                 for s in self.memory.sessions()
             ],
         }
@@ -211,6 +211,19 @@ class ChatService:
             logger.exception("could not pin session %s", session_id)
             return False
 
+    def set_folder(self, session_ids: list[str], folder: str) -> bool:
+        """Move sessões salvas para uma pasta. False se alguma não existir ou a gravação falhar."""
+        try:
+            known = {s.id for s in self.memory.sessions()}
+            if not session_ids or not known.issuperset(session_ids):
+                return False
+            self.memory.set_folder(session_ids, folder)
+            logger.info("%d session(s) moved to folder %r", len(session_ids), _clip(folder, 60) or "(none)")
+            return True
+        except (OSError, StorageError):
+            logger.exception("could not move sessions to a folder")
+            return False
+
     def can_replace(self) -> bool:
         """Há uma pergunta e uma resposta no fim da conversa que possam ser refeitas."""
         try:
@@ -251,7 +264,8 @@ class ChatService:
             return {
                 "exported_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                 "sessions": [
-                    {"id": s.id, "title": s.title or _clip(s.preview, 80), "starred": s.starred, "updated_at": s.updated_at,
+                    {"id": s.id, "title": s.title or _clip(s.preview, 80), "starred": s.starred, "folder": s.folder,
+                     "updated_at": s.updated_at,
                      "messages": [{"role": "user" if m.role == "human" else "assistant", "content": m.content,
                                    "created_at": m.created_at} for m in self.memory.storage.get_messages(s.id)]}
                     for s in self.memory.sessions()

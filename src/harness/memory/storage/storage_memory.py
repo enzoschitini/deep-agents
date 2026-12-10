@@ -38,6 +38,7 @@ class SessionInfo:
     preview: str        # primeira mensagem do usuário
     title: str = ""      # nome dado pelo usuário (vazio = usa o `preview`)
     starred: bool = False   # fixada pelo usuário
+    folder: str = ""         # pasta escolhida pelo usuário (vazio = solta)
 
 
 class MemoryRepository(ABC):
@@ -74,8 +75,8 @@ class MemoryRepository(ABC):
 
 class StorageMemory:
     """Gerencia a memória sobre um `MemoryRepository` qualquer (coleção local, vetorial fake; amanhã um banco real).
-    Acrescenta as regras comuns a todos: validação do `role`, o resumo das sessões e o nome e a estrela de cada
-    sessão, que ficam na coleção `sessions` (um documento `{id, title, starred}` por sessão)."""
+    Acrescenta as regras comuns a todos: validação do `role`, o resumo das sessões e o nome, a estrela e a pasta de
+    cada sessão, que ficam na coleção `sessions` (um documento `{id, title, starred, folder}` por sessão)."""
 
     def __init__(self, repository: MemoryRepository, sessions: base.Collection) -> None:
         self._db_instance = repository
@@ -97,8 +98,18 @@ class StorageMemory:
             logger.exception("failed to pin session %s", session_id)
             raise
 
+    def set_folder(self, session_ids: Collection[str], folder: str) -> None:
+        """Põe as sessões na pasta `folder`; nome vazio tira da pasta."""
+        try:
+            name = " ".join(folder.split())[:80]
+            for session_id in session_ids:
+                self._sessions.upsert(session_id, {"folder": name})
+        except base.StorageError:
+            logger.exception("failed to move sessions %s to a folder", list(session_ids))
+            raise
+
     def _session_meta(self) -> dict[str, dict]:
-        """Nome e estrela de cada sessão, por id."""
+        """Nome, estrela e pasta de cada sessão, por id."""
         try:
             return {str(item.get("id")): item for item in self._sessions.find({})}
         except base.StorageError:
@@ -155,6 +166,7 @@ class StorageMemory:
                 preview=next((r.content for r in records if r.role == "human"), records[0].content),
                 title=str(meta.get(session_id, {}).get("title") or ""),
                 starred=bool(meta.get(session_id, {}).get("starred")),
+                folder=str(meta.get(session_id, {}).get("folder") or ""),
             )
             for session_id, records in grouped.items()
         ]

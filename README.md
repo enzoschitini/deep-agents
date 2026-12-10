@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="src/frontend/web/chat/icon.svg" alt="Deep Agents logo" width="160">
+
 # Trasumanar · AI Ecosystem
 
 **Agents that plan, delegate and use tools, with a harness built to make sound decisions.**
