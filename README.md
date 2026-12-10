@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/frontend/web/chat/icon.svg" alt="Alighiero logo" width="160">
+<img src="image/logo_blink.svg" alt="Alighiero logo" width="210">
 
 # Alighiero
 
