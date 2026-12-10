@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="image/logo_blink.svg" alt="Alighiero logo" width="210">
+<img src="image/logo_blink.svg" alt="Alighiero logo" width="218">
 
-# Alighiero
+# Alighiero · AI Ecosystem
 
 <i>trasumanar: going beyond the human</i>
 
