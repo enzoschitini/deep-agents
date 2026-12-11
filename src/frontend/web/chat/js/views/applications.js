@@ -1,7 +1,7 @@
 import { logger } from "../core/log.js";
 import { byId, el, icon } from "../ui/dom.js";
 import { appColor, appIcon } from "./app_icon.js";
-import { loadShowcase, loadWorkspace } from "../../apps/registry.js";
+import { isPreview, loadShowcase, loadWorkspace } from "../../apps/registry.js";
 import { Carousel } from "./carousel.js";
 
 const log = logger("applications");
@@ -79,6 +79,22 @@ export class ApplicationsView {
       onBack: () => this.onOpen(item.id), notify: (text) => this.onNotice(text),
     });
     this.workspace.mount(this.node);
+    if (isPreview(item.id)) {
+      this.node.append(el("div", { class: "app-preview-pill", role: "note" }, icon("info", "icon-sm"),
+        el("span", { text: "Preview: this screen is a simulation, nothing is processed yet." })));
+    }
+  }
+
+  previewBadge(item) {
+    return isPreview(item.id) ? el("span", { class: "app-preview-tag", text: "Coming soon" }) : null;
+  }
+
+  previewNotice() {
+    return el("div", { class: "app-preview-note", role: "note" },
+      el("span", { class: "app-preview-note-icon" }, icon("info")),
+      el("div", {},
+        el("strong", { text: "Preview" }),
+        el("p", { text: "This application is coming soon. You can try the screen, but it is a simulation: nothing is processed yet." })));
   }
 
   draw() {
@@ -148,8 +164,9 @@ export class ApplicationsView {
 
   row(item) {
     const card = el("article", { class: "app-card" },
-      el("div", { class: "app-card-cover", "aria-hidden": "true" },
-        el("span", { class: "app-badge app-card-badge" }, appIcon(item.id, item.name))),
+      el("div", { class: "app-card-cover" },
+        el("span", { class: "app-badge app-card-badge", "aria-hidden": "true" }, appIcon(item.id, item.name)),
+        this.previewBadge(item)),
       el("div", { class: "app-card-body" },
         el("h3", { class: "app-card-name" },
           el("button", { type: "button", class: "app-card-open", text: item.name, onclick: () => this.onOpen(item.id) })),
@@ -197,6 +214,7 @@ export class ApplicationsView {
           el("h1", { text: item.name }),
           el("p", { class: "app-summary", text: `By ${AUTHOR} · ${item.summary}` })),
         el("button", { type: "button", class: "btn btn-primary app-run", text: "Run", onclick: () => this.onRun(item.id) })),
+      isPreview(item.id) && this.previewNotice(),
       el("div", { class: "app-body" },
         el("div", { class: "app-main" },
           ...item.description.split("\n\n").map((text) => el("p", { class: "app-description", text })),

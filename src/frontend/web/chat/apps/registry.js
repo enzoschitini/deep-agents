@@ -16,6 +16,11 @@ const SHOWCASES = {
   content: { script: () => import("./content/showcase.js"), style: new URL("./content/showcase.css", import.meta.url).href },
 };
 
+/** Aplicações que ainda são só uma prévia (front-end simulado, sem backend). Ao ganhar função de verdade, sai daqui. */
+const PREVIEWS = new Set(["images", "content"]);
+
+export const isPreview = (id) => PREVIEWS.has(id);
+
 export const hasWorkspace = (id) => id in WORKSPACES;
 
 function loadStyle(href) {
