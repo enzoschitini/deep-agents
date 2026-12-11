@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modalità locale / remota dell&#x27;applicazione</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent:#2f5bd3;--accent-soft:#e7edfb;--bad:#b3261e;--bad-soft:#fbe9e7;--ok:#1f7a4d;--ok-soft:#e4f4ec;--warn:#8a6100;--warn-soft:#fdf3da;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent:#86a8ff;--accent-soft:#232f4d;--bad:#ff9a90;--bad-soft:#3d2321;--ok:#7fd3a6;--ok-soft:#1b3529;--warn:#e8c46a;--warn-soft:#3b3119;--code:#232936}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1560px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13.5px}
+nav strong{display:block;margin-bottom:10px}
+nav ol{margin:0;padding-left:22px}
+nav li{margin:5px 0}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+main a{color:var(--accent)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:52px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--line)}
+h3{font-size:16.5px;margin:28px 0 8px}
+h4{font-size:14px;margin:18px 0 6px;color:var(--soft)}
+p{margin:8px 0;max-width:88ch}
+ul,ol{max-width:88ch}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:12.8px;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+td a code{white-space:nowrap}
+.meta{color:var(--soft);font-size:13.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--warn-soft);color:var(--ink)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.box.bad{background:var(--bad-soft);border-color:var(--bad)}
+.box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.box.warn{background:var(--warn-soft);border-color:var(--warn)}
+.class{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 20px 14px;margin:18px 0;scroll-margin-top:12px}
+.class h3{margin-top:14px}
+.class:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.file{color:var(--soft);font-weight:400;font-size:13px;margin-left:8px}
+.method{border-left:3px solid var(--accent-soft);padding:2px 0 2px 14px;margin:14px 0}
+.method .sig{margin:0}
+.method .sig code{background:none;padding:0;font-weight:600}
+.method table{margin:8px 0}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:8px 0;font-size:13.8px}
+dt{color:var(--soft)}
+dd{margin:0}
+figure{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure .canvas{overflow-x:auto}
+figcaption{color:var(--soft);font-size:13px;margin-top:8px}
+svg{display:block;max-width:100%;height:auto;margin:0 auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px}
+figure.class_diagram svg,figure.sequence svg{min-width:min(100%,900px)}
+@media (max-width:1300px){figure.class_diagram svg{max-width:none}}
+svg text{fill:var(--ink)}
+svg a{text-decoration:none}
+svg a:hover .hd{fill:var(--line)}
+svg .bx{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .ext{stroke-dasharray:5 4;stroke:var(--soft)}
+svg .hd{fill:var(--accent-soft);stroke:none}
+svg .nm{font-weight:700;font-size:13px}
+svg .st{fill:var(--soft);font-size:11px}
+svg .sp{stroke:var(--line);stroke-width:1}
+svg .ln{stroke:var(--soft);stroke-width:1.3;fill:none}
+svg .dashed{stroke-dasharray:6 4}
+svg .lb{fill:var(--soft);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .lb.big{fill:var(--ink);font-size:12px}
+svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+svg .frag{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+svg .mk-line{fill:none;stroke:var(--soft);stroke-width:1.3}
+svg .mk-fill{fill:var(--soft)}
+svg .mk-hollow{fill:var(--panel);stroke:var(--soft);stroke-width:1.2}
+svg .fl{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .fl.start{fill:var(--accent-soft);stroke:var(--accent)}
+svg .fl.decision{fill:var(--warn-soft);stroke:var(--warn)}
+svg .fl.end{fill:var(--ok-soft);stroke:var(--ok)}
+svg .fl.fail{fill:var(--bad-soft);stroke:var(--bad)}
+svg .ft{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5px}
+@media (max-width:900px){.layout{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 16px}dl{display:block}dt{margin-top:6px}}
+@media print{nav{display:none}.layout{display:block}figure,.method{break-inside:avoid}}
+
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<strong>Contenuto</strong>
+<ol>
+<li><a href="#summary">Sintesi</a></li>
+<li><a href="#problem">Il problema</a></li>
+<li><a href="#objectives">Obiettivi e contratto</a></li>
+<li><a href="#approaches">Approcci</a></li>
+<li><a href="#architecture">Architettura</a></li>
+<li><a href="#flow">Flusso e scenari</a></li>
+<li><a href="#class-diagram">Diagramma delle classi</a></li>
+<li><a href="#classes">Classi e metodi</a></li>
+<li><a href="#interactions">Interazioni</a></li>
+<li><a href="#errors">Errori e log</a></li>
+<li><a href="#usage">Come usare ed estendere</a></li>
+<li><a href="#standards">Standard di codice</a></li>
+<li><a href="#patterns">Design pattern e snellimento</a></li>
+<li><a href="#plan">Piano</a></li>
+<li><a href="#to-check">Da verificare</a></li>
+<li><a href="#convention">Convenzione di questa cartella</a></li>
+</ol>
+</nav>
+<main>
+<h1>Modalità locale / remota dell&#x27;applicazione</h1>
+<p class="meta">Tipo: funzionalità · Ambito: src/frontend/web (server e pagina) · Data: 2026-12-11 · <span class="tag">in attesa di approvazione</span></p>
+
+<section id="summary"><h2>1. Sintesi</h2>
+<h3>Il problema</h3>
+<p>Oggi il server non sa <em>da dove</em> lo stai usando: <code>/api/export</code> (tutte le conversazioni), <code>/api/usage</code>, il cambio di modello e la cancellazione di tutte le sessioni rispondono a chiunque raggiunga la porta. Finché ascolta solo su 127.0.0.1 va bene; appena lo pubblichi (<code>--host 0.0.0.0</code>, un tunnel, una piattaforma) non c'è più nessuna separazione tra te e i visitatori.</p>
+<h3>La soluzione</h3>
+<ul>
+<li>Una funzione pura <code>resolve_mode(peer, headers)</code> decide per <strong>ogni richiesta</strong> se è <code>local</code> o <code>remote</code>. È locale solo se tre segnali concordano: l'indirizzo di chi si connette è di loopback, l'header <code>Host</code> è <code>localhost</code>/127.x/<code>[::1]</code> e non ci sono header di proxy. Nel dubbio è remota.</li>
+<li>Una tabella (<code>LOCAL_ONLY_ROUTES</code>) elenca le rotte riservate al locale; l'<code>Handler</code> le rifiuta con 403 in un punto solo, prima di eseguirle.</li>
+<li><code>/api/state</code> aggiunge il campo <code>mode</code>; la pagina lo scrive in <code>data-mode</code> sull'elemento radice e il CSS nasconde gli elementi marcati <code>data-local-only</code>.</li>
+<li>All'avvio, <code>--host</code> diverso da loopback produce un WARNING.</li>
+<li>Tutto in un file nuovo (<code>deployment.py</code>, solo libreria standard) più poche righe in tre file esistenti.</li>
+</ul>
+<h3>Cosa non cambia</h3>
+<p>Uso locale identico a oggi. Nessuna rotta, formato o test esistente cambia: i test attuali contattano 127.0.0.1 e restano <code>local</code>. Questo report <strong>non</strong> aggiunge autenticazione né separa i dati: vedi sezione 15.</p>
+</section>
+
+<section id="problem"><h2>2. Il problema</h2>
+<h3>Com'è oggi</h3>
+<p><code>app.py</code> serve la pagina e l'API con un <code>ThreadingHTTPServer</code>. L'unica protezione è <code>_same_origin</code> (blocca POST da altri siti nel browser) e il bind di default su 127.0.0.1 (<code>__main__.py</code>, <code>--host</code>). Se l'host cambia, ogni client vede tutto: le sessioni di <code>/api/state</code> sono quelle del proprietario.</p>
+<h3>Cosa può andare storto (letto nel codice)</h3>
+<div class="scroll"><table>
+<tr><th>Rotta</th><th>Perché non dovrebbe essere pubblica</th></tr>
+<tr><td><code>GET /api/export</code></td><td>scarica tutte le conversazioni</td></tr>
+<tr><td><code>GET /api/usage</code></td><td>costi e rastreamento del proprietario</td></tr>
+<tr><td><code>POST /api/model</code></td><td>un visitatore sceglie il modello, quindi il costo</td></tr>
+<tr><td><code>POST /api/session/delete_all</code></td><td>cancella le sessioni di tutti</td></tr>
+<tr><td><code>/api/knowledge/*</code></td><td>basi di conoscenza personali: lettura, modifica, caricamento</td></tr>
+</table></div>
+<h3>La causa</h3>
+<p>Il server non ha il concetto di «da dove arriva la richiesta». <code>tracing/server.py</code> ha già un controllo simile (<code>LOCAL_HOSTS</code>) ma rifiuta tutto ciò che non è locale: qui serve invece servire entrambi i casi dallo stesso processo.</p>
+<h3>Misurato e non misurato</h3>
+<ul>
+<li><strong>Misurato</strong> (Python 3.14.10): <code>ipaddress.ip_address(x).is_loopback</code> è True per <code>127.5.5.5</code>, <code>::1</code> e <code>::ffff:127.0.0.1</code>, False per <code>192.168.1.5</code>, <code>0.0.0.0</code> e <code>fe80::1%eth0</code>; <code>urlsplit("//" + host).hostname</code> toglie la porta e le parentesi di <code>[::1]:8000</code>, mette in minuscolo, lascia il punto finale di <code>LOCALHOST.</code> e solleva <code>ValueError</code> per <code>[::1</code>.</li>
+<li><strong>Assunto</strong>: che i proxy delle piattaforme e i tunnel (ngrok, cloudflared) aggiungano header <code>X-Forwarded-*</code>/<code>Forwarded</code> e mandino l'<code>Host</code> pubblico. Non l'ho provato con nessuno; la regola regge anche se manca uno dei due segnali (basta l'<code>Host</code>).</li>
+</ul>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Fonte</th><th>Usato per</th></tr><tr><td>chat</td><td>chat</td><td><code></code></td><td>La richiesta: l'app deve riconoscere se gira sul computer dell'utente (localhost / 127.0.0.1) o su un server remoto, per avere un certo livello di separazione.</td></tr><tr><td>app</td><td>code</td><td><code>src/frontend/web/server/app.py</code></td><td>Handler HTTP: do_GET/do_POST, <code>_same_origin</code>, <code>make_server</code>; è il punto in cui ogni richiesta entra.</td></tr><tr><td>main</td><td>code</td><td><code>src/frontend/web/server/__main__.py</code></td><td>Punto di avvio: <code>--host</code> (default 127.0.0.1), banner e log di avvio.</td></tr><tr><td>svc</td><td>code</td><td><code>src/frontend/web/server/chat_service.py</code></td><td><code>ChatService.state()</code>: il dizionario che la pagina riceve da <code>/api/state</code>.</td></tr><tr><td>front</td><td>code</td><td><code>src/frontend/web/chat/js/main.js</code></td><td><code>App.render(state, busy)</code>: dove la pagina applica lo stato ricevuto.</td></tr><tr><td>tracing</td><td>code</td><td><code>src/frontend/tracing/server.py</code></td><td>Ha già una sua lista <code>LOCAL_HOSTS</code> e rifiuta <code>Host</code>/<code>Origin</code> non locali: precedente nel progetto, non riusato in questa feature.</td></tr><tr><td>conv</td><td>convention</td><td><code>src/CLAUDE.md</code></td><td>Interfaccia web solo con la libreria standard; docstring in portoghese, nomi in inglese; testi della UI in italiano.</td></tr><tr><td>prefs</td><td>convention</td><td><code>memoria dell&#x27;utente</code></td><td>Docstring brevi, nessun commento, errore loggato in ogni metodo, classi testabili da sole; architettura in HTML prima del codice.</td></tr></table></div>
+</section>
+
+<section id="objectives"><h2>3. Obiettivi e contratto</h2>
+<h3>Obiettivi</h3>
+<ul>
+<li>Riconoscere locale e remoto per richiesta, senza configurazione.</li>
+<li>Chiudere le rotte riservate in remoto e dirlo alla pagina.</li>
+</ul>
+<h3>Non obiettivi</h3>
+<ul>
+<li>Autenticazione, account, permessi per utente.</li>
+<li>Separare i dati (sessioni, memoria, basi) tra pubblico e locale.</li>
+<li>Servire l'app in HTTPS o configurare un deploy.</li>
+</ul>
+<h3>Anti-obiettivi</h3>
+<p>Una richiesta ambigua non deve mai passare per locale; la funzione non deve mai sollevare eccezioni; l'uso locale non deve cambiare di un millisecondo percepibile.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Requisito</th><th>Fonte</th><th>Coperto da</th></tr><tr><td>R1</td><td>L'applicazione riconosce se è eseguita sul computer dell'utente (indirizzo localhost / 127.0.0.1) o su un server remoto.</td><td>chat</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a></td></tr><tr><td>R2</td><td>Tra uso pubblico e uso locale c'è un certo livello di separazione: in modalità remota le funzioni riservate al proprietario non sono disponibili.</td><td>chat</td><td><a href="#class-is_allowed"><code>is_allowed.is_allowed</code></a>, <a href="#class-Handler"><code>Handler._refused</code></a></td></tr><tr><td>R3</td><td>La pagina sa in quale modalità si trova, per mostrare o nascondere ciò che è riservato al locale.</td><td>chat</td><td><a href="#class-Handler"><code>Handler.do_GET</code></a>, <a href="#class-App"><code>App.render</code></a></td></tr><tr><td>R4</td><td>Nel dubbio la modalità è remota (fallire chiudendo): una richiesta strana non può mai essere scambiata per locale.</td><td>conv</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a></td></tr><tr><td>R5</td><td>Il riconoscimento si prova da solo, senza rete, senza server e senza costi; solo libreria standard.</td><td>prefs</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a>, <a href="#class-is_allowed"><code>is_allowed.is_allowed</code></a></td></tr></table></div>
+<div class="box"><strong>ADR:</strong> nessun ADR trovato nel progetto per questo ambito.</div>
+<h3>Contratto preservato</h3>
+<p>Rotte, corpi e risposte esistenti non cambiano. Unico cambiamento osservabile: <code>/api/state</code> ha un campo in più, <code>mode</code>, e in remoto le rotte riservate rispondono 403 con <code>{"error", "mode"}</code>.</p>
+</section>
+
+<section id="approaches"><h2>4. Approcci</h2>
+<h3>Come riconoscere il locale</h3>
+<table>
+<tr><th>Via</th><th>Pro</th><th>Contro</th><th>Verdetto</th></tr>
+<tr><td>Solo l'argomento <code>--host</code> all'avvio</td><td>Semplicissimo</td><td>Un processo su 0.0.0.0 serve te e la rete; un tunnel verso 127.0.0.1 sembra locale</td><td>Troppo semplice: non separa</td></tr>
+<tr><td>Solo l'header <code>Host</code></td><td>Una riga</td><td>L'header lo scrive il client: chi parla con 127.0.0.1 può mettere <code>Host: localhost</code></td><td>Insufficiente da solo</td></tr>
+<tr><td><strong>Tre segnali per richiesta</strong>: peer, Host, assenza di header di proxy</td><td>Ogni segnale copre un buco degli altri (tunnel, rebinding, LAN)</td><td>Un proxy locale che non aggiunge header e riscrive Host a «localhost» passa per locale</td><td><strong>Scelta</strong></td></tr>
+<tr><td>Variabile d'ambiente <code>ALIGHIERO_MODE</code> che forza il remoto</td><td>Interruttore esplicito per chi pubblica</td><td>Una cosa in più da ricordare; nessuno scenario ne ha bisogno</td><td>Previsto nella prima passata, tolto nella seconda</td></tr>
+</table>
+<h3>Come separare</h3>
+<table>
+<tr><th>Via</th><th>Verdetto</th></tr>
+<tr><td>Controllo dentro ogni rotta</td><td>Si dimentica: scartata</td></tr>
+<tr><td><strong>Un controllo all'ingresso dell'Handler + tabella delle rotte riservate</strong></td><td><strong>Scelta</strong>: un punto solo, la lista è un dato</td></tr>
+<tr><td>Due server (uno pubblico, uno locale)</td><td>Separazione più forte ma doppio avvio e doppia configurazione; è la strada se un giorno serve separare anche i dati (sezione 15)</td></tr>
+</table>
+</section>
+
+<section id="architecture"><h2>5. Architettura</h2>
+<h3>File</h3>
+<pre>src/frontend/web/
+├── server/
+│   ├── deployment.py    NUOVO: DeploymentMode, resolve_mode, is_loopback, is_allowed (+ costanti)
+│   ├── app.py           Handler: _mode, _refused; do_GET/do_POST li chiamano; /api/state aggiunge mode
+│   └── __main__.py      main: WARNING se --host non è di loopback
+└── chat/
+    ├── js/main.js       App.render: scrive data-mode sull'elemento radice
+    ├── styles/…         una regola: [data-mode="remote"] [data-local-only] { display: none }
+    └── index.html / js  marcare con data-local-only ciò che è riservato (vedi piano)
+tests/test_deployment_mode.py   NUOVO: funzioni pure + Handler su porta 0</pre>
+<h3>Livelli</h3>
+<p>Due: <code>mode</code> (decide, non conosce HTTP) e <code>edge</code> (Handler, avvio e pagina; usa <code>mode</code>, mai il contrario). La regola esiste per vietare una cosa: che la decisione dipenda da socket o da <code>self.headers</code>, cioè che smetta di essere provabile con stringhe.</p>
+<div class="scroll"><table><tr><th>Livello</th><th>Classi</th><th>Può usare</th><th>Perché</th></tr><tr><td>mode</td><td><a href="#class-resolve_mode"><code>resolve_mode</code></a>, <a href="#class-is_allowed"><code>is_allowed</code></a>, <a href="#class-is_loopback"><code>is_loopback</code></a>, <a href="#class-DeploymentMode"><code>DeploymentMode</code></a></td><td>—</td><td>Decide solo «locale o remoto» e «cosa ammette»: non conosce HTTP, socket, file né la pagina. Per questo si prova con stringhe.</td></tr><tr><td>edge</td><td><a href="#class-Handler"><code>Handler</code></a>, <a href="#class-App"><code>App</code></a>, <a href="#class-main"><code>main</code></a></td><td>mode</td><td>Handler, avvio e pagina sono i bordi che conoscono la rete e il browser; chiedono la decisione a <code>mode</code> e la applicano, mai il contrario.</td></tr></table></div>
+<h3>Decisioni tecniche</h3>
+<ul>
+<li><strong>Per richiesta, non all'avvio.</strong> Un solo processo può servire insieme te (127.0.0.1) e la rete; la modalità è una proprietà della richiesta.</li>
+<li><strong>Tre segnali che devono concordare tutti.</strong> Il peer non si falsifica dal client, l'Host sì ma lo smentisce il peer, gli header di proxy segnalano il tunnel anche con peer e Host locali.</li>
+<li><strong>Fallire chiudendo.</strong> Qualsiasi eccezione o valore anomalo è <code>remote</code>; nella pagina, un <code>mode</code> assente è <code>remote</code>.</li>
+<li><strong>Rifiuto prima del corpo.</strong> In <code>do_POST</code> il controllo viene dopo <code>_same_origin</code> e prima di leggere il body.</li>
+<li><strong>I file della pagina non sono gated:</strong> solo <code>/api/…</code> riservate; la pagina deve caricarsi anche in remoto.</li>
+<li><strong>Costanti nel modulo:</strong> <code>LOCAL_ONLY_ROUTES = ("/api/export", "/api/usage", "/api/model", "/api/session/delete_all", "/api/knowledge")</code> e <code>PROXY_HEADERS = ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "via")</code>.</li>
+</ul>
+</section>
+
+<section id="flow"><h2>6. Flusso e scenari</h2>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 892 562" width="892" height="562" role="img" aria-label="Una richiesta HTTP entra nel server"><defs><marker id="d6arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d6fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d6tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d6dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d6odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="318.2" y="14.0" width="209.0" height="56.0" rx="28.0"/><text class="ft" x="422.7" y="37.5" text-anchor="middle">Arriva una richiesta HTTP</text><text class="ft" x="422.7" y="54.5" text-anchor="middle">(peer, Host, header)</text><rect class="fl step" x="321.7" y="116.0" width="202.0" height="56.0" rx="6.0"/><text class="ft" x="422.7" y="139.5" text-anchor="middle">Determinare la modalità:</text><text class="ft" x="422.7" y="156.5" text-anchor="middle">locale o remota</text><path class="fl decision" d="M422.7 218.0L547.8 267.2L422.7 316.4L297.6 267.2Z"/><text class="ft" x="422.7" y="262.7" text-anchor="middle">La modalità ammette</text><text class="ft" x="422.7" y="279.7" text-anchor="middle">questa rotta?</text><rect class="fl fail" x="696.6" y="239.2" width="181.0" height="56.0" rx="28.0"/><text class="ft" x="787.1" y="262.7" text-anchor="middle">Rifiutare con 403 e</text><text class="ft" x="787.1" y="279.7" text-anchor="middle">registrare un WARNING</text><path class="fl decision" d="M422.7 368.4L518.4 404.0L422.7 439.6L327.0 404.0Z"/><text class="ft" x="422.7" y="408.0" text-anchor="middle">È /api/state?</text><rect class="fl step" x="14.0" y="384.5" width="230.0" height="39.0" rx="6.0"/><text class="ft" x="129.0" y="408.0" text-anchor="middle">Aggiungere `mode` allo stato</text><rect class="fl end" x="339.2" y="491.6" width="167.0" height="56.0" rx="28.0"/><text class="ft" x="422.7" y="515.1" text-anchor="middle">Eseguire la rotta e</text><text class="ft" x="422.7" y="532.1" text-anchor="middle">rispondere</text><path class="ln " d="M422.7 70.0L422.7 116.0" marker-end="url(#d6fil)"/><path class="ln " d="M422.7 172.0L422.7 218.0" marker-end="url(#d6fil)"/><path class="ln " d="M547.8 267.2L696.6 267.2" marker-end="url(#d6fil)"/><path class="ln " d="M422.7 316.4L422.7 368.4" marker-end="url(#d6fil)"/><path class="ln " d="M327.0 404.0L244.0 404.0" marker-end="url(#d6fil)"/><path class="ln " d="M422.7 439.6L422.7 465.6L446.5 465.6L446.5 491.6" marker-end="url(#d6fil)"/><path class="ln " d="M129.0 423.5L129.0 465.6L390.9 465.6L390.9 491.6" marker-end="url(#d6fil)"/><text class="lb" x="622.2" y="261.2" text-anchor="middle">no (solo locale)</text><text class="lb" x="429.7" y="346.4" text-anchor="start">sì</text><text class="lb" x="285.5" y="398.0" text-anchor="middle">sì</text><text class="lb" x="429.7" y="456.6" text-anchor="start">no</text></svg></div><figcaption>Ogni richiesta, anche quella ai file della pagina, riceve la sua modalità; solo le rotte riservate vengono rifiutate.</figcaption></figure>
+<h3>Cosa viaggia</h3>
+<table>
+<tr><th>Passo</th><th>Riceve</th><th>Produce</th></tr>
+<tr><td>Determinare la modalità</td><td><code>client_address[0]</code>, <code>self.headers</code></td><td><code>DeploymentMode</code></td></tr>
+<tr><td>Ammette la rotta?</td><td>modalità, percorso senza query</td><td>sì/no</td></tr>
+<tr><td>Rifiutare</td><td>percorso</td><td>403 <code>{"error", "mode": "remote"}</code> + un WARNING</td></tr>
+<tr><td>Aggiungere <code>mode</code></td><td>stato di <code>ChatService.state()</code></td><td>stato + <code>mode</code></td></tr>
+</table>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 757 405" width="757" height="405" role="img" aria-label="La pagina applica la modalità"><defs><marker id="d7arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d7fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d7tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d7dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d7odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="288.0" y="14.0" width="209.0" height="56.0" rx="28.0"/><text class="ft" x="392.5" y="37.5" text-anchor="middle">La pagina riceve lo stato</text><text class="ft" x="392.5" y="54.5" text-anchor="middle">(`/api/state`)</text><rect class="fl step" x="281.0" y="116.0" width="223.0" height="56.0" rx="6.0"/><text class="ft" x="392.5" y="139.5" text-anchor="middle">Marcare la pagina con la</text><text class="ft" x="392.5" y="156.5" text-anchor="middle">modalità (assente = remota)</text><path class="fl decision" d="M392.5 218.0L502.9 253.6L392.5 289.2L282.1 253.6Z"/><text class="ft" x="392.5" y="257.6" text-anchor="middle">Modalità locale?</text><rect class="fl end" x="14.0" y="343.7" width="223.0" height="39.0" rx="19.5"/><text class="ft" x="125.5" y="367.2" text-anchor="middle">Mostrare tutti gli elementi</text><rect class="fl end" x="548.0" y="335.2" width="195.0" height="56.0" rx="28.0"/><text class="ft" x="645.5" y="358.7" text-anchor="middle">Nascondere gli elementi</text><text class="ft" x="645.5" y="375.7" text-anchor="middle">`data-local-only`</text><path class="ln " d="M392.5 70.0L392.5 116.0" marker-end="url(#d7fil)"/><path class="ln " d="M392.5 172.0L392.5 218.0" marker-end="url(#d7fil)"/><path class="ln " d="M282.1 253.6L125.5 253.6L125.5 343.7" marker-end="url(#d7fil)"/><path class="ln " d="M502.9 253.6L645.5 253.6L645.5 335.2" marker-end="url(#d7fil)"/><text class="lb" x="203.8" y="247.6" text-anchor="middle">sì</text><text class="lb" x="574.2" y="247.6" text-anchor="middle">no</text></svg></div><figcaption>Dopo `/api/state` la pagina marca l&#x27;elemento radice; il CSS nasconde ciò che è riservato al locale.</figcaption></figure>
+<h3>Analisi</h3>
+<ul>
+<li><strong>Costi e punti di non ritorno:</strong> la decisione costa microsecondi e viene prima di ogni lavoro (modello, disco, rete): il rifiuto non lascia stato.</li>
+<li><strong>Stato:</strong> nessuno tra le richieste; la modalità si ricalcola ogni volta.</li>
+<li><strong>Concorrenza:</strong> nessun dato condiviso; le funzioni sono pure e <code>ThreadingHTTPServer</code> può chiamarle in parallelo.</li>
+<li><strong>Il rifiuto lato server è la protezione; il CSS è solo estetica:</strong> nascondere un pulsante non chiude una rotta.</li>
+</ul>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Situazione</th><th>Atteso</th><th>Gestito da</th><th>Evidenza</th></tr><tr><td>S1</td><td>principale</td><td>Apro http://127.0.0.1:8000 o http://localhost:8000 sul mio computer.</td><td>Peer e Host sono di loopback: modalità locale; tutte le rotte funzionano.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a></td><td>misurato</td></tr><tr><td>S2</td><td>principale</td><td>Un visitatore apre l'app pubblicata (dietro il proxy della piattaforma): peer non di loopback, Host = dominio pubblico.</td><td>Modalità remota; <code>/api/export</code> e le altre rotte riservate rispondono 403 con <code>{"error", "mode": "remote"}</code>; chat e pagina funzionano.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a>, <a href="#class-is_allowed"><code>is_allowed.is_allowed</code></a>, <a href="#class-Handler"><code>Handler._refused</code></a></td><td>supposto</td></tr><tr><td>S3</td><td>alternativo</td><td>Apro http://[::1]:8000 (IPv6) oppure il server vede il peer come ::ffff:127.0.0.1.</td><td>Locale: <code>ipaddress.ip_address</code> li tratta come loopback.</td><td><a href="#class-is_loopback"><code>is_loopback.is_loopback</code></a></td><td>misurato</td></tr><tr><td>S8</td><td>alternativo</td><td>La pagina remota riceve <code>mode: "remote"</code> (o nessun <code>mode</code>, ad esempio da un server vecchio).</td><td>Gli elementi marcati <code>data-local-only</code> spariscono; senza <code>mode</code> vale remoto.</td><td><a href="#class-App"><code>App.render</code></a></td><td>supposto</td></tr><tr><td>S4</td><td>limite</td><td>Un tunnel (ngrok, cloudflared) sul mio computer inoltra a 127.0.0.1: il peer è di loopback ma l'Host è il dominio del tunnel e il proxy aggiunge <code>X-Forwarded-For</code>.</td><td>Remota: basta un solo segnale non locale (Host o header di proxy) per escludere il locale.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a></td><td>supposto</td></tr><tr><td>S5</td><td>limite</td><td>Attacco DNS rebinding: una pagina web con dominio <code>evil.example</code> che risolve a 127.0.0.1 chiama la mia app.</td><td>Remota: l'Host è <code>evil.example</code>, non di loopback.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a></td><td>supposto</td></tr><tr><td>S6</td><td>limite</td><td>Host assente, vuoto, malformato (<code>[::1</code>), con maiuscole (<code>LOCALHOST</code>), con punto finale (<code>localhost.</code>) o con porta non numerica.</td><td>Mai un errore: malformato o assente = remota; maiuscole e punto finale = locale.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a>, <a href="#class-is_loopback"><code>is_loopback.is_loopback</code></a></td><td>misurato</td></tr><tr><td>S7</td><td>errore</td><td>Un client remoto chiama una rotta riservata (<code>POST /api/session/delete_all</code>, <code>GET /api/export</code>).</td><td>403 con messaggio chiaro, un solo WARNING nel log, nessuna azione eseguita.</td><td><a href="#class-Handler"><code>Handler._refused</code></a>, <a href="#class-is_allowed"><code>is_allowed.is_allowed</code></a></td><td>supposto</td></tr><tr><td>S9</td><td>operativo</td><td>Avvio con <code>--host 0.0.0.0</code> (o un IP della LAN) per provare dal telefono.</td><td>Un WARNING all'avvio dice che le richieste che non arrivano da localhost saranno trattate come remote.</td><td><a href="#class-main"><code>main.main</code></a>, <a href="#class-is_loopback"><code>is_loopback.is_loopback</code></a></td><td>supposto</td></tr><tr><td>S10</td><td>operativo</td><td>Provare il riconoscimento senza avviare nulla.</td><td><code>uv run --with pytest python -m pytest tests/test_deployment_mode.py</code> chiama le funzioni con indirizzi e header finti; nessuna rete, nessun costo.</td><td><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a>, <a href="#class-is_allowed"><code>is_allowed.is_allowed</code></a></td><td>supposto</td></tr></table></div>
+</section>
+
+<section id="class-diagram"><h2>7. Diagramma delle classi</h2>
+<p>Si legge dall'alto: i bordi esistenti (avvio, <code>Handler</code>, pagina) in cima, e sotto il livello <code>mode</code>, nuovo, di sole funzioni pure più un enum. L'idea che organizza tutto: <em>una funzione dice dove sono, un'altra dice cosa mi è permesso lì</em>; l'Handler le chiama e basta.</p>
+<figure class="class_diagram"><div class="canvas"><svg viewBox="0 0 1661 440" width="1661" height="440" role="img" aria-label="Diagramma delle classi"><defs><marker id="d8arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d8fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d8tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d8dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d8odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><a href="#class-Handler"><rect class="bx ext" x="453.1" y="14.0" width="230.4" height="124.0"/><rect class="hd" x="454.1" y="15.0" width="228.4" height="43"/><text class="st" x="568.3" y="32.0" text-anchor="middle">«class»</text><text class="nm" x="568.3" y="50.0" text-anchor="middle">Handler</text><line class="sp" x1="453.1" y1="58.0" x2="683.5" y2="58.0"/><text x="464.1" y="76.0">+ do_GET(): None</text><text x="464.1" y="93.0">+ do_POST(): None</text><text x="464.1" y="110.0">- _mode(): DeploymentMode</text><text x="464.1" y="127.0">- _refused(route: str): bool</text></a><a href="#class-App"><rect class="bx ext" x="1299.8" y="39.5" width="347.2" height="73.0"/><rect class="hd" x="1300.8" y="40.5" width="345.2" height="43"/><text class="st" x="1473.4" y="57.5" text-anchor="middle">«class (JavaScript)»</text><text class="nm" x="1473.4" y="75.5" text-anchor="middle">App</text><line class="sp" x1="1299.8" y1="83.5" x2="1647.0" y2="83.5"/><text x="1310.8" y="101.5">+ render(state: object, busy: boolean): None</text></a><a href="#class-main"><rect class="bx ext" x="54.6" y="39.5" width="339.9" height="73.0"/><rect class="hd" x="55.6" y="40.5" width="337.9" height="43"/><text class="st" x="224.5" y="57.5" text-anchor="middle">«function»</text><text class="nm" x="224.5" y="75.5" text-anchor="middle">main</text><line class="sp" x1="54.6" y1="83.5" x2="394.5" y2="83.5"/><text x="65.6" y="101.5">+ main(argv: list[str] | None = None): None</text></a><a href="#class-resolve_mode"><rect class="bx" x="40.0" y="192.0" width="369.1" height="90.0"/><rect class="hd" x="41.0" y="193.0" width="367.1" height="43"/><text class="st" x="224.5" y="210.0" text-anchor="middle">«function»</text><text class="nm" x="224.5" y="228.0" text-anchor="middle">resolve_mode</text><line class="sp" x1="40.0" y1="236.0" x2="409.1" y2="236.0"/><text x="51.0" y="254.0">+ resolve_mode(peer: str, headers: Mapping[str,</text><text x="80.2" y="271.0">str]): DeploymentMode</text></a><a href="#class-is_allowed"><rect class="bx" x="886.7" y="192.0" width="369.1" height="90.0"/><rect class="hd" x="887.7" y="193.0" width="367.1" height="43"/><text class="st" x="1071.2" y="210.0" text-anchor="middle">«function»</text><text class="nm" x="1071.2" y="228.0" text-anchor="middle">is_allowed</text><line class="sp" x1="886.7" y1="236.0" x2="1255.8" y2="236.0"/><text x="897.7" y="254.0">+ is_allowed(mode: DeploymentMode, route: str):</text><text x="926.9" y="271.0">bool</text></a><a href="#class-is_loopback"><rect class="bx" x="76.5" y="344.5" width="296.1" height="73.0"/><rect class="hd" x="77.5" y="345.5" width="294.1" height="43"/><text class="st" x="224.5" y="362.5" text-anchor="middle">«function»</text><text class="nm" x="224.5" y="380.5" text-anchor="middle">is_loopback</text><line class="sp" x1="76.5" y1="388.5" x2="372.6" y2="388.5"/><text x="87.5" y="406.5">+ is_loopback(name: str | None): bool</text></a><a href="#class-DeploymentMode"><rect class="bx" x="467.7" y="336.0" width="201.2" height="90.0"/><rect class="hd" x="468.7" y="337.0" width="199.2" height="43"/><text class="st" x="568.3" y="354.0" text-anchor="middle">«enum»</text><text class="nm" x="568.3" y="372.0" text-anchor="middle">DeploymentMode</text><line class="sp" x1="467.7" y1="380.0" x2="668.9" y2="380.0"/><text x="478.7" y="398.0">+ LOCAL: str = &quot;local&quot;</text><text x="478.7" y="415.0">+ REMOTE: str = &quot;remote&quot;</text></a><path class="ln dashed" d="M533.9 138.0L533.9 172.0L224.5 172.0L224.5 192.0" marker-end="url(#d8arr)"/><path class="ln dashed" d="M610.7 138.0L610.7 158.0L1071.2 158.0L1071.2 192.0" marker-end="url(#d8arr)"/><path class="ln dashed" d="M167.0 282.0L167.0 316.0L269.9 316.0L269.9 344.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M290.1 282.0L290.1 302.0L530.8 302.0L530.8 336.0" marker-end="url(#d8arr)"/><path class="ln dashed" d="M1071.2 282.0L1071.2 302.0L597.8 302.0L597.8 336.0" marker-end="url(#d8arr)"/><path class="ln dashed" d="M224.5 112.5L224.5 158.0L20.0 158.0L20.0 302.0L171.2 302.0L171.2 344.5" marker-end="url(#d8arr)"/><path class="ln dashed" d="M1299.8 76.0L683.5 76.0" marker-end="url(#d8arr)"/><text class="lb" x="379.2" y="166.0" text-anchor="middle">chiede la modalità</text><text class="lb" x="841.0" y="152.0" text-anchor="middle">chiede se la rotta è ammessa</text><text class="lb" x="218.5" y="310.0" text-anchor="middle">peer e Host</text><text class="lb" x="410.4" y="296.0" text-anchor="middle">restituisce</text><text class="lb" x="834.5" y="296.0" text-anchor="middle">riceve</text><text class="lb" x="122.3" y="152.0" text-anchor="middle">host di avvio</text><text class="lb" x="991.6" y="70.0" text-anchor="middle">legge mode da /api/state</text></svg></div><figcaption>Rombo pieno: possiede · Rombo vuoto: conserva qualcosa di altri · Linea tratteggiata: usa (freccia aperta) o crea (freccia piena) · Triangolo: eredita (linea continua) o implementa (tratteggiata) · Bordo tratteggiato: esiste già. Fai clic su una classe per leggerla.</figcaption></figure>
+<div class="scroll"><table><tr><th>Relazione</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>Handler</code> → <code>resolve_mode</code></td><td>usa</td><td><code>_mode</code> chiama la funzione a ogni richiesta; l'Handler non tiene stato di modalità.</td></tr><tr><td><code>Handler</code> → <code>is_allowed</code></td><td>usa</td><td><code>_refused</code> chiama la funzione prima di eseguire la rotta.</td></tr><tr><td><code>resolve_mode</code> → <code>is_loopback</code></td><td>usa</td><td>Applica la stessa definizione di loopback a due valori diversi.</td></tr><tr><td><code>resolve_mode</code> → <code>DeploymentMode</code></td><td>usa</td><td>Il valore di ritorno è un membro dell'enum.</td></tr><tr><td><code>is_allowed</code> → <code>DeploymentMode</code></td><td>usa</td><td>Confronta la modalità ricevuta con LOCAL.</td></tr><tr><td><code>main</code> → <code>is_loopback</code></td><td>usa</td><td>Decide se avvisare che il server esce dal computer.</td></tr><tr><td><code>App</code> → <code>Handler</code></td><td>usa</td><td>La pagina riceve <code>mode</code> dalla risposta HTTP dell'Handler: è l'unico legame tra le due metà.</td></tr></table></div>
+</section>
+
+<section id="classes"><h2>8. Classi e metodi</h2>
+<p>Le tre classi con bordo tratteggiato esistono già (<code>Handler</code>, <code>App</code>, <code>main</code>): sono riportati solo i membri che cambiano. Le funzioni sono scritte come classi con un solo metodo, per mostrare tutto il codice nello stesso diagramma.</p>
+<section class="class" id="class-Handler">
+<h3>Handler <span class="file">«class»</span> <span class="file">src/frontend/web/server/app.py</span> <span class="tag">esiste già</span></h3>
+<p><strong>Responsabilità:</strong> Ricevere le richieste HTTP e rispondere.</p>
+<p><strong>Cambia quando:</strong> Cambia una rotta dell'API.</p>
+<p><strong>Perché esiste:</strong> Esiste già: è l'unico punto da cui passa ogni richiesta, quindi l'unico dove il rifiuto è garantito per tutte le rotte.</p>
+<p><strong>Perché resta separata:</strong> Esistente.</p>
+<p><strong>Test isolato:</strong> Con <code>make_server</code> su porta 0 e <code>urllib</code> (come i test <code>tests/test_agents_api.py</code>): <code>GET /api/state</code> da 127.0.0.1 ha <code>mode == "local"</code>; con header <code>X-Forwarded-For: 1.2.3.4</code> ha <code>mode == "remote"</code> e <code>GET /api/export</code> risponde 403.</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ do_GET(): None</code></p><p>Nuovo inizio: <code>if self._refused(url.path): return</code>. Per <code>/api/state</code> risponde <code>{**self.service.state(), "mode": self._mode().value}</code>.</p><dl><dt>Perché</dt><dd>Già esiste; la modalità si aggiunge qui e non in <code>ChatService</code>, che non conosce la richiesta.</dd><dt>Usato da</dt><dd>ThreadingHTTPServer</dd></dl></div>
+<div class="method"><p class="sig"><code>+ do_POST(): None</code></p><p>Dopo <code>_same_origin</code> e prima di leggere il corpo: <code>if self._refused(route): return</code>.</p><dl><dt>Perché</dt><dd>Già esiste; il rifiuto prima del corpo evita di leggere e di eseguire qualcosa per un client remoto.</dd><dt>Usato da</dt><dd>ThreadingHTTPServer</dd></dl></div>
+<div class="method"><p class="sig"><code>- _mode(): DeploymentMode</code></p><p><code>resolve_mode(self.client_address[0], self.headers)</code>.</p><dl><dt>Ritorno</dt><dd>Il valore da confrontare e da mandare alla pagina.</dd><dt>Perché</dt><dd>Mette in un punto solo i due oggetti HTTP che la funzione pura non deve conoscere; lo usano <code>_refused</code> e <code>do_GET</code>.</dd><dt>Usato da</dt><dd><a href="#class-Handler"><code>Handler._refused</code></a>, <a href="#class-Handler"><code>Handler.do_GET</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>- _refused(route: str): bool</code></p><p>Se <code>is_allowed(self._mode(), route)</code> → False. Altrimenti <code>logger.warning("blocked %s: remote mode", route)</code> (una volta, qui) e <code>_json({"error": "not available on a remote server", "mode": "remote"}, 403)</code>, poi True.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>route</code></td><td><code>str</code></td><td>Il percorso già senza query string, come lo calcolano do_GET (<code>url.path</code>) e do_POST (<code>route</code>).</td></tr></table></div><dl><dt>Ritorno</dt><dd>True = ho già risposto 403, il chiamante esce; evita un'eccezione per un caso normale.</dd><dt>Perché</dt><dd>Un solo punto per rifiutare e per loggare, invece di un controllo ripetuto in ogni rotta.</dd><dt>Usato da</dt><dd><a href="#class-Handler"><code>Handler.do_GET</code></a>, <a href="#class-Handler"><code>Handler.do_POST</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-App">
+<h3>App <span class="file">«class (JavaScript)»</span> <span class="file">src/frontend/web/chat/js/main.js</span> <span class="tag">esiste già</span></h3>
+<p><strong>Responsabilità:</strong> Collegare lo stato ricevuto alla pagina.</p>
+<p><strong>Cambia quando:</strong> Cambia ciò che la pagina mostra dello stato.</p>
+<p><strong>Perché esiste:</strong> Esiste già e <code>render(state, busy)</code> è chiamato a ogni cambio di stato: è il posto dove la modalità arriva a tutta la pagina con una riga.</p>
+<p><strong>Perché resta separata:</strong> Esistente.</p>
+<p><strong>Test isolato:</strong> Nel test del front (<code>dom_shim</code>/QuickJS dove esiste): dopo <code>render({mode: "remote"})</code>, <code>document.documentElement.dataset.mode === "remote"</code>; senza <code>mode</code> il valore è comunque "remote".</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ render(state: object, busy: boolean): None</code></p><p>Aggiunge <code>document.documentElement.dataset.mode = state.mode === "local" ? "local" : "remote"</code>. Il CSS (<code>[data-mode="remote"] [data-local-only] { display: none }</code>) nasconde ciò che è riservato; gli elementi si marcano in <code>index.html</code>.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>state</code></td><td><code>object</code></td><td>Lo stato di <code>/api/state</code>: contiene il nuovo campo <code>mode</code>.</td></tr><tr><td><code>busy</code></td><td><code>boolean</code></td><td>Già usato dal metodo; non cambia.</td></tr></table></div><dl><dt>Perché</dt><dd>Una riga nel metodo che già riceve lo stato; solo il valore esatto «local» sblocca, ogni altra cosa è remota.</dd><dt>Usato da</dt><dd>Store.subscribe</dd></dl></div>
+</section>
+<section class="class" id="class-main">
+<h3>main <span class="file">«function»</span> <span class="file">src/frontend/web/server/__main__.py</span> <span class="tag">esiste già</span></h3>
+<p><strong>Responsabilità:</strong> Avviare agente e server.</p>
+<p><strong>Cambia quando:</strong> Cambia l'avvio.</p>
+<p><strong>Perché esiste:</strong> Esiste già: conosce <code>--host</code>, quindi è lì che si avverte che il server esce dal computer.</p>
+<p><strong>Perché resta separata:</strong> Esistente.</p>
+<p><strong>Test isolato:</strong> <code>main(["--help"])</code> non avvia nulla; la riga nuova è un'unica condizione su <code>is_loopback(args.host)</code>.</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ main(argv: list[str] | None = None): None</code></p><p>Dopo <code>make_server</code>: se <code>not is_loopback(args.host)</code>, <code>log.warning("listening on %s: requests that do not come from localhost are treated as remote", args.host)</code>. Con <code>--host 127.0.0.1</code> (default) non cambia nulla.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>argv</code></td><td><code>list[str] | None</code></td><td>Già esiste.</td></tr></table></div><dl><dt>Perché</dt><dd>Chi apre il server alla rete lo sa subito: senza l'avviso l'unico indizio sarebbe un 403 inatteso più tardi.</dd><dt>Usato da</dt><dd>python -m src.frontend.web.server</dd></dl></div>
+</section>
+<section class="class" id="class-resolve_mode">
+<h3>resolve_mode <span class="file">«function»</span> <span class="file">deployment.py</span></h3>
+<p><strong>Responsabilità:</strong> Decidere se una richiesta HTTP arriva dal computer locale o da fuori.</p>
+<p><strong>Cambia quando:</strong> Cambiano i segnali che provano che la richiesta è locale (oggi: peer, Host, assenza di header di proxy).</p>
+<p><strong>Perché esiste:</strong> È il cuore della richiesta: tre segnali indipendenti devono concordare. Fuori dall'Handler si prova con indirizzi finti, senza socket.</p>
+<p><strong>Perché resta separata:</strong> Fuso nell'Handler, la decisione non si proverebbe senza un socket e senza costruire una richiesta.</p>
+<p><strong>Test isolato:</strong> <code>resolve_mode("127.0.0.1", {"Host": "localhost:8000"})</code> → LOCAL; con <code>{"Host": "app.example.com"}</code> o con <code>X-Forwarded-For</code> → REMOTE.</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ resolve_mode(peer: str, headers: Mapping[str, str]): DeploymentMode</code></p><p>LOCAL solo se TUTTE e tre valgono: (1) <code>is_loopback(peer)</code>; (2) l'hostname di <code>Host</code> — estratto con <code>urlsplit("//" + host).hostname</code>, che toglie la porta e le parentesi di <code>[::1]</code> — è di loopback; (3) nessuno degli header di <code>PROXY_HEADERS</code> (<code>forwarded</code>, <code>x-forwarded-for</code>, <code>x-forwarded-host</code>, <code>x-real-ip</code>, <code>via</code>) è presente. I nomi degli header si confrontano in minuscolo. Qualsiasi altra cosa, incluso un <code>ValueError</code> dell'Host malformato, è REMOTE.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>peer</code></td><td><code>str</code></td><td>L'indirizzo di chi ha aperto la connessione (<code>client_address[0]</code>): il segnale che l'app non può falsificare dall'esterno, a differenza degli header.</td></tr><tr><td><code>headers</code></td><td><code>Mapping[str, str]</code></td><td>Gli header della richiesta: servono <code>Host</code> e la presenza degli header di proxy. Accetta sia <code>self.headers</code> (Message) sia un dict, così il test non crea una richiesta vera.</td></tr></table></div><dl><dt>Ritorno</dt><dd>Sempre un valore, mai un errore: l'Handler non deve gestire eccezioni per decidere.</dd><dt>Perché</dt><dd>Una sola funzione prende la decisione: l'Handler non deve ripetere le tre prove, né le rotte dovrebbero decidere da sé.</dd><dt>Usato da</dt><dd><a href="#class-Handler"><code>Handler._mode</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-is_allowed">
+<h3>is_allowed <span class="file">«function»</span> <span class="file">deployment.py</span></h3>
+<p><strong>Responsabilità:</strong> Dire se una modalità può usare una rotta.</p>
+<p><strong>Cambia quando:</strong> Cambia l'elenco delle rotte riservate al locale (costante <code>LOCAL_ONLY_ROUTES</code>).</p>
+<p><strong>Perché esiste:</strong> La separazione è una tabella, non un <code>if</code> per rotta: aggiungere o togliere una rotta riservata è modificare una riga.</p>
+<p><strong>Perché resta separata:</strong> Fuso in <code>resolve_mode</code>, ogni modifica all'elenco delle rotte toccherebbe il codice che riconosce il locale: due ragioni di cambio diverse.</p>
+<p><strong>Test isolato:</strong> <code>is_allowed(DeploymentMode.REMOTE, "/api/export")</code> → False; <code>is_allowed(DeploymentMode.LOCAL, "/api/export")</code> → True; <code>is_allowed(DeploymentMode.REMOTE, "/api/chat")</code> → True.</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ is_allowed(mode: DeploymentMode, route: str): bool</code></p><p>LOCAL → True. REMOTE → False se <code>route</code> è uguale a un prefisso di <code>local_only</code> o inizia con quel prefisso seguito da <code>/</code> (così <code>/api/export</code> non blocca <code>/api/exported</code>). <code>LOCAL_ONLY_ROUTES</code> iniziale: <code>/api/export</code>, <code>/api/usage</code>, <code>/api/model</code>, <code>/api/session/delete_all</code>, <code>/api/knowledge</code>.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>mode</code></td><td><code>DeploymentMode</code></td><td>Il risultato di <code>resolve_mode</code>: in locale tutto è ammesso, quindi la funzione deve conoscerlo.</td></tr><tr><td><code>route</code></td><td><code>str</code></td><td>Il percorso senza query string (l'Handler lo ha già separato): evita che <code>?x=1</code> renda diversa la rotta.</td></tr></table></div><dl><dt>Ritorno</dt><dd>L'Handler deve solo sapere sì o no.</dd><dt>Perché</dt><dd>Separata da <code>resolve_mode</code> perché cambiano per ragioni diverse: una dice «dove sono», l'altra «cosa mi è permesso lì».</dd><dt>Usato da</dt><dd><a href="#class-Handler"><code>Handler._refused</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-is_loopback">
+<h3>is_loopback <span class="file">«function»</span> <span class="file">deployment.py</span></h3>
+<p><strong>Responsabilità:</strong> Dire se un nome di host o un indirizzo punta a questo stesso computer.</p>
+<p><strong>Cambia quando:</strong> Cambia la definizione di «questo computer» (oggi: <code>localhost</code> e gli indirizzi di loopback IPv4/IPv6).</p>
+<p><strong>Perché esiste:</strong> La regola serve in due punti (la richiesta e l'host di avvio): scritta una volta sola non può divergere.</p>
+<p><strong>Perché resta separata:</strong> Fuso in <code>resolve_mode</code>, <code>main</code> dovrebbe riscrivere la regola del loopback per l'host di avvio e le due potrebbero divergere.</p>
+<p><strong>Test isolato:</strong> <code>is_loopback("::ffff:127.0.0.1")</code> è True, <code>is_loopback("192.168.1.5")</code> e <code>is_loopback("0.0.0.0")</code> sono False.</p>
+<h4>Metodi</h4>
+<div class="method"><p class="sig"><code>+ is_loopback(name: str | None): bool</code></p><p>Vuoto o <code>None</code> → False. Minuscolo e senza punto finale; <code>localhost</code> → True. Altrimenti <code>ipaddress.ip_address(name).is_loopback</code> (misurato: True per 127.0.0.0/8, <code>::1</code> e <code>::ffff:127.0.0.1</code>); un testo che non è un IP (ValueError) → False. Non solleva mai.</p><div class="scroll"><table><tr><th>Parametro</th><th>Tipo</th><th>Perché</th></tr><tr><td><code>name</code></td><td><code>str | None</code></td><td>Il valore grezzo: può essere un IP del peer, un hostname dell'header Host o l'argomento <code>--host</code>; <code>None</code> o vuoto è un caso reale (Host assente).</td></tr></table></div><dl><dt>Ritorno</dt><dd>Domanda sì/no: chi la usa decide cosa farne.</dd><dt>Perché</dt><dd>Unico punto che sa cos'è il loopback; lo usano <code>resolve_mode</code> (peer e Host) e <code>main</code> (host di avvio).</dd><dt>Usato da</dt><dd><a href="#class-resolve_mode"><code>resolve_mode.resolve_mode</code></a>, <a href="#class-main"><code>main.main</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-DeploymentMode">
+<h3>DeploymentMode <span class="file">«enum»</span> <span class="file">deployment.py</span></h3>
+<p><strong>Responsabilità:</strong> Dare un nome chiuso alle due modalità in cui l'app può trovarsi.</p>
+<p><strong>Cambia quando:</strong> Compare una terza modalità di esecuzione (oggi non prevista).</p>
+<p><strong>Perché esiste:</strong> Con due stringhe sparse ("local"/"remote") un refuso nel front o nel server passerebbe inosservato; l'enum è l'unico posto dove il valore è scritto.</p>
+<p><strong>Perché resta separata:</strong> Fuso nelle stringhe, front e server potrebbero divergere su «local»/«remote» senza che nessun test se ne accorga.</p>
+<p><strong>Test isolato:</strong> <code>DeploymentMode.LOCAL.value == "local"</code>: è il valore che la pagina riceve in <code>mode</code>.</p>
+<h4>Attributi</h4><div class="scroll"><table><tr><th>Attributo</th><th>Perché</th></tr><tr><td><code>LOCAL: str = &quot;local&quot;</code></td><td>Richiesta arrivata dal computer dell'utente: tutte le rotte sono ammesse.</td></tr><tr><td><code>REMOTE: str = &quot;remote&quot;</code></td><td>Ogni altro caso, compreso il dubbio: le rotte riservate sono chiuse.</td></tr></table></div>
+</section>
+</section>
+
+<section id="interactions"><h2>9. Interazioni</h2>
+<figure class="sequence"><div class="canvas"><svg viewBox="0 0 853 498" width="853" height="498" role="img" aria-label="Richiesta locale a una rotta riservata"><defs><marker id="d9arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d9fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d9tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d9dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d9odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><line class="life" x1="69.0" y1="46" x2="69.0" y2="488.0"/><rect class="bx" x="14.0" y="12" width="110.0" height="34"/><text class="nm" x="69.0" y="34" text-anchor="middle">Browser</text><line class="life" x1="219.0" y1="46" x2="219.0" y2="488.0"/><rect class="bx" x="164.0" y="12" width="110.0" height="34"/><text class="nm" x="219.0" y="34" text-anchor="middle">Handler</text><line class="life" x1="460.1" y1="46" x2="460.1" y2="488.0"/><rect class="bx" x="396.3" y="12" width="127.6" height="34"/><text class="nm" x="460.1" y="34" text-anchor="middle">resolve_mode</text><line class="life" x1="628.2" y1="46" x2="628.2" y2="488.0"/><rect class="bx" x="568.6" y="12" width="119.3" height="34"/><text class="nm" x="628.2" y="34" text-anchor="middle">is_loopback</text><line class="life" x1="783.4" y1="46" x2="783.4" y2="488.0"/><rect class="bx" x="727.9" y="12" width="111.0" height="34"/><text class="nm" x="783.4" y="34" text-anchor="middle">is_allowed</text><path class="ln " d="M69.0 90.0H219.0" marker-end="url(#d9fil)"/><text class="lb big" x="79.0" y="83.0">1 do_GET()</text><path class="ln " d="M219.0 124.0H253.0V144.0H220.0" marker-end="url(#d9fil)"/><text class="lb big" x="261.0" y="138.0">2 _refused(route)</text><path class="ln " d="M219.0 170.0H253.0V190.0H220.0" marker-end="url(#d9fil)"/><text class="lb big" x="261.0" y="184.0">3 _mode()</text><path class="ln " d="M219.0 228.0H460.1" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="221.0">4 resolve_mode(peer, headers)</text><path class="ln " d="M460.1 274.0H628.2" marker-end="url(#d9fil)"/><text class="lb big" x="470.1" y="267.0">5 is_loopback(name)</text><path class="ln dashed" d="M460.1 320.0H219.0" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="313.0">6 LOCAL</text><path class="ln " d="M219.0 366.0H783.4" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="359.0">7 is_allowed(mode, route)</text><path class="ln dashed" d="M783.4 412.0H219.0" marker-end="url(#d9fil)"/><text class="lb big" x="229.0" y="405.0">8 True</text><path class="ln dashed" d="M219.0 458.0H69.0" marker-end="url(#d9fil)"/><text class="lb big" x="79.0" y="451.0">9 200 + JSON</text></svg></div><figcaption>Dal mio computer: la modalità è LOCAL e `/api/export` passa.</figcaption></figure>
+<p>Da notare: l'Handler non conosce nessuna regola, passa due valori e riceve un sì o un no.</p>
+<figure class="sequence"><div class="canvas"><svg viewBox="0 0 707 452" width="707" height="452" role="img" aria-label="Richiesta remota a una rotta riservata"><defs><marker id="d10arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d10fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d10tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d10dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d10odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><line class="life" x1="69.0" y1="46" x2="69.0" y2="442.0"/><rect class="bx" x="14.0" y="12" width="110.0" height="34"/><text class="nm" x="69.0" y="34" text-anchor="middle">Browser</text><line class="life" x1="237.1" y1="46" x2="237.1" y2="442.0"/><rect class="bx" x="182.1" y="12" width="110.0" height="34"/><text class="nm" x="237.1" y="34" text-anchor="middle">Handler</text><line class="life" x1="478.2" y1="46" x2="478.2" y2="442.0"/><rect class="bx" x="414.4" y="12" width="127.6" height="34"/><text class="nm" x="478.2" y="34" text-anchor="middle">resolve_mode</text><line class="life" x1="637.5" y1="46" x2="637.5" y2="442.0"/><rect class="bx" x="582.0" y="12" width="111.0" height="34"/><text class="nm" x="637.5" y="34" text-anchor="middle">is_allowed</text><path class="ln " d="M69.0 90.0H237.1" marker-end="url(#d10fil)"/><text class="lb big" x="79.0" y="83.0">1 do_GET()</text><path class="ln " d="M237.1 124.0H271.1V144.0H238.1" marker-end="url(#d10fil)"/><text class="lb big" x="279.1" y="138.0">2 _refused(route)</text><path class="ln " d="M237.1 170.0H271.1V190.0H238.1" marker-end="url(#d10fil)"/><text class="lb big" x="279.1" y="184.0">3 _mode()</text><path class="ln " d="M237.1 228.0H478.2" marker-end="url(#d10fil)"/><text class="lb big" x="247.1" y="221.0">4 resolve_mode(peer, headers)</text><path class="ln dashed" d="M478.2 274.0H237.1" marker-end="url(#d10fil)"/><text class="lb big" x="247.1" y="267.0">5 REMOTE</text><path class="ln " d="M237.1 320.0H637.5" marker-end="url(#d10fil)"/><text class="lb big" x="247.1" y="313.0">6 is_allowed(mode, route)</text><path class="ln dashed" d="M637.5 366.0H237.1" marker-end="url(#d10fil)"/><text class="lb big" x="247.1" y="359.0">7 False</text><path class="ln dashed" d="M237.1 412.0H69.0" marker-end="url(#d10fil)"/><text class="lb big" x="79.0" y="405.0">8 403 {error, mode}</text></svg></div><figcaption>Da un tunnel o dal server pubblicato: la stessa rotta viene rifiutata prima di eseguire qualsiasi cosa.</figcaption></figure>
+<p>Da notare: la rotta non viene mai eseguita; il corpo del POST non viene nemmeno letto. Lo stesso percorso, con una rotta non riservata (<code>/api/chat</code>), proseguirebbe normalmente anche in remoto.</p>
+</section>
+
+<section id="errors"><h2>10. Errori e log</h2>
+<p>Nessun nuovo tipo di errore. <code>resolve_mode</code> e <code>is_loopback</code> non sollevano mai: l'input malformato (<code>[::1</code>, Host assente) è trattato come remoto. Il rifiuto non è un'eccezione ma una risposta 403 prevista, il cui unico chiamante possibile (il browser) non ha un'azione da fare se non non chiamarla.</p>
+<table>
+<tr><th>Caso</th><th>Risposta</th><th>Log</th></tr>
+<tr><td>Rotta riservata da remoto</td><td>403 <code>{"error": "not available on a remote server", "mode": "remote"}</code></td><td>WARNING <code>blocked &lt;route&gt;: remote mode</code>, una volta, in <code>Handler._refused</code></td></tr>
+<tr><td>Host malformato/assente</td><td>remoto, nessun errore</td><td>nessuno (è il caso normale di un client sconosciuto)</td></tr>
+<tr><td><code>--host</code> non di loopback</td><td>il server parte</td><td>WARNING all'avvio</td></tr>
+</table>
+<p>Non si logga mai il contenuto delle richieste né gli header (<code>Authorization</code>, cookie); si logga solo il percorso della rotta rifiutata. Nessun retry.</p>
+</section>
+
+<section id="usage"><h2>11. Come usare ed estendere</h2>
+<h3>Usare</h3>
+<pre># locale: come oggi
+uv run python -m src.frontend.web.server
+# esposto alla rete (WARNING all'avvio): le richieste non da localhost sono "remote"
+uv run python -m src.frontend.web.server --host 0.0.0.0</pre>
+<h3>Provare (costo zero, nessuna rete)</h3>
+<pre>uv run --with pytest python -m pytest tests/test_deployment_mode.py</pre>
+<p>Il file prova: <code>is_loopback</code> (127.0.0.1, ::1, ::ffff:127.0.0.1, localhost, LOCALHOST., 0.0.0.0, 192.168.x, vuoto, <code>None</code>, testo), <code>resolve_mode</code> (gli scenari S1–S6), <code>is_allowed</code> (<code>/api/export</code> sì/no, <code>/api/exported</code> non bloccata) e l'<code>Handler</code> su porta 0 con <code>urllib</code>, come <code>tests/test_agents_api.py</code>.</p>
+<h3>Estendere</h3>
+<table>
+<tr><th>Voglio…</th><th>Faccio…</th><th>Non tocco…</th></tr>
+<tr><td>riservare un'altra rotta al locale</td><td>aggiungo il prefisso a <code>LOCAL_ONLY_ROUTES</code></td><td>Handler, <code>resolve_mode</code></td></tr>
+<tr><td>nascondere un pulsante in remoto</td><td>aggiungo <code>data-local-only</code> all'elemento</td><td>JavaScript</td></tr>
+<tr><td>riconoscere un altro proxy</td><td>aggiungo l'header a <code>PROXY_HEADERS</code></td><td>il resto</td></tr>
+<tr><td>forzare il remoto da configurazione</td><td>non previsto oggi: vedi sezione 15, punto 3</td><td>—</td></tr>
+</table>
+</section>
+
+<section id="standards"><h2>12. Standard di codice</h2>
+<table>
+<tr><th>Regola</th><th>Come si verifica</th></tr>
+<tr><td>Docstring breve in ogni funzione; nessun commento</td><td>lettura del diff</td></tr>
+<tr><td>Solo libreria standard</td><td><code>deployment.py</code> importa solo <code>ipaddress</code>, <code>enum</code>, <code>urllib.parse</code></td></tr>
+<tr><td>La decisione non conosce HTTP</td><td>il file non importa <code>http.server</code>; lo coprono i test con stringhe</td></tr>
+<tr><td>Il rifiuto è loggato una volta, dove nasce</td><td>un solo <code>logger.warning</code>, in <code>Handler._refused</code></td></tr>
+<tr><td>Testi in italiano nella pagina, errori API in inglese come gli altri</td><td>coerenza con <code>app.py</code></td></tr>
+<tr><td>Il file di test si esegue dal pulsante Play e da <code>python -m pytest</code></td><td>docstring in testa con il comando completo</td></tr>
+</table>
+</section>
+
+<section id="patterns"><h2>13. Design pattern e snellimento</h2>
+<p>Nessun pattern «da catalogo» è necessario: la soluzione è una funzione che decide, una tabella e un controllo. La prima passata aveva Dependency injection (<code>ModeResolver</code> e <code>ModePolicy</code> legati dall'assemblaggio); la seconda l'ha tolta perché senza l'interruttore <code>force_remote</code> nessuno dei due ha più stato.</p>
+<p>Nessuno.</p>
+<div class="scroll"><table><tr><th>Pattern</th><th>Perché non ora</th><th>Quando rivedere</th></tr><tr><td>Strategy (una classe per modalità)</td><td>Con due modalità e una tabella di rotte, due classi che dicono sì/no sono una <code>if</code> travestita.</td><td>Quando le modalità diventano tre o più, o quando ciascuna ha regole diverse oltre alle rotte.</td></tr><tr><td>Chain of Responsibility per i segnali di <code>resolve_mode</code></td><td>Tre segnali che devono concordare tutti non sono candidati provati in ordine: è un <code>and</code>.</td><td>Se i segnali diventano più di cinque o alcuni bastano da soli.</td></tr><tr><td>Decorator/middleware per rotta</td><td>Oggi il controllo sta in un solo punto (<code>_refused</code> all'inizio di do_GET/do_POST); un decoratore per rotta lo spargerebbe in venti.</td><td>Se le rotte passano a un router con funzioni separate.</td></tr><tr><td>Singleton / oggetto globale con la modalità</td><td>La modalità cambia per richiesta (un solo processo serve sia il localhost sia la rete): un valore globale sarebbe sbagliato.</td><td>Mai, finché un processo serve richieste di entrambi i tipi.</td></tr></table></div>
+<h3>Cosa ha cambiato la seconda passata</h3>
+<p>Da 3 classi nuove + 2 modifiche (<code>make_server</code>) a un file con 1 enum e 3 funzioni, e <code>make_server</code> invariato.</p>
+<div class="scroll"><table><tr><th>Misura</th><th>Primo disegno</th><th>Disegno snello</th></tr><tr><td>Classi</td><td>4</td><td>4</td></tr><tr><td>Metodi</td><td>9</td><td>3</td></tr><tr><td>Errori</td><td>0</td><td>0</td></tr><tr><td>Requisiti</td><td>5</td><td>5</td></tr><tr><td>Scenari</td><td>10</td><td>10</td></tr></table></div><div class="scroll"><table><tr><th>Elemento</th><th>Decisione</th><th>Motivo</th></tr><tr><td><code>ModeResolver</code></td><td>fuso → <a href="#class-resolve_mode"><code>resolve_mode</code></a></td><td>Senza <code>force_remote</code> non ha più attributi: una classe senza stato istanziata solo per chiamare un metodo è una funzione.</td></tr><tr><td><code>ModeResolver.from_environment</code></td><td>rimosso</td><td>Serviva a leggere <code>ALIGHIERO_MODE=remote</code>. La modalità remota già si ottiene da Host e peer non locali: un interruttore forzato è «bello da avere», nessuno scenario fallisce senza.</td></tr><tr><td><code>ModeResolver.force_remote</code></td><td>rimosso</td><td>Vedi sopra: nessuno scenario lo richiede; torna se una piattaforma serve richieste con Host locale.</td></tr><tr><td><code>ModePolicy</code></td><td>fuso → <a href="#class-is_allowed"><code>is_allowed</code></a></td><td>Il solo stato era la tabella delle rotte, una costante: non varia per istanza.</td></tr><tr><td><code>make_server</code></td><td>rimosso</td><td>Il parametro <code>resolver</code> non serve più: le funzioni sono pure e l'Handler le chiama direttamente. <code>make_server</code> resta com'è.</td></tr><tr><td><code>is_allowed.local_only</code></td><td>rimosso</td><td>Solo un test l'avrebbe passato; il test usa la tabella vera e così prova anche l'elenco reale delle rotte.</td></tr><tr><td><code>ModeResolver._has_proxy_headers</code></td><td>fuso → <a href="#class-resolve_mode"><code>resolve_mode</code></a></td><td>Una riga (<code>PROXY_HEADERS &amp; chiavi</code>): un metodo apposta aggiungerebbe un salto senza una regola propria.</td></tr><tr><td><code>ModeResolver._host_is_loopback</code></td><td>fuso → <a href="#class-resolve_mode"><code>resolve_mode</code></a></td><td>Si riduce a <code>urlsplit</code> più <code>is_loopback</code>; la regola vera è in <code>is_loopback</code>.</td></tr><tr><td><code>Handler._mode</code></td><td>messo in dubbio e tenuto</td><td>Lo usano <code>_refused</code> e il ramo <code>/api/state</code> di <code>do_GET</code>; senza, ripeterebbero i due oggetti HTTP.</td></tr><tr><td><code>DeploymentMode</code></td><td>messo in dubbio e tenuto</td><td>Costa un enum di due righe e impedisce che front e server usino stringhe diverse.</td></tr><tr><td><code>Handler._refused</code></td><td>messo in dubbio e tenuto</td><td>È l'unico punto dove si rifiuta e si logga: senza, il controllo si ripete in do_GET e do_POST.</td></tr></table></div>
+</section>
+
+<section id="plan"><h2>14. Piano</h2>
+<ol>
+<li><strong>Test prima:</strong> <code>tests/test_deployment_mode.py</code> con i casi S1–S7 sulle funzioni (rosso). <em>Verifica:</em> falliscono per modulo mancante.</li>
+<li><strong><code>deployment.py</code>:</strong> enum, <code>is_loopback</code>, <code>resolve_mode</code>, <code>is_allowed</code>. <em>Verifica:</em> test delle funzioni verdi.</li>
+<li><strong>Handler:</strong> <code>_mode</code>, <code>_refused</code>, chiamate in <code>do_GET</code>/<code>do_POST</code>, <code>mode</code> in <code>/api/state</code>; test su porta 0 (locale → <code>local</code>; con <code>X-Forwarded-For</code> → <code>remote</code> e 403 su <code>/api/export</code>). <em>Verifica:</em> tutti i test esistenti dell'API ancora verdi.</li>
+<li><strong>Avvio:</strong> WARNING se <code>--host</code> non è di loopback. <em>Verifica:</em> <code>main(["--help"])</code> invariato.</li>
+<li><strong>Pagina:</strong> <code>data-mode</code> in <code>App.render</code>, regola CSS, <code>data-local-only</code> sugli elementi di export, uso, modello, cancella tutto e Knowledge (da trovare: nascono in JS, non in <code>index.html</code>). <em>Verifica:</em> test del front esistenti + prova manuale con la pagina aperta da <code>127.0.0.1</code> e dall'IP della LAN.</li>
+</ol>
+<p><strong>Prima di iniziare:</strong> eseguire l'intera suite per avere la base verde.</p>
+<p><strong>Risultato:</strong> <em>da riempire dopo l'implementazione.</em></p>
+</section>
+
+<section id="to-check"><h2>15. Da verificare</h2>
+<ol>
+<li><strong>Quali rotte sono riservate.</strong> Ho scelto: export, usage, cambio modello, cancella tutto, knowledge. Alternativa: includere <code>/api/session/*</code> e la scelta dell'agente. Cambia solo la costante; <code>/api/state</code>, <code>/api/chat</code> e la pagina restano pubbliche.</li>
+<li><strong>I dati non sono separati.</strong> In remoto il visitatore vedrebbe comunque le <em>tue</em> sessioni in <code>/api/state</code> e la chat consuma <em>il tuo</em> credito. Questo report chiude le funzioni, non i dati. Il passo successivo naturale è una cartella dati e una memoria distinte per il pubblico (e probabilmente un limite o un accesso). Lo dico perché è la lacuna più grande rispetto a «un certo livello di separazione».</li>
+<li><strong>Nessun interruttore per forzare il remoto.</strong> Tolto nella seconda passata. Se una piattaforma servisse richieste con Host locale e senza header di proxy, andrebbe aggiunto <code>ALIGHIERO_MODE=remote</code> (≈ 5 righe).</li>
+<li><strong>Un proxy locale che riscrive l'Host a <code>localhost</code> e non aggiunge header sembra locale.</strong> Assunto, non provato con proxy reali; è il limite dei segnali basati sulla richiesta.</li>
+<li><strong>Aprire l'app dal tuo stesso PC con l'IP di LAN</strong> (<code>http://192.168.1.10:8000</code>) la rende remota: l'Host non è di loopback. È voluto, ma può sorprendere.</li>
+<li><strong>Fuori ambito:</strong> <code>tracing/server.py</code> ha una sua lista <code>LOCAL_HOSTS</code>; potrebbe usare <code>is_loopback</code>. Non l'ho toccato.</li>
+<li>Nessun ADR coinvolto; se «la modalità remota» diventa una decisione di prodotto, merita un ADR.</li>
+</ol>
+</section>
+
+<section id="convention"><h2>16. Convenzione di questa cartella</h2>
+<p>Cartella: <code>src/docs/AAAA-MM-GG-feature-modalita-locale-remota/</code>, come le altre di <code>src/docs/</code>. <code>index.html</code> è generato da <code>source/</code> e non si modifica a mano. Lo stato passa da «in attesa di approvazione» a «implementato» a lavoro finito; da allora il report non si riscrive: la modifica successiva ha la sua cartella.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -56,11 +56,11 @@ export function fileList(entries, { onRemove }) {
 export function uploader({ existing, onAdd }) {
   const errors = el("ul", { class: "kb-errors", hidden: true });
   const input = el("input", { type: "file", multiple: true, accept: ACCEPT_ATTR, hidden: true });
-  const zone = el("div", { class: "kb-drop" },
+  const zone = el("div", { class: "kb-drop", role: "button", tabindex: "0", "aria-label": "Upload files: drag them here or click to browse" },
     el("span", { class: "kb-drop-badge" }, icon("download", "kb-drop-icon")),
     el("div", { class: "kb-drop-text" },
       el("span", { class: "kb-drop-title" }, "Drag files here or ",
-        el("button", { type: "button", class: "kb-link", text: "browse", onclick: () => input.click() })),
+        el("span", { class: "kb-link", text: "browse" })),
       el("span", { class: "kb-drop-hint", text: "TXT, PDF, DOCX or CSV · each smaller than 50 MB" })));
 
   const take = (files) => {
@@ -79,6 +79,12 @@ export function uploader({ existing, onAdd }) {
   input.addEventListener("change", () => {
     take([...input.files]);
     input.value = "";
+  });
+  zone.addEventListener("click", () => input.click());
+  zone.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    input.click();
   });
   zone.addEventListener("dragover", (event) => {
     event.preventDefault();

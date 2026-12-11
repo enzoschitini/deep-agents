@@ -1,0 +1,1116 @@
+{
+  "meta": {
+    "title": "Modalità locale / remota dell'applicazione",
+    "language": "it",
+    "type": "feature",
+    "subject": "modalita-locale-remota",
+    "date": "2026-12-11",
+    "status": "in attesa di approvazione",
+    "scope": "src/frontend/web (server e pagina)"
+  },
+  "sources": [
+    {
+      "id": "chat",
+      "kind": "chat",
+      "path": "",
+      "used_for": "La richiesta: l'app deve riconoscere se gira sul computer dell'utente (localhost / 127.0.0.1) o su un server remoto, per avere un certo livello di separazione."
+    },
+    {
+      "id": "app",
+      "kind": "code",
+      "path": "src/frontend/web/server/app.py",
+      "used_for": "Handler HTTP: do_GET/do_POST, `_same_origin`, `make_server`; è il punto in cui ogni richiesta entra."
+    },
+    {
+      "id": "main",
+      "kind": "code",
+      "path": "src/frontend/web/server/__main__.py",
+      "used_for": "Punto di avvio: `--host` (default 127.0.0.1), banner e log di avvio."
+    },
+    {
+      "id": "svc",
+      "kind": "code",
+      "path": "src/frontend/web/server/chat_service.py",
+      "used_for": "`ChatService.state()`: il dizionario che la pagina riceve da `/api/state`."
+    },
+    {
+      "id": "front",
+      "kind": "code",
+      "path": "src/frontend/web/chat/js/main.js",
+      "used_for": "`App.render(state, busy)`: dove la pagina applica lo stato ricevuto."
+    },
+    {
+      "id": "tracing",
+      "kind": "code",
+      "path": "src/frontend/tracing/server.py",
+      "used_for": "Ha già una sua lista `LOCAL_HOSTS` e rifiuta `Host`/`Origin` non locali: precedente nel progetto, non riusato in questa feature."
+    },
+    {
+      "id": "conv",
+      "kind": "convention",
+      "path": "src/CLAUDE.md",
+      "used_for": "Interfaccia web solo con la libreria standard; docstring in portoghese, nomi in inglese; testi della UI in italiano."
+    },
+    {
+      "id": "prefs",
+      "kind": "convention",
+      "path": "memoria dell'utente",
+      "used_for": "Docstring brevi, nessun commento, errore loggato in ogni metodo, classi testabili da sole; architettura in HTML prima del codice."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "L'applicazione riconosce se è eseguita sul computer dell'utente (indirizzo localhost / 127.0.0.1) o su un server remoto.",
+      "source": "chat",
+      "covered_by": [
+        "ModeResolver.resolve"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "Tra uso pubblico e uso locale c'è un certo livello di separazione: in modalità remota le funzioni riservate al proprietario non sono disponibili.",
+      "source": "chat",
+      "covered_by": [
+        "ModePolicy.allows",
+        "Handler._refused"
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "La pagina sa in quale modalità si trova, per mostrare o nascondere ciò che è riservato al locale.",
+      "source": "chat",
+      "covered_by": [
+        "Handler.do_GET",
+        "App.render"
+      ]
+    },
+    {
+      "id": "R4",
+      "text": "Nel dubbio la modalità è remota (fallire chiudendo): una richiesta strana non può mai essere scambiata per locale.",
+      "source": "conv",
+      "covered_by": [
+        "ModeResolver.resolve"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "Il riconoscimento si prova da solo, senza rete, senza server e senza costi; solo libreria standard.",
+      "source": "prefs",
+      "covered_by": [
+        "ModeResolver.resolve",
+        "ModePolicy.allows"
+      ]
+    }
+  ],
+  "constraints": [],
+  "scenarios": [
+    {
+      "id": "S1",
+      "kind": "main",
+      "situation": "Apro http://127.0.0.1:8000 o http://localhost:8000 sul mio computer.",
+      "expected": "Peer e Host sono di loopback: modalità locale; tutte le rotte funzionano.",
+      "handled_by": [
+        "ModeResolver.resolve"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S2",
+      "kind": "main",
+      "situation": "Un visitatore apre l'app pubblicata (dietro il proxy della piattaforma): peer non di loopback, Host = dominio pubblico.",
+      "expected": "Modalità remota; `/api/export` e le altre rotte riservate rispondono 403 con `{\"error\", \"mode\": \"remote\"}`; chat e pagina funzionano.",
+      "handled_by": [
+        "ModeResolver.resolve",
+        "ModePolicy.allows",
+        "Handler._refused"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S3",
+      "kind": "alternative",
+      "situation": "Apro http://[::1]:8000 (IPv6) oppure il server vede il peer come ::ffff:127.0.0.1.",
+      "expected": "Locale: `ipaddress.ip_address` li tratta come loopback.",
+      "handled_by": [
+        "is_loopback.is_loopback"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S4",
+      "kind": "edge",
+      "situation": "Un tunnel (ngrok, cloudflared) sul mio computer inoltra a 127.0.0.1: il peer è di loopback ma l'Host è il dominio del tunnel e il proxy aggiunge `X-Forwarded-For`.",
+      "expected": "Remota: basta un solo segnale non locale (Host o header di proxy) per escludere il locale.",
+      "handled_by": [
+        "ModeResolver.resolve"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S5",
+      "kind": "edge",
+      "situation": "Attacco DNS rebinding: una pagina web con dominio `evil.example` che risolve a 127.0.0.1 chiama la mia app.",
+      "expected": "Remota: l'Host è `evil.example`, non di loopback.",
+      "handled_by": [
+        "ModeResolver.resolve"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S6",
+      "kind": "edge",
+      "situation": "Host assente, vuoto, malformato (`[::1`), con maiuscole (`LOCALHOST`), con punto finale (`localhost.`) o con porta non numerica.",
+      "expected": "Mai un errore: malformato o assente = remota; maiuscole e punto finale = locale.",
+      "handled_by": [
+        "ModeResolver.resolve",
+        "is_loopback.is_loopback"
+      ],
+      "evidence": "measured"
+    },
+    {
+      "id": "S7",
+      "kind": "failure",
+      "situation": "Un client remoto chiama una rotta riservata (`POST /api/session/delete_all`, `GET /api/export`).",
+      "expected": "403 con messaggio chiaro, un solo WARNING nel log, nessuna azione eseguita.",
+      "handled_by": [
+        "Handler._refused",
+        "ModePolicy.allows"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S8",
+      "kind": "alternative",
+      "situation": "La pagina remota riceve `mode: \"remote\"` (o nessun `mode`, ad esempio da un server vecchio).",
+      "expected": "Gli elementi marcati `data-local-only` spariscono; senza `mode` vale remoto.",
+      "handled_by": [
+        "App.render"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S9",
+      "kind": "operational",
+      "situation": "Avvio con `--host 0.0.0.0` (o un IP della LAN) per provare dal telefono.",
+      "expected": "Un WARNING all'avvio dice che le richieste che non arrivano da localhost saranno trattate come remote.",
+      "handled_by": [
+        "main.main",
+        "is_loopback.is_loopback"
+      ],
+      "evidence": "assumed"
+    },
+    {
+      "id": "S10",
+      "kind": "operational",
+      "situation": "Provare il riconoscimento senza avviare nulla.",
+      "expected": "`uv run --with pytest python -m pytest tests/test_deployment_mode.py` chiama le funzioni con indirizzi e header finti; nessuna rete, nessun costo.",
+      "handled_by": [
+        "ModeResolver.resolve",
+        "ModePolicy.allows"
+      ],
+      "evidence": "assumed"
+    }
+  ],
+  "flows": [
+    {
+      "id": "request",
+      "title": "Una richiesta HTTP entra nel server",
+      "caption": "Ogni richiesta, anche quella ai file della pagina, riceve la sua modalità; solo le rotte riservate vengono rifiutate.",
+      "nodes": [
+        {
+          "id": "arrive",
+          "kind": "start",
+          "text": "Arriva una richiesta HTTP (peer, Host, header)",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "resolve",
+          "kind": "step",
+          "text": "Determinare la modalità: locale o remota",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "ModeResolver.resolve",
+            "is_loopback.is_loopback",
+            "Handler._mode",
+            "ModeResolver.from_environment"
+          ]
+        },
+        {
+          "id": "allowed",
+          "kind": "decision",
+          "text": "La modalità ammette questa rotta?",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "ModePolicy.allows",
+            "Handler._refused"
+          ]
+        },
+        {
+          "id": "refuse",
+          "kind": "fail",
+          "text": "Rifiutare con 403 e registrare un WARNING",
+          "row": 2,
+          "col": 2,
+          "implemented_by": [
+            "Handler._refused"
+          ]
+        },
+        {
+          "id": "state",
+          "kind": "decision",
+          "text": "È /api/state?",
+          "row": 3,
+          "col": 1,
+          "implemented_by": [
+            "Handler.do_GET"
+          ]
+        },
+        {
+          "id": "addmode",
+          "kind": "step",
+          "text": "Aggiungere `mode` allo stato",
+          "row": 3,
+          "col": 0,
+          "implemented_by": [
+            "Handler.do_GET"
+          ]
+        },
+        {
+          "id": "serve",
+          "kind": "end",
+          "text": "Eseguire la rotta e rispondere",
+          "row": 4,
+          "col": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "arrive",
+          "to": "resolve"
+        },
+        {
+          "from": "resolve",
+          "to": "allowed"
+        },
+        {
+          "from": "allowed",
+          "to": "refuse",
+          "label": "no (solo locale)"
+        },
+        {
+          "from": "allowed",
+          "to": "state",
+          "label": "sì"
+        },
+        {
+          "from": "state",
+          "to": "addmode",
+          "label": "sì"
+        },
+        {
+          "from": "state",
+          "to": "serve",
+          "label": "no"
+        },
+        {
+          "from": "addmode",
+          "to": "serve"
+        }
+      ]
+    },
+    {
+      "id": "page",
+      "title": "La pagina applica la modalità",
+      "caption": "Dopo `/api/state` la pagina marca l'elemento radice; il CSS nasconde ciò che è riservato al locale.",
+      "nodes": [
+        {
+          "id": "load",
+          "kind": "start",
+          "text": "La pagina riceve lo stato (`/api/state`)",
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "mark",
+          "kind": "step",
+          "text": "Marcare la pagina con la modalità (assente = remota)",
+          "row": 1,
+          "col": 1,
+          "implemented_by": [
+            "App.render"
+          ]
+        },
+        {
+          "id": "islocal",
+          "kind": "decision",
+          "text": "Modalità locale?",
+          "row": 2,
+          "col": 1,
+          "implemented_by": [
+            "App.render"
+          ]
+        },
+        {
+          "id": "showall",
+          "kind": "end",
+          "text": "Mostrare tutti gli elementi",
+          "row": 3,
+          "col": 0
+        },
+        {
+          "id": "hide",
+          "kind": "end",
+          "text": "Nascondere gli elementi `data-local-only`",
+          "row": 3,
+          "col": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "load",
+          "to": "mark"
+        },
+        {
+          "from": "mark",
+          "to": "islocal"
+        },
+        {
+          "from": "islocal",
+          "to": "showall",
+          "label": "sì"
+        },
+        {
+          "from": "islocal",
+          "to": "hide",
+          "label": "no"
+        }
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "name": "mode",
+      "may_use": [],
+      "why": "Decide solo «locale o remoto» e «cosa ammette»: non conosce HTTP, socket, file né la pagina. Per questo si prova con stringhe."
+    },
+    {
+      "name": "edge",
+      "may_use": [
+        "mode"
+      ],
+      "why": "Handler, avvio e pagina sono i bordi che conoscono la rete e il browser; chiedono la decisione a `mode` e la applicano, mai il contrario."
+    }
+  ],
+  "classes": [
+    {
+      "name": "Handler",
+      "stereotype": "class",
+      "file": "src/frontend/web/server/app.py",
+      "layer": "edge",
+      "row": 0,
+      "col": 1,
+      "existing": true,
+      "responsibility": "Ricevere le richieste HTTP e rispondere.",
+      "changes_when": "Cambia una rotta dell'API.",
+      "why": "Esiste già: è l'unico punto da cui passa ogni richiesta, quindi l'unico dove il rifiuto è garantito per tutte le rotte.",
+      "isolated_test": "Con `make_server` su porta 0 e `urllib` (come i test `tests/test_agents_api.py`): `GET /api/state` da 127.0.0.1 ha `mode == \"local\"`; con header `X-Forwarded-For: 1.2.3.4` ha `mode == \"remote\"` e `GET /api/export` risponde 403.",
+      "attributes": [
+        {
+          "name": "resolver",
+          "type": "ModeResolver",
+          "visibility": "+",
+          "default": null,
+          "why": "Legato da `make_server` come `service`: l'Handler non crea oggetti."
+        },
+        {
+          "name": "policy",
+          "type": "ModePolicy",
+          "visibility": "+",
+          "default": null,
+          "why": "Idem."
+        }
+      ],
+      "methods": [
+        {
+          "name": "do_GET",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Nuovo inizio: `if self._refused(url.path): return`. Per `/api/state` risponde `{**self.service.state(), \"mode\": self._mode().value}`.",
+          "why": "Già esiste; la modalità si aggiunge qui e non in `ChatService`, che non conosce la richiesta.",
+          "used_by": [
+            "external:ThreadingHTTPServer"
+          ]
+        },
+        {
+          "name": "do_POST",
+          "visibility": "+",
+          "params": [],
+          "returns": "None",
+          "does": "Dopo `_same_origin` e prima di leggere il corpo: `if self._refused(route): return`.",
+          "why": "Già esiste; il rifiuto prima del corpo evita di leggere e di eseguire qualcosa per un client remoto.",
+          "used_by": [
+            "external:ThreadingHTTPServer"
+          ]
+        },
+        {
+          "name": "_mode",
+          "visibility": "-",
+          "params": [],
+          "returns": "DeploymentMode",
+          "returns_why": "Il valore da confrontare e da mandare alla pagina.",
+          "does": "`self.resolver.resolve(self.client_address[0], self.headers)`.",
+          "why": "Mette in un punto solo i due oggetti HTTP che la funzione pura non deve conoscere; lo usano `_refused` e `do_GET`.",
+          "used_by": [
+            "Handler._refused",
+            "Handler.do_GET"
+          ]
+        },
+        {
+          "name": "_refused",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "route",
+              "type": "str",
+              "default": null,
+              "why": "Il percorso già senza query string, come lo calcolano do_GET (`url.path`) e do_POST (`route`)."
+            }
+          ],
+          "returns": "bool",
+          "returns_why": "True = ho già risposto 403, il chiamante esce; evita un'eccezione per un caso normale.",
+          "does": "Se `self.policy.allows(self._mode(), route)` → False. Altrimenti `logger.warning(\"blocked %s: remote mode\", route)` (una volta, qui) e `_json({\"error\": \"not available on a remote server\", \"mode\": \"remote\"}, 403)`, poi True.",
+          "why": "Un solo punto per rifiutare e per loggare, invece di un controllo ripetuto in ogni rotta.",
+          "used_by": [
+            "Handler.do_GET",
+            "Handler.do_POST"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "App",
+      "stereotype": "class (JavaScript)",
+      "file": "src/frontend/web/chat/js/main.js",
+      "layer": "edge",
+      "row": 0,
+      "col": 3,
+      "existing": true,
+      "responsibility": "Collegare lo stato ricevuto alla pagina.",
+      "changes_when": "Cambia ciò che la pagina mostra dello stato.",
+      "why": "Esiste già e `render(state, busy)` è chiamato a ogni cambio di stato: è il posto dove la modalità arriva a tutta la pagina con una riga.",
+      "isolated_test": "Nel test del front (`dom_shim`/QuickJS dove esiste): dopo `render({mode: \"remote\"})`, `document.documentElement.dataset.mode === \"remote\"`; senza `mode` il valore è comunque \"remote\".",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "render",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "state",
+              "type": "object",
+              "default": null,
+              "why": "Lo stato di `/api/state`: contiene il nuovo campo `mode`."
+            },
+            {
+              "name": "busy",
+              "type": "boolean",
+              "default": null,
+              "why": "Già usato dal metodo; non cambia."
+            }
+          ],
+          "returns": "None",
+          "does": "Aggiunge `document.documentElement.dataset.mode = state.mode === \"local\" ? \"local\" : \"remote\"`. Il CSS (`[data-mode=\"remote\"] [data-local-only] { display: none }`) nasconde ciò che è riservato; gli elementi si marcano in `index.html`.",
+          "why": "Una riga nel metodo che già riceve lo stato; solo il valore esatto «local» sblocca, ogni altra cosa è remota.",
+          "used_by": [
+            "external:Store.subscribe"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "stereotype": "function",
+      "file": "src/frontend/web/server/__main__.py",
+      "layer": "edge",
+      "row": 0,
+      "col": 0,
+      "existing": true,
+      "responsibility": "Avviare agente e server.",
+      "changes_when": "Cambia l'avvio.",
+      "why": "Esiste già: conosce `--host`, quindi è lì che si avverte che il server esce dal computer.",
+      "isolated_test": "`main([\"--help\"])` non avvia nulla; la riga nuova è un'unica condizione su `is_loopback(args.host)`.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "main",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "argv",
+              "type": "list[str] | None",
+              "default": "None",
+              "why": "Già esiste."
+            }
+          ],
+          "returns": "None",
+          "does": "Dopo `make_server`: se `not is_loopback(args.host)`, `log.warning(\"listening on %s: requests that do not come from localhost are treated as remote\", args.host)`. Con `--host 127.0.0.1` (default) non cambia nulla. Crea `ModeResolver.from_environment(os.environ)` e lo passa a `make_server`.",
+          "why": "Chi apre il server alla rete lo sa subito: senza l'avviso l'unico indizio sarebbe un 403 inatteso più tardi.",
+          "used_by": [
+            "external:python -m src.frontend.web.server"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_loopback",
+      "stereotype": "function",
+      "file": "deployment.py",
+      "layer": "mode",
+      "row": 2,
+      "col": 0,
+      "responsibility": "Dire se un nome di host o un indirizzo punta a questo stesso computer.",
+      "changes_when": "Cambia la definizione di «questo computer» (oggi: `localhost` e gli indirizzi di loopback IPv4/IPv6).",
+      "why": "La regola serve in due punti (la richiesta e l'host di avvio): scritta una volta sola non può divergere.",
+      "isolated_test": "`is_loopback(\"::ffff:127.0.0.1\")` è True, `is_loopback(\"192.168.1.5\")` e `is_loopback(\"0.0.0.0\")` sono False.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "is_loopback",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "name",
+              "type": "str | None",
+              "default": null,
+              "why": "Il valore grezzo: può essere un IP del peer, un hostname dell'header Host o l'argomento `--host`; `None` o vuoto è un caso reale (Host assente)."
+            }
+          ],
+          "returns": "bool",
+          "returns_why": "Domanda sì/no: chi la usa decide cosa farne.",
+          "does": "Vuoto o `None` → False. Minuscolo e senza punto finale; `localhost` → True. Altrimenti `ipaddress.ip_address(name).is_loopback` (misurato: True per 127.0.0.0/8, `::1` e `::ffff:127.0.0.1`); un testo che non è un IP (ValueError) → False. Non solleva mai.",
+          "why": "Unico punto che sa cos'è il loopback; lo usano `resolve_mode` (peer e Host) e `main` (host di avvio).",
+          "used_by": [
+            "ModeResolver.resolve",
+            "main.main"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DeploymentMode",
+      "stereotype": "enum",
+      "file": "deployment.py",
+      "layer": "mode",
+      "row": 2,
+      "col": 1,
+      "responsibility": "Dare un nome chiuso alle due modalità in cui l'app può trovarsi.",
+      "changes_when": "Compare una terza modalità di esecuzione (oggi non prevista).",
+      "why": "Con due stringhe sparse (\"local\"/\"remote\") un refuso nel front o nel server passerebbe inosservato; l'enum è l'unico posto dove il valore è scritto.",
+      "isolated_test": "`DeploymentMode.LOCAL.value == \"local\"`: è il valore che la pagina riceve in `mode`.",
+      "attributes": [
+        {
+          "name": "LOCAL",
+          "type": "str",
+          "visibility": "+",
+          "default": "\"local\"",
+          "why": "Richiesta arrivata dal computer dell'utente: tutte le rotte sono ammesse."
+        },
+        {
+          "name": "REMOTE",
+          "type": "str",
+          "visibility": "+",
+          "default": "\"remote\"",
+          "why": "Ogni altro caso, compreso il dubbio: le rotte riservate sono chiuse."
+        }
+      ],
+      "methods": []
+    },
+    {
+      "name": "ModeResolver",
+      "stereotype": "class",
+      "file": "deployment.py",
+      "layer": "mode",
+      "row": 1,
+      "col": 0,
+      "responsibility": "Decidere se una richiesta HTTP arriva dal computer locale o da fuori.",
+      "changes_when": "Cambiano i segnali che provano che la richiesta è locale.",
+      "why": "Tiene la configurazione (forzare il remoto) e la decisione insieme; l'Handler riceve l'oggetto già pronto.",
+      "isolated_test": "`ModeResolver().resolve(\"127.0.0.1\", {\"Host\": \"localhost\"})` → LOCAL; `ModeResolver(force_remote=True)` con gli stessi dati → REMOTE.",
+      "attributes": [
+        {
+          "name": "_force_remote",
+          "type": "bool",
+          "visibility": "-",
+          "default": null,
+          "why": "Interruttore di sicurezza per la pubblicazione: con True nessuna richiesta è mai locale."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "force_remote",
+              "type": "bool",
+              "default": "False",
+              "why": "Chi pubblica può chiudere il locale a prescindere dai segnali."
+            }
+          ],
+          "does": "Salva il flag; non fa altro.",
+          "why": "Riceve la sola impostazione fissa.",
+          "used_by": [
+            "ModeResolver.from_environment",
+            "make_server.make_server"
+          ]
+        },
+        {
+          "name": "from_environment",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "environ",
+              "type": "Mapping[str, str]",
+              "default": null,
+              "why": "L'ambiente passato da fuori: il test non tocca `os.environ`."
+            }
+          ],
+          "returns": "ModeResolver",
+          "does": "`force_remote = environ.get(\"ALIGHIERO_MODE\") == \"remote\"`.",
+          "why": "Confina la lettura dell'ambiente al bordo.",
+          "used_by": [
+            "main.main"
+          ]
+        },
+        {
+          "name": "resolve",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "peer",
+              "type": "str",
+              "default": null,
+              "why": "Indirizzo di chi ha aperto la connessione: non falsificabile con gli header."
+            },
+            {
+              "name": "headers",
+              "type": "Mapping[str, str]",
+              "default": null,
+              "why": "Servono Host e gli header di proxy."
+            }
+          ],
+          "returns": "DeploymentMode",
+          "does": "Come `resolve_mode`, più: se `_force_remote` → REMOTE.",
+          "why": "Unico punto di decisione.",
+          "used_by": [
+            "Handler._mode"
+          ]
+        },
+        {
+          "name": "_peer_is_loopback",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "peer",
+              "type": "str",
+              "default": null,
+              "why": "Indirizzo da provare."
+            }
+          ],
+          "returns": "bool",
+          "does": "Prova l'IP con `ipaddress`.",
+          "why": "Isola la prova dell'IP.",
+          "used_by": [
+            "ModeResolver.resolve"
+          ]
+        },
+        {
+          "name": "_host_is_loopback",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "host",
+              "type": "str | None",
+              "default": null,
+              "why": "Valore grezzo di Host."
+            }
+          ],
+          "returns": "bool",
+          "does": "Estrae l'hostname e lo prova.",
+          "why": "Isola il parsing dell'Host.",
+          "used_by": [
+            "ModeResolver.resolve"
+          ]
+        },
+        {
+          "name": "_has_proxy_headers",
+          "visibility": "-",
+          "params": [
+            {
+              "name": "headers",
+              "type": "Mapping[str, str]",
+              "default": null,
+              "why": "Header da cercare."
+            }
+          ],
+          "returns": "bool",
+          "does": "True se compare un header di proxy.",
+          "why": "Isola l'elenco degli header.",
+          "used_by": [
+            "ModeResolver.resolve"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ModePolicy",
+      "stereotype": "class",
+      "file": "deployment.py",
+      "layer": "mode",
+      "row": 1,
+      "col": 2,
+      "responsibility": "Dire se una modalità può usare una rotta.",
+      "changes_when": "Cambia l'elenco delle rotte riservate.",
+      "why": "Tiene l'elenco come stato dell'oggetto, sostituibile nei test.",
+      "isolated_test": "`ModePolicy().allows(DeploymentMode.REMOTE, \"/api/export\")` → False.",
+      "attributes": [
+        {
+          "name": "_local_only",
+          "type": "tuple[str, ...]",
+          "visibility": "-",
+          "default": null,
+          "why": "L'elenco delle rotte riservate."
+        }
+      ],
+      "methods": [
+        {
+          "name": "__init__",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "local_only",
+              "type": "tuple[str, ...]",
+              "default": "LOCAL_ONLY_ROUTES",
+              "why": "Il test passa un elenco proprio."
+            }
+          ],
+          "does": "Salva l'elenco.",
+          "why": "Riceve la tabella.",
+          "used_by": [
+            "make_server.make_server"
+          ]
+        },
+        {
+          "name": "allows",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "mode",
+              "type": "DeploymentMode",
+              "default": null,
+              "why": "Modalità da valutare."
+            },
+            {
+              "name": "route",
+              "type": "str",
+              "default": null,
+              "why": "Percorso senza query."
+            }
+          ],
+          "returns": "bool",
+          "does": "LOCAL → True; REMOTE → False se la rotta è riservata.",
+          "why": "Unica domanda della policy.",
+          "used_by": [
+            "Handler._refused"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "make_server",
+      "stereotype": "function",
+      "file": "src/frontend/web/server/app.py",
+      "layer": "edge",
+      "row": 0,
+      "col": 2,
+      "existing": true,
+      "responsibility": "Costruire il server HTTP.",
+      "changes_when": "Cambia come si assembla il server.",
+      "why": "Punto di assemblaggio esistente: riceverebbe resolver e policy come già riceve `service`.",
+      "isolated_test": "Porta 0 e `urllib`.",
+      "attributes": [],
+      "methods": [
+        {
+          "name": "make_server",
+          "visibility": "+",
+          "params": [
+            {
+              "name": "resolver",
+              "type": "ModeResolver | None",
+              "default": "None",
+              "why": "Il test passa un resolver forzato; in produzione `None` = `ModeResolver()`."
+            },
+            {
+              "name": "policy",
+              "type": "ModePolicy | None",
+              "default": "None",
+              "why": "Idem per la policy."
+            }
+          ],
+          "returns": "ThreadingHTTPServer",
+          "does": "Lega `resolver` e `policy` alla classe Handler come già fa con `service`.",
+          "why": "Unico punto che crea gli oggetti concreti.",
+          "used_by": [
+            "main.main"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "Handler",
+      "to": "ModeResolver",
+      "kind": "aggregates",
+      "label": "chiede la modalità",
+      "why": "Legato da `make_server` come `service`."
+    },
+    {
+      "from": "Handler",
+      "to": "ModePolicy",
+      "kind": "aggregates",
+      "label": "chiede se ammessa",
+      "why": "Idem."
+    },
+    {
+      "from": "ModeResolver",
+      "to": "is_loopback",
+      "kind": "uses",
+      "label": "peer e Host",
+      "why": "Stessa definizione di loopback per due valori."
+    },
+    {
+      "from": "ModeResolver",
+      "to": "DeploymentMode",
+      "kind": "uses",
+      "label": "restituisce",
+      "why": "Ritorno dell'enum."
+    },
+    {
+      "from": "ModePolicy",
+      "to": "DeploymentMode",
+      "kind": "uses",
+      "label": "riceve",
+      "why": "Confronta con LOCAL."
+    },
+    {
+      "from": "main",
+      "to": "make_server",
+      "kind": "uses",
+      "label": "passa il resolver",
+      "why": "main assembla."
+    },
+    {
+      "from": "main",
+      "to": "ModeResolver",
+      "kind": "creates",
+      "label": "dall'ambiente",
+      "why": "Costruisce il resolver."
+    },
+    {
+      "from": "make_server",
+      "to": "ModePolicy",
+      "kind": "creates",
+      "label": "default",
+      "why": "Crea la policy predefinita."
+    },
+    {
+      "from": "main",
+      "to": "is_loopback",
+      "kind": "uses",
+      "label": "host di avvio",
+      "why": "Avviso di rete."
+    },
+    {
+      "from": "App",
+      "to": "Handler",
+      "kind": "uses",
+      "label": "legge mode da /api/state",
+      "why": "La pagina riceve `mode` dalla risposta HTTP dell'Handler: è l'unico legame tra le due metà."
+    }
+  ],
+  "errors": [],
+  "sequences": [
+    {
+      "id": "local",
+      "title": "Richiesta locale a una rotta riservata",
+      "caption": "Dal mio computer: la modalità è LOCAL e `/api/export` passa.",
+      "participants": [
+        "Browser",
+        "Handler",
+        "ModeResolver",
+        "is_loopback",
+        "ModePolicy"
+      ],
+      "messages": [
+        {
+          "from": "Browser",
+          "to": "Handler",
+          "text": "do_GET()",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "Handler",
+          "text": "_refused(route)",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "Handler",
+          "text": "_mode()",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "ModeResolver",
+          "text": "resolve(peer, headers)",
+          "kind": "call"
+        },
+        {
+          "from": "ModeResolver",
+          "to": "is_loopback",
+          "text": "is_loopback(name)",
+          "kind": "call"
+        },
+        {
+          "from": "ModeResolver",
+          "to": "Handler",
+          "text": "LOCAL",
+          "kind": "return"
+        },
+        {
+          "from": "Handler",
+          "to": "ModePolicy",
+          "text": "allows(mode, route)",
+          "kind": "call"
+        },
+        {
+          "from": "ModePolicy",
+          "to": "Handler",
+          "text": "True",
+          "kind": "return"
+        },
+        {
+          "from": "Handler",
+          "to": "Browser",
+          "text": "200 + JSON",
+          "kind": "return"
+        }
+      ],
+      "fragments": []
+    },
+    {
+      "id": "remote",
+      "title": "Richiesta remota a una rotta riservata",
+      "caption": "Da un tunnel o dal server pubblicato: la stessa rotta viene rifiutata prima di eseguire qualsiasi cosa.",
+      "participants": [
+        "Browser",
+        "Handler",
+        "ModeResolver",
+        "ModePolicy"
+      ],
+      "messages": [
+        {
+          "from": "Browser",
+          "to": "Handler",
+          "text": "do_GET()",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "Handler",
+          "text": "_refused(route)",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "Handler",
+          "text": "_mode()",
+          "kind": "call"
+        },
+        {
+          "from": "Handler",
+          "to": "ModeResolver",
+          "text": "resolve(peer, headers)",
+          "kind": "call"
+        },
+        {
+          "from": "ModeResolver",
+          "to": "Handler",
+          "text": "REMOTE",
+          "kind": "return"
+        },
+        {
+          "from": "Handler",
+          "to": "ModePolicy",
+          "text": "allows(mode, route)",
+          "kind": "call"
+        },
+        {
+          "from": "ModePolicy",
+          "to": "Handler",
+          "text": "False",
+          "kind": "return"
+        },
+        {
+          "from": "Handler",
+          "to": "Browser",
+          "text": "403 {error, mode}",
+          "kind": "return"
+        }
+      ],
+      "fragments": []
+    }
+  ],
+  "patterns": {
+    "used": [
+      {
+        "name": "Dependency injection",
+        "where": [
+          "Handler"
+        ],
+        "signal": "L'Handler dovrebbe leggere ambiente e configurazione per sapere se forzare il remoto: cosa nascosta e difficile da provare.",
+        "without": "Il test dell'Handler dipenderebbe da variabili d'ambiente reali e da un processo avviato in un certo modo."
+      }
+    ],
+    "discarded": [
+      {
+        "name": "Strategy (una classe per modalità)",
+        "why": "Con due modalità e una tabella di rotte, due classi che dicono sì/no sono una `if` travestita.",
+        "revisit": "Quando le modalità diventano tre o più, o quando ciascuna ha regole diverse oltre alle rotte."
+      },
+      {
+        "name": "Chain of Responsibility per i segnali di `resolve_mode`",
+        "why": "Tre segnali che devono concordare tutti non sono candidati provati in ordine: è un `and`.",
+        "revisit": "Se i segnali diventano più di cinque o alcuni bastano da soli."
+      },
+      {
+        "name": "Decorator/middleware per rotta",
+        "why": "Oggi il controllo sta in un solo punto (`_refused` all'inizio di do_GET/do_POST); un decoratore per rotta lo spargerebbe in venti.",
+        "revisit": "Se le rotte passano a un router con funzioni separate."
+      },
+      {
+        "name": "Singleton / oggetto globale con la modalità",
+        "why": "La modalità cambia per richiesta (un solo processo serve sia il localhost sia la rete): un valore globale sarebbe sbagliato.",
+        "revisit": "Mai, finché un processo serve richieste di entrambi i tipi."
+      }
+    ]
+  },
+  "leaning": []
+}

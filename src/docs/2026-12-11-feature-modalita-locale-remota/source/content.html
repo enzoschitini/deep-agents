@@ -1,0 +1,218 @@
+<section data-section="summary">
+<h3>Il problema</h3>
+<p>Oggi il server non sa <em>da dove</em> lo stai usando: <code>/api/export</code> (tutte le conversazioni), <code>/api/usage</code>, il cambio di modello e la cancellazione di tutte le sessioni rispondono a chiunque raggiunga la porta. Finché ascolta solo su 127.0.0.1 va bene; appena lo pubblichi (<code>--host 0.0.0.0</code>, un tunnel, una piattaforma) non c'è più nessuna separazione tra te e i visitatori.</p>
+<h3>La soluzione</h3>
+<ul>
+<li>Una funzione pura <code>resolve_mode(peer, headers)</code> decide per <strong>ogni richiesta</strong> se è <code>local</code> o <code>remote</code>. È locale solo se tre segnali concordano: l'indirizzo di chi si connette è di loopback, l'header <code>Host</code> è <code>localhost</code>/127.x/<code>[::1]</code> e non ci sono header di proxy. Nel dubbio è remota.</li>
+<li>Una tabella (<code>LOCAL_ONLY_ROUTES</code>) elenca le rotte riservate al locale; l'<code>Handler</code> le rifiuta con 403 in un punto solo, prima di eseguirle.</li>
+<li><code>/api/state</code> aggiunge il campo <code>mode</code>; la pagina lo scrive in <code>data-mode</code> sull'elemento radice e il CSS nasconde gli elementi marcati <code>data-local-only</code>.</li>
+<li>All'avvio, <code>--host</code> diverso da loopback produce un WARNING.</li>
+<li>Tutto in un file nuovo (<code>deployment.py</code>, solo libreria standard) più poche righe in tre file esistenti.</li>
+</ul>
+<h3>Cosa non cambia</h3>
+<p>Uso locale identico a oggi. Nessuna rotta, formato o test esistente cambia: i test attuali contattano 127.0.0.1 e restano <code>local</code>. Questo report <strong>non</strong> aggiunge autenticazione né separa i dati: vedi sezione 15.</p>
+</section>
+
+<section data-section="problem">
+<h3>Com'è oggi</h3>
+<p><code>app.py</code> serve la pagina e l'API con un <code>ThreadingHTTPServer</code>. L'unica protezione è <code>_same_origin</code> (blocca POST da altri siti nel browser) e il bind di default su 127.0.0.1 (<code>__main__.py</code>, <code>--host</code>). Se l'host cambia, ogni client vede tutto: le sessioni di <code>/api/state</code> sono quelle del proprietario.</p>
+<h3>Cosa può andare storto (letto nel codice)</h3>
+<div class="scroll"><table>
+<tr><th>Rotta</th><th>Perché non dovrebbe essere pubblica</th></tr>
+<tr><td><code>GET /api/export</code></td><td>scarica tutte le conversazioni</td></tr>
+<tr><td><code>GET /api/usage</code></td><td>costi e rastreamento del proprietario</td></tr>
+<tr><td><code>POST /api/model</code></td><td>un visitatore sceglie il modello, quindi il costo</td></tr>
+<tr><td><code>POST /api/session/delete_all</code></td><td>cancella le sessioni di tutti</td></tr>
+<tr><td><code>/api/knowledge/*</code></td><td>basi di conoscenza personali: lettura, modifica, caricamento</td></tr>
+</table></div>
+<h3>La causa</h3>
+<p>Il server non ha il concetto di «da dove arriva la richiesta». <code>tracing/server.py</code> ha già un controllo simile (<code>LOCAL_HOSTS</code>) ma rifiuta tutto ciò che non è locale: qui serve invece servire entrambi i casi dallo stesso processo.</p>
+<h3>Misurato e non misurato</h3>
+<ul>
+<li><strong>Misurato</strong> (Python 3.14.10): <code>ipaddress.ip_address(x).is_loopback</code> è True per <code>127.5.5.5</code>, <code>::1</code> e <code>::ffff:127.0.0.1</code>, False per <code>192.168.1.5</code>, <code>0.0.0.0</code> e <code>fe80::1%eth0</code>; <code>urlsplit("//" + host).hostname</code> toglie la porta e le parentesi di <code>[::1]:8000</code>, mette in minuscolo, lascia il punto finale di <code>LOCALHOST.</code> e solleva <code>ValueError</code> per <code>[::1</code>.</li>
+<li><strong>Assunto</strong>: che i proxy delle piattaforme e i tunnel (ngrok, cloudflared) aggiungano header <code>X-Forwarded-*</code>/<code>Forwarded</code> e mandino l'<code>Host</code> pubblico. Non l'ho provato con nessuno; la regola regge anche se manca uno dei due segnali (basta l'<code>Host</code>).</li>
+</ul>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Obiettivi</h3>
+<ul>
+<li>Riconoscere locale e remoto per richiesta, senza configurazione.</li>
+<li>Chiudere le rotte riservate in remoto e dirlo alla pagina.</li>
+</ul>
+<h3>Non obiettivi</h3>
+<ul>
+<li>Autenticazione, account, permessi per utente.</li>
+<li>Separare i dati (sessioni, memoria, basi) tra pubblico e locale.</li>
+<li>Servire l'app in HTTPS o configurare un deploy.</li>
+</ul>
+<h3>Anti-obiettivi</h3>
+<p>Una richiesta ambigua non deve mai passare per locale; la funzione non deve mai sollevare eccezioni; l'uso locale non deve cambiare di un millisecondo percepibile.</p>
+{{requirements}}
+<div class="box"><strong>ADR:</strong> nessun ADR trovato nel progetto per questo ambito.</div>
+<h3>Contratto preservato</h3>
+<p>Rotte, corpi e risposte esistenti non cambiano. Unico cambiamento osservabile: <code>/api/state</code> ha un campo in più, <code>mode</code>, e in remoto le rotte riservate rispondono 403 con <code>{"error", "mode"}</code>.</p>
+</section>
+
+<section data-section="approaches">
+<h3>Come riconoscere il locale</h3>
+<table>
+<tr><th>Via</th><th>Pro</th><th>Contro</th><th>Verdetto</th></tr>
+<tr><td>Solo l'argomento <code>--host</code> all'avvio</td><td>Semplicissimo</td><td>Un processo su 0.0.0.0 serve te e la rete; un tunnel verso 127.0.0.1 sembra locale</td><td>Troppo semplice: non separa</td></tr>
+<tr><td>Solo l'header <code>Host</code></td><td>Una riga</td><td>L'header lo scrive il client: chi parla con 127.0.0.1 può mettere <code>Host: localhost</code></td><td>Insufficiente da solo</td></tr>
+<tr><td><strong>Tre segnali per richiesta</strong>: peer, Host, assenza di header di proxy</td><td>Ogni segnale copre un buco degli altri (tunnel, rebinding, LAN)</td><td>Un proxy locale che non aggiunge header e riscrive Host a «localhost» passa per locale</td><td><strong>Scelta</strong></td></tr>
+<tr><td>Variabile d'ambiente <code>ALIGHIERO_MODE</code> che forza il remoto</td><td>Interruttore esplicito per chi pubblica</td><td>Una cosa in più da ricordare; nessuno scenario ne ha bisogno</td><td>Previsto nella prima passata, tolto nella seconda</td></tr>
+</table>
+<h3>Come separare</h3>
+<table>
+<tr><th>Via</th><th>Verdetto</th></tr>
+<tr><td>Controllo dentro ogni rotta</td><td>Si dimentica: scartata</td></tr>
+<tr><td><strong>Un controllo all'ingresso dell'Handler + tabella delle rotte riservate</strong></td><td><strong>Scelta</strong>: un punto solo, la lista è un dato</td></tr>
+<tr><td>Due server (uno pubblico, uno locale)</td><td>Separazione più forte ma doppio avvio e doppia configurazione; è la strada se un giorno serve separare anche i dati (sezione 15)</td></tr>
+</table>
+</section>
+
+<section data-section="architecture">
+<h3>File</h3>
+<pre>src/frontend/web/
+├── server/
+│   ├── deployment.py    NUOVO: DeploymentMode, resolve_mode, is_loopback, is_allowed (+ costanti)
+│   ├── app.py           Handler: _mode, _refused; do_GET/do_POST li chiamano; /api/state aggiunge mode
+│   └── __main__.py      main: WARNING se --host non è di loopback
+└── chat/
+    ├── js/main.js       App.render: scrive data-mode sull'elemento radice
+    ├── styles/…         una regola: [data-mode="remote"] [data-local-only] { display: none }
+    └── index.html / js  marcare con data-local-only ciò che è riservato (vedi piano)
+tests/test_deployment_mode.py   NUOVO: funzioni pure + Handler su porta 0</pre>
+<h3>Livelli</h3>
+<p>Due: <code>mode</code> (decide, non conosce HTTP) e <code>edge</code> (Handler, avvio e pagina; usa <code>mode</code>, mai il contrario). La regola esiste per vietare una cosa: che la decisione dipenda da socket o da <code>self.headers</code>, cioè che smetta di essere provabile con stringhe.</p>
+{{layers}}
+<h3>Decisioni tecniche</h3>
+<ul>
+<li><strong>Per richiesta, non all'avvio.</strong> Un solo processo può servire insieme te (127.0.0.1) e la rete; la modalità è una proprietà della richiesta.</li>
+<li><strong>Tre segnali che devono concordare tutti.</strong> Il peer non si falsifica dal client, l'Host sì ma lo smentisce il peer, gli header di proxy segnalano il tunnel anche con peer e Host locali.</li>
+<li><strong>Fallire chiudendo.</strong> Qualsiasi eccezione o valore anomalo è <code>remote</code>; nella pagina, un <code>mode</code> assente è <code>remote</code>.</li>
+<li><strong>Rifiuto prima del corpo.</strong> In <code>do_POST</code> il controllo viene dopo <code>_same_origin</code> e prima di leggere il body.</li>
+<li><strong>I file della pagina non sono gated:</strong> solo <code>/api/…</code> riservate; la pagina deve caricarsi anche in remoto.</li>
+<li><strong>Costanti nel modulo:</strong> <code>LOCAL_ONLY_ROUTES = ("/api/export", "/api/usage", "/api/model", "/api/session/delete_all", "/api/knowledge")</code> e <code>PROXY_HEADERS = ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-real-ip", "via")</code>.</li>
+</ul>
+</section>
+
+<section data-section="flow">
+{{flow:request}}
+<h3>Cosa viaggia</h3>
+<table>
+<tr><th>Passo</th><th>Riceve</th><th>Produce</th></tr>
+<tr><td>Determinare la modalità</td><td><code>client_address[0]</code>, <code>self.headers</code></td><td><code>DeploymentMode</code></td></tr>
+<tr><td>Ammette la rotta?</td><td>modalità, percorso senza query</td><td>sì/no</td></tr>
+<tr><td>Rifiutare</td><td>percorso</td><td>403 <code>{"error", "mode": "remote"}</code> + un WARNING</td></tr>
+<tr><td>Aggiungere <code>mode</code></td><td>stato di <code>ChatService.state()</code></td><td>stato + <code>mode</code></td></tr>
+</table>
+{{flow:page}}
+<h3>Analisi</h3>
+<ul>
+<li><strong>Costi e punti di non ritorno:</strong> la decisione costa microsecondi e viene prima di ogni lavoro (modello, disco, rete): il rifiuto non lascia stato.</li>
+<li><strong>Stato:</strong> nessuno tra le richieste; la modalità si ricalcola ogni volta.</li>
+<li><strong>Concorrenza:</strong> nessun dato condiviso; le funzioni sono pure e <code>ThreadingHTTPServer</code> può chiamarle in parallelo.</li>
+<li><strong>Il rifiuto lato server è la protezione; il CSS è solo estetica:</strong> nascondere un pulsante non chiude una rotta.</li>
+</ul>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Si legge dall'alto: i bordi esistenti (avvio, <code>Handler</code>, pagina) in cima, e sotto il livello <code>mode</code>, nuovo, di sole funzioni pure più un enum. L'idea che organizza tutto: <em>una funzione dice dove sono, un'altra dice cosa mi è permesso lì</em>; l'Handler le chiama e basta.</p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Le tre classi con bordo tratteggiato esistono già (<code>Handler</code>, <code>App</code>, <code>main</code>): sono riportati solo i membri che cambiano. Le funzioni sono scritte come classi con un solo metodo, per mostrare tutto il codice nello stesso diagramma.</p>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:local}}
+<p>Da notare: l'Handler non conosce nessuna regola, passa due valori e riceve un sì o un no.</p>
+{{sequence:remote}}
+<p>Da notare: la rotta non viene mai eseguita; il corpo del POST non viene nemmeno letto. Lo stesso percorso, con una rotta non riservata (<code>/api/chat</code>), proseguirebbe normalmente anche in remoto.</p>
+</section>
+
+<section data-section="errors">
+<p>Nessun nuovo tipo di errore. <code>resolve_mode</code> e <code>is_loopback</code> non sollevano mai: l'input malformato (<code>[::1</code>, Host assente) è trattato come remoto. Il rifiuto non è un'eccezione ma una risposta 403 prevista, il cui unico chiamante possibile (il browser) non ha un'azione da fare se non non chiamarla.</p>
+<table>
+<tr><th>Caso</th><th>Risposta</th><th>Log</th></tr>
+<tr><td>Rotta riservata da remoto</td><td>403 <code>{"error": "not available on a remote server", "mode": "remote"}</code></td><td>WARNING <code>blocked &lt;route&gt;: remote mode</code>, una volta, in <code>Handler._refused</code></td></tr>
+<tr><td>Host malformato/assente</td><td>remoto, nessun errore</td><td>nessuno (è il caso normale di un client sconosciuto)</td></tr>
+<tr><td><code>--host</code> non di loopback</td><td>il server parte</td><td>WARNING all'avvio</td></tr>
+</table>
+<p>Non si logga mai il contenuto delle richieste né gli header (<code>Authorization</code>, cookie); si logga solo il percorso della rotta rifiutata. Nessun retry.</p>
+</section>
+
+<section data-section="usage">
+<h3>Usare</h3>
+<pre># locale: come oggi
+uv run python -m src.frontend.web.server
+# esposto alla rete (WARNING all'avvio): le richieste non da localhost sono "remote"
+uv run python -m src.frontend.web.server --host 0.0.0.0</pre>
+<h3>Provare (costo zero, nessuna rete)</h3>
+<pre>uv run --with pytest python -m pytest tests/test_deployment_mode.py</pre>
+<p>Il file prova: <code>is_loopback</code> (127.0.0.1, ::1, ::ffff:127.0.0.1, localhost, LOCALHOST., 0.0.0.0, 192.168.x, vuoto, <code>None</code>, testo), <code>resolve_mode</code> (gli scenari S1–S6), <code>is_allowed</code> (<code>/api/export</code> sì/no, <code>/api/exported</code> non bloccata) e l'<code>Handler</code> su porta 0 con <code>urllib</code>, come <code>tests/test_agents_api.py</code>.</p>
+<h3>Estendere</h3>
+<table>
+<tr><th>Voglio…</th><th>Faccio…</th><th>Non tocco…</th></tr>
+<tr><td>riservare un'altra rotta al locale</td><td>aggiungo il prefisso a <code>LOCAL_ONLY_ROUTES</code></td><td>Handler, <code>resolve_mode</code></td></tr>
+<tr><td>nascondere un pulsante in remoto</td><td>aggiungo <code>data-local-only</code> all'elemento</td><td>JavaScript</td></tr>
+<tr><td>riconoscere un altro proxy</td><td>aggiungo l'header a <code>PROXY_HEADERS</code></td><td>il resto</td></tr>
+<tr><td>forzare il remoto da configurazione</td><td>non previsto oggi: vedi sezione 15, punto 3</td><td>—</td></tr>
+</table>
+</section>
+
+<section data-section="standards">
+<table>
+<tr><th>Regola</th><th>Come si verifica</th></tr>
+<tr><td>Docstring breve in ogni funzione; nessun commento</td><td>lettura del diff</td></tr>
+<tr><td>Solo libreria standard</td><td><code>deployment.py</code> importa solo <code>ipaddress</code>, <code>enum</code>, <code>urllib.parse</code></td></tr>
+<tr><td>La decisione non conosce HTTP</td><td>il file non importa <code>http.server</code>; lo coprono i test con stringhe</td></tr>
+<tr><td>Il rifiuto è loggato una volta, dove nasce</td><td>un solo <code>logger.warning</code>, in <code>Handler._refused</code></td></tr>
+<tr><td>Testi in italiano nella pagina, errori API in inglese come gli altri</td><td>coerenza con <code>app.py</code></td></tr>
+<tr><td>Il file di test si esegue dal pulsante Play e da <code>python -m pytest</code></td><td>docstring in testa con il comando completo</td></tr>
+</table>
+</section>
+
+<section data-section="patterns">
+<p>Nessun pattern «da catalogo» è necessario: la soluzione è una funzione che decide, una tabella e un controllo. La prima passata aveva Dependency injection (<code>ModeResolver</code> e <code>ModePolicy</code> legati dall'assemblaggio); la seconda l'ha tolta perché senza l'interruttore <code>force_remote</code> nessuno dei due ha più stato.</p>
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>Cosa ha cambiato la seconda passata</h3>
+<p>Da 3 classi nuove + 2 modifiche (<code>make_server</code>) a un file con 1 enum e 3 funzioni, e <code>make_server</code> invariato.</p>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<ol>
+<li><strong>Test prima:</strong> <code>tests/test_deployment_mode.py</code> con i casi S1–S7 sulle funzioni (rosso). <em>Verifica:</em> falliscono per modulo mancante.</li>
+<li><strong><code>deployment.py</code>:</strong> enum, <code>is_loopback</code>, <code>resolve_mode</code>, <code>is_allowed</code>. <em>Verifica:</em> test delle funzioni verdi.</li>
+<li><strong>Handler:</strong> <code>_mode</code>, <code>_refused</code>, chiamate in <code>do_GET</code>/<code>do_POST</code>, <code>mode</code> in <code>/api/state</code>; test su porta 0 (locale → <code>local</code>; con <code>X-Forwarded-For</code> → <code>remote</code> e 403 su <code>/api/export</code>). <em>Verifica:</em> tutti i test esistenti dell'API ancora verdi.</li>
+<li><strong>Avvio:</strong> WARNING se <code>--host</code> non è di loopback. <em>Verifica:</em> <code>main(["--help"])</code> invariato.</li>
+<li><strong>Pagina:</strong> <code>data-mode</code> in <code>App.render</code>, regola CSS, <code>data-local-only</code> sugli elementi di export, uso, modello, cancella tutto e Knowledge (da trovare: nascono in JS, non in <code>index.html</code>). <em>Verifica:</em> test del front esistenti + prova manuale con la pagina aperta da <code>127.0.0.1</code> e dall'IP della LAN.</li>
+</ol>
+<p><strong>Prima di iniziare:</strong> eseguire l'intera suite per avere la base verde.</p>
+<p><strong>Risultato:</strong> <em>da riempire dopo l'implementazione.</em></p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><strong>Quali rotte sono riservate.</strong> Ho scelto: export, usage, cambio modello, cancella tutto, knowledge. Alternativa: includere <code>/api/session/*</code> e la scelta dell'agente. Cambia solo la costante; <code>/api/state</code>, <code>/api/chat</code> e la pagina restano pubbliche.</li>
+<li><strong>I dati non sono separati.</strong> In remoto il visitatore vedrebbe comunque le <em>tue</em> sessioni in <code>/api/state</code> e la chat consuma <em>il tuo</em> credito. Questo report chiude le funzioni, non i dati. Il passo successivo naturale è una cartella dati e una memoria distinte per il pubblico (e probabilmente un limite o un accesso). Lo dico perché è la lacuna più grande rispetto a «un certo livello di separazione».</li>
+<li><strong>Nessun interruttore per forzare il remoto.</strong> Tolto nella seconda passata. Se una piattaforma servisse richieste con Host locale e senza header di proxy, andrebbe aggiunto <code>ALIGHIERO_MODE=remote</code> (≈ 5 righe).</li>
+<li><strong>Un proxy locale che riscrive l'Host a <code>localhost</code> e non aggiunge header sembra locale.</strong> Assunto, non provato con proxy reali; è il limite dei segnali basati sulla richiesta.</li>
+<li><strong>Aprire l'app dal tuo stesso PC con l'IP di LAN</strong> (<code>http://192.168.1.10:8000</code>) la rende remota: l'Host non è di loopback. È voluto, ma può sorprendere.</li>
+<li><strong>Fuori ambito:</strong> <code>tracing/server.py</code> ha una sua lista <code>LOCAL_HOSTS</code>; potrebbe usare <code>is_loopback</code>. Non l'ho toccato.</li>
+<li>Nessun ADR coinvolto; se «la modalità remota» diventa una decisione di prodotto, merita un ADR.</li>
+</ol>
+</section>
+
+<section data-section="convention">
+<p>Cartella: <code>src/docs/AAAA-MM-GG-feature-modalita-locale-remota/</code>, come le altre di <code>src/docs/</code>. <code>index.html</code> è generato da <code>source/</code> e non si modifica a mano. Lo stato passa da «in attesa di approvazione» a «implementato» a lavoro finito; da allora il report non si riscrive: la modifica successiva ha la sua cartella.</p>
+</section>

@@ -122,6 +122,9 @@
 .kb-count { color: var(--muted); font-size: 14px; }
 
 .kb-drop { display: flex; align-items: center; gap: 16px; padding: 22px 22px; border: 1.5px dashed var(--line-strong); border-radius: 16px; background: var(--side); transition: background .12s, border-color .12s; }
+.kb-drop { cursor: pointer; }
+.kb-drop:hover { background: var(--hover); }
+.kb-drop:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .kb-drop-badge { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--active); }
 .kb-drop.is-over .kb-drop-badge { background: var(--link); }
 .kb-drop.is-over .kb-drop-icon { color: #fff; }
