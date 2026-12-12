@@ -67,7 +67,8 @@ class VectorDbTools(ToolGroup):
         """Busca por significado nas bases de conhecimento: os arquivos da tela Knowledge.
 
         Use para perguntas sobre o conteúdo desses arquivos. Só funciona quando o usuário marcou bases no chat, e a
-        busca fica restrita a elas.
+        busca fica restrita a elas. A interface já mostra ao usuário os arquivos consultados: não os liste na resposta,
+        a menos que ele peça.
 
         Args:
             query: o que procurar, em linguagem natural.

@@ -4,7 +4,7 @@ Roda o turno numa thread (`AgentStreamer`) e devolve, por uma fila, os eventos d
 (`StreamEvent.to_dict()`), para o servidor transmiti-los ao navegador em SSE:
   {"kind": "response", "phase": "delta"|"end", "data": {"text", ...}, ...}   texto da resposta (palavra a palavra)
   {"kind": "tool"|"subagent"|"subagent_dynamic"|"skill"|"todos"|"file"|..., "phase": "start"|"end"|"error", "id", "parent_id", "label", ...}
-  {"kind": "run", "phase": "end", "data": {"answer", "sources": [...], "metrics": str, "stats": {...}}}
+  {"kind": "run", "phase": "end", "data": {"answer", "sources": [...], "documents": [...], "metrics": str, "stats": {...}}}
   {"kind": "run", "phase": "error", "error": "..."}      erro do turno (montado aqui)
   {"kind": "notice", "phase": "info", "data": {"message"}}   aviso não fatal (ex.: falha ao gravar a sessão)
 Não existem mais os eventos `step` e `answer`. O fim do fluxo é o `None` na fila."""
@@ -66,6 +66,7 @@ class ChatService:
         self._usage: UsageReport | None = None
         self._audit = TurnAudit()
         self.attachments = getattr(backend, "attachments", None)
+        self.document_sources = getattr(backend, "document_sources", None)
 
     # ------------------------------------------------------------------ estado
     @property
@@ -79,7 +80,7 @@ class ChatService:
             "models": self.model_specs(),
             "suggestions": [list(item) for item in self.backend.spec.suggestions],
             "session": self.memory.session_id,
-            "messages": self._messages_with_files(),
+            "messages": self._messages_with_extras(),
             "sessions": [
                 {"id": s.id, "count": s.count, "updated_at": s.updated_at, "preview": _clip(s.preview, 60), "title": s.title,
                  "starred": s.starred, "folder": s.folder}
@@ -87,30 +88,38 @@ class ChatService:
             ],
         }
 
-    def _messages_with_files(self) -> list[dict[str, Any]]:
-        """Mensagens para a página, com os anexos de cada resposta. `self.messages` (o que vai ao modelo) não muda."""
+    def _messages_with_extras(self) -> list[dict[str, Any]]:
+        """Mensagens para a página, com anexos e arquivos consultados de cada resposta. `self.messages` não muda."""
         messages: list[dict[str, Any]] = [dict(m) for m in self.messages]
-        if self.attachments is None:
+        stores = {"attachments": self.attachments, "documents": self.document_sources}
+        if not any(stores.values()):
             return messages
         try:
             records = self.memory.storage.get_messages(self.memory.session_id)
-            files = self.attachments.for_records([r.id for r in records])
-            for message, record in zip(messages, records):
-                same = message["content"].strip() == record.content
-                if same and message["role"] == "assistant" and record.id in files:
-                    message["attachments"] = files[record.id]
+            ids = [r.id for r in records]
+            for field, store in stores.items():
+                if store is None:
+                    continue
+                found = store.for_records(ids)
+                for message, record in zip(messages, records):
+                    same = message["content"].strip() == record.content
+                    if same and message["role"] == "assistant" and record.id in found:
+                        message[field] = found[record.id]
         except Exception:
-            logger.exception("failed to attach the files to the messages")
+            logger.exception("failed to attach the extras to the messages")
         return messages
 
     def _prune_files(self) -> None:
-        """Apaga os anexos das mensagens que não existem mais."""
-        if self.attachments is None:
+        """Apaga os anexos e os arquivos consultados das mensagens que não existem mais."""
+        stores = [store for store in (self.attachments, self.document_sources) if store is not None]
+        if not stores:
             return
         try:
-            self.attachments.prune({record.id for record in self.memory.storage.get_messages()})
+            ids = {record.id for record in self.memory.storage.get_messages()}
+            for store in stores:
+                store.prune(ids)
         except Exception:
-            logger.exception("failed to clean up the attachments")
+            logger.exception("failed to clean up the files of removed messages")
 
     def model_specs(self) -> list[str]:
         """Modelos oferecidos (os mesmos do /modello da CLI); o atual entra na lista mesmo se não for um deles."""
@@ -175,6 +184,7 @@ class ChatService:
             self.backend = runtime
             self.messages = []
             self.attachments = getattr(runtime, "attachments", None)
+            self.document_sources = getattr(runtime, "document_sources", None)
             self._usage = None
             logger.info("agent changed: %s → %s · new session %s", previous, spec.id, getattr(runtime.memory, "session_id", "?"))
             return None
@@ -390,11 +400,11 @@ class ChatService:
                 raise RuntimeError("the agent returned no response")
             self.messages.append({"role": "assistant", "content": answer})
             files = self._capture(touched, started)
-            self._record(text, answer, replace_last, events, files)
+            self._record(text, answer, replace_last, events, files, res.documents)
             end = run_end or _own_event(EventKind.RUN, Phase.END)
             end["kind"], end["phase"] = str(EventKind.RUN), str(Phase.END)
             end["data"] = {**(end.get("data") or {}), "answer": answer, "sources": res.sources,
-                           "metrics": format_metrics(res.report, res.stats), "attachments": files}
+                           "documents": res.documents, "metrics": format_metrics(res.report, res.stats), "attachments": files}
             events.put(end)
             logger.info("turn finished in %.1f s%s", time.perf_counter() - clock, self._stats_line(res.stats, len(answer), files))
         except Exception as e:
@@ -423,11 +433,12 @@ class ChatService:
             handle.join(STOP_WAIT_SECONDS)
             res = handle.result
             answer = res.answer if (res.answer or "").strip() else "".join(partial.values())
-            data: dict[str, Any] = {"cancelled": True, "answer": answer, "sources": res.sources}
+            data: dict[str, Any] = {"cancelled": True, "answer": answer, "sources": res.sources,
+                                    "documents": res.documents}
             if answer.strip():
                 self.messages.append({"role": "assistant", "content": answer})
                 data["attachments"] = self._capture(touched, started)
-                self._record(text, answer, replace_last, events, data["attachments"])
+                self._record(text, answer, replace_last, events, data["attachments"], res.documents)
             else:
                 self.messages = previous
                 data.update(discarded=True, answer="")
@@ -469,16 +480,17 @@ class ChatService:
         return [meta for meta in files if meta is not None]
 
     def _record(self, text: str, answer: str, replace_last: bool, events: queue.Queue,
-                files: list[dict[str, Any]]) -> None:
-        """Grava a troca na sessão e liga os anexos a ela; falha vira aviso e não derruba a resposta."""
+                files: list[dict[str, Any]], documents: list[dict[str, Any]]) -> None:
+        """Grava a troca na sessão e liga anexos e arquivos consultados a ela; falha vira aviso e não derruba a resposta."""
         try:
             save = self.memory.replace_last_turn if replace_last else self.memory.record_turn
             answer_id = save(text, answer)
-            if self.attachments is not None:
-                if files:
-                    self.attachments.link(answer_id, files)
-                if replace_last:
-                    self._prune_files()
+            if self.attachments is not None and files:
+                self.attachments.link(answer_id, files)
+            if self.document_sources is not None and documents:
+                self.document_sources.link(answer_id, documents)
+            if replace_last:
+                self._prune_files()
         except Exception as e:
             logger.exception("failed to save the session")
             events.put(_own_event(EventKind.NOTICE, Phase.INFO, data={"message": f"saving failed: {e}"}))

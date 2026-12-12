@@ -20,6 +20,14 @@
 .picked-x { color: var(--muted); }
 .tool-btn { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
 .tool-btn:hover, .tool-btn[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.composer-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.mic[hidden], .mic .icon-stop, .mic[data-state="recording"] .icon-mic { display: none; }
+.mic[data-state="recording"] .icon-stop { display: block; }
+.mic[data-state="recording"], .mic[data-state="recording"]:hover { background: var(--brand); color: #fff; box-shadow: 0 0 0 calc(var(--level, 0) * 6px) color-mix(in srgb, var(--brand) 35%, transparent); transition: box-shadow .1s; }
+.mic-status { font-size: 12.5px; color: var(--muted); }
+.mic[data-state="transcribing"] { animation: mic-pulse .8s ease-in-out infinite; cursor: progress; }
+@keyframes mic-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .mic[data-state] { animation: none; } }
 .send { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--brand); color: #fff; }
 .send:hover:not(:disabled) { filter: brightness(1.08); }
 .send:disabled { background: var(--hover); color: var(--faint); }

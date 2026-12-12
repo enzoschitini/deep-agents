@@ -57,7 +57,8 @@ def install(monkeypatch):
 
     def setup(events, *, answer="risposta finale", error=None, gate=None):
         result = SimpleNamespace(state={"messages": []}, answer=answer, report="REPORT", stats="STATS",
-                                 error=error, cancelled=False, sources=[{"url": "u", "title": "t", "domain": "d"}])
+                                 error=error, cancelled=False, sources=[{"url": "u", "title": "t", "domain": "d"}],
+                                 documents=[])
 
         class FakeStreamer:
             def __init__(self, agent, gateway=None, *, options=None, channel=None, sinks=(), tracer=None, origin=None):

@@ -27,7 +27,7 @@ class EventKind(StrEnum):
     FILE = "file"                     # ls/read_file/write_file/edit_file/glob/grep; data.op, data.path
     SUMMARIZATION = "summarization"   # resumo de contexto
     GRAPH_STEP = "graph_step"         # nó concluído (updates); data.node (DEBUG)
-    SOURCES = "sources"               # canal lateral do turno, deduplicado (data.sources)
+    SOURCES = "sources"               # canal lateral do turno (data.sources, data.documents)
     CUSTOM = "custom"                 # get_stream_writer() de tools do usuário (data = payload)
     INTERRUPT = "interrupt"
     NOTICE = "notice"                 # avisos não fatais (data.message)

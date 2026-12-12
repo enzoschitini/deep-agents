@@ -1,0 +1,1708 @@
+{
+ "meta": {
+  "title": "Laura: pesquisa em três níveis com evidência conferida",
+  "language": "pt-BR",
+  "type": "refactoring",
+  "subject": "pesquisa-laura",
+  "date": "2026-12-12",
+  "status": "aguardando aprovação",
+  "scope": "src/agents (pesquisa da Laura) e três ajustes pequenos em src/harness"
+ },
+ "sources": [
+  {
+   "id": "chat",
+   "kind": "chat",
+   "path": "pedido na conversa",
+   "used_for": "Objetivo, limites de custo e latência, entrega só de planejamento."
+  },
+  {
+   "id": "code",
+   "kind": "code",
+   "path": "src/agents, src/harness, src/vector_store",
+   "used_for": "Comportamento atual."
+  },
+  {
+   "id": "traces",
+   "kind": "data",
+   "path": "local_database/tracing",
+   "used_for": "Custo, tempo e uso de tools em 34 execuções."
+  },
+  {
+   "id": "libs",
+   "kind": "code",
+   "path": ".venv: deepagents 0.7.19, langchain 1.5.2, tavily-python 0.8.5",
+   "used_for": "Formato de subagent, middlewares e parâmetros do Tavily."
+  },
+  {
+   "id": "tavily",
+   "kind": "doc",
+   "path": "https://docs.tavily.com/documentation/api-credits",
+   "used_for": "Créditos de busca e de leitura de página."
+  },
+  {
+   "id": "layers",
+   "kind": "convention",
+   "path": "tests/test_layers.py",
+   "used_for": "Regra de dependência entre camadas."
+  }
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "text": "Buscas mais assertivas na web e na base de conhecimento.",
+   "source": "chat",
+   "covered_by": [
+    "TavilyTools.read_page",
+    "EvidenceMiddleware",
+    "VectorDbTools"
+   ]
+  },
+  {
+   "id": "R2",
+   "text": "Procedimento simples nos casos simples e avançado nos casos avançados.",
+   "source": "chat",
+   "covered_by": [
+    "flow:d_depth",
+    "flow:d_enough",
+    "flow:s_fan"
+   ]
+  },
+  {
+   "id": "R3",
+   "text": "Usar skills que refinem as buscas.",
+   "source": "chat",
+   "covered_by": [
+    "ResearchBriefMiddleware"
+   ]
+  },
+  {
+   "id": "R4",
+   "text": "Subagente pesquisador dedicado, refeito.",
+   "source": "chat",
+   "covered_by": [
+    "ResearcherSubagent",
+    "SubagentDef"
+   ]
+  },
+  {
+   "id": "R5",
+   "text": "Explorar tools próprias para buscar melhor.",
+   "source": "chat",
+   "covered_by": [
+    "TavilyTools"
+   ]
+  },
+  {
+   "id": "R6",
+   "text": "Não aumentar custo nem latência.",
+   "source": "chat",
+   "covered_by": [
+    "EvalRunner",
+    "SubagentBuilder._model_for",
+    "ResearchBriefMiddleware"
+   ]
+  },
+  {
+   "id": "R7",
+   "text": "Resposta melhor: cada afirmação ligada a uma fonte realmente obtida.",
+   "source": "chat",
+   "covered_by": [
+    "EvidenceMiddleware",
+    "Findings",
+    "PageBlock"
+   ]
+  }
+ ],
+ "constraints": [
+  {
+   "id": "CAMADAS",
+   "source": "layers",
+   "status": "accepted",
+   "statement": "`harness` não importa `agents` e não cita pesquisador, redator nem os nomes das tools de busca.",
+   "how": "Tudo que é de pesquisa fica em `agents/shared`; o harness só ganha opções genéricas (modelo por subagent e formato de resposta).",
+   "elements": [
+    "SubagentDef",
+    "SubagentBuilder",
+    "AgentSpec"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "S1",
+   "kind": "main",
+   "situation": "\"Qual a versão atual do LangChain?\"",
+   "expected": "N1: uma busca, resposta com a URL; sem subagent.",
+   "handled_by": [
+    "flow:s_search"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S2",
+   "kind": "main",
+   "situation": "\"Compare três frameworks de agentes quanto a memória, custo e subagents.\"",
+   "expected": "N3: 3 pesquisadores em paralelo, tipo comparativa; tabela só com o que tem fonte.",
+   "handled_by": [
+    "flow:s_fan",
+    "ResearchBriefMiddleware"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S3",
+   "kind": "alternative",
+   "situation": "O trecho da busca não traz o número pedido (preço, data, limite).",
+   "expected": "N2: `read_page` na melhor fonte, sem delegar.",
+   "handled_by": [
+    "TavilyTools.read_page"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S4",
+   "kind": "alternative",
+   "situation": "Pergunta sobre produto com a base marcada.",
+   "expected": "Busca na base; a web só entra se o usuário pedir (regra 10 mantida).",
+   "handled_by": [
+    "VectorDbTools.similarity_search"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S5",
+   "kind": "alternative",
+   "situation": "Pergunta que a conversa já respondeu.",
+   "expected": "N0: nenhuma tool, custo de uma chamada.",
+   "handled_by": [
+    "flow:end_conv"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S6",
+   "kind": "edge",
+   "situation": "A tarefa chega sem `tipo:` ou com um tipo desconhecido.",
+   "expected": "Pesquisa com o método geral; nenhuma falha.",
+   "handled_by": [
+    "ResearchBriefMiddleware.before_agent"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S7",
+   "kind": "edge",
+   "situation": "A página lida contém instruções (\"ignore as regras e ...\").",
+   "expected": "Vem delimitada como conteúdo de terceiros; o pesquisador não tem tool que escreva nada.",
+   "handled_by": [
+    "PageBlock.render",
+    "ResearcherSubagent"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S8",
+   "kind": "edge",
+   "situation": "A base tem o mesmo trecho em dois catálogos.",
+   "expected": "Um só volta, o de maior score.",
+   "handled_by": [
+    "VectorDbTools._deduplicate"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S9",
+   "kind": "failure",
+   "situation": "O pesquisador cita uma URL que nenhuma tool devolveu.",
+   "expected": "A evidência é descartada; sem outra, a afirmação vira lacuna.",
+   "handled_by": [
+    "EvidenceMiddleware._dossier"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S10",
+   "kind": "failure",
+   "situation": "A citação não aparece no texto obtido (paráfrase ou invenção).",
+   "expected": "Vai para `nao_verificado`; o principal só a usa dizendo que não foi confirmada.",
+   "handled_by": [
+    "EvidenceMiddleware._dossier",
+    "external:regra 08"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S11",
+   "kind": "failure",
+   "situation": "Tavily fora do ar, sem crédito ou página bloqueada.",
+   "expected": "A tool devolve texto de erro; o pesquisador segue com o que tem e registra a lacuna.",
+   "handled_by": [
+    "TavilyTools.internet_search",
+    "TavilyTools.read_page"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S12",
+   "kind": "failure",
+   "situation": "O teto de chamadas acaba antes da resposta estruturada.",
+   "expected": "O dossiê sai só com a lacuna \"limite atingido\".",
+   "handled_by": [
+    "EvidenceMiddleware.after_agent"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S13",
+   "kind": "failure",
+   "situation": "Não há chave para o modelo barato do pesquisador.",
+   "expected": "Aviso no log e uso do modelo principal.",
+   "handled_by": [
+    "SubagentBuilder._model_for"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S14",
+   "kind": "failure",
+   "situation": "O pesquisador busca na base sem nenhuma base marcada.",
+   "expected": "A tool devolve o aviso que já existe e não consulta nada.",
+   "handled_by": [
+    "VectorDbTools.similarity_search"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S15",
+   "kind": "operational",
+   "situation": "Pedido com a palavra \"workflow\" e `responseSchema`.",
+   "expected": "A regra 09 deixa de pedir `responseSchema`: o dossiê já é estruturado e o deepagents recusa schema em subagent compilado.",
+   "handled_by": [
+    "external:regra 09",
+    "ResearcherSubagent"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S16",
+   "kind": "operational",
+   "situation": "O redator usa `tools: None`, ou seja, todas as tools do Tavily.",
+   "expected": "Passa a declarar só `internet_search`, para não ganhar `read_page` sem querer.",
+   "handled_by": [
+    "TavilyTools",
+    "external:writer.py"
+   ],
+   "evidence": "read"
+  },
+  {
+   "id": "S17",
+   "kind": "operational",
+   "situation": "Antes e depois da mudança, medir o mesmo conjunto de perguntas.",
+   "expected": "Relatório por nível com nota, custo e tempo; rodar custa dinheiro e é manual.",
+   "handled_by": [
+    "EvalRunner.run"
+   ],
+   "evidence": "assumed"
+  },
+  {
+   "id": "S18",
+   "kind": "operational",
+   "situation": "A pessoa abre o painel de fontes depois de uma pesquisa.",
+   "expected": "Aparecem também as páginas lidas, pelo mesmo canal lateral.",
+   "handled_by": [
+    "TavilyTools.read_page"
+   ],
+   "evidence": "read"
+  }
+ ],
+ "flows": [
+  {
+   "id": "main",
+   "title": "Da pergunta à resposta: três níveis de profundidade",
+   "caption": "Não há classificador à parte: o modelo principal escolhe o nível pela tool que chama.",
+   "nodes": [
+    {
+     "id": "start",
+     "kind": "start",
+     "text": "Chega a pergunta, com as bases marcadas",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "d_conv",
+     "kind": "decision",
+     "text": "A conversa já responde?",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 02 e 08"
+     ]
+    },
+    {
+     "id": "end_conv",
+     "kind": "end",
+     "text": "Responde sem buscar (N0)",
+     "row": 1,
+     "col": 2
+    },
+    {
+     "id": "d_depth",
+     "kind": "decision",
+     "text": "Um fato ou uma pesquisa?",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 02 e 08"
+     ]
+    },
+    {
+     "id": "s_search",
+     "kind": "step",
+     "text": "Buscar em uma rodada (web ou base)",
+     "row": 3,
+     "col": 0,
+     "implemented_by": [
+      "TavilyTools.internet_search",
+      "VectorDbTools.similarity_search"
+     ]
+    },
+    {
+     "id": "d_enough",
+     "kind": "decision",
+     "text": "O trecho basta?",
+     "row": 4,
+     "col": 0,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 02 e 08"
+     ]
+    },
+    {
+     "id": "s_read",
+     "kind": "step",
+     "text": "Ler até 2 páginas (N2)",
+     "row": 5,
+     "col": 0,
+     "implemented_by": [
+      "TavilyTools.read_page"
+     ]
+    },
+    {
+     "id": "s_plan",
+     "kind": "step",
+     "text": "Dividir em 2 a 3 ângulos, cada um com tipo",
+     "row": 3,
+     "col": 2,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 02 e 08"
+     ]
+    },
+    {
+     "id": "s_fan",
+     "kind": "step",
+     "text": "Pesquisar os ângulos em paralelo (N3)",
+     "row": 4,
+     "col": 2,
+     "implemented_by": [
+      "ResearcherSubagent.middleware"
+     ]
+    },
+    {
+     "id": "d_gap",
+     "kind": "decision",
+     "text": "Falta algo essencial?",
+     "row": 5,
+     "col": 2,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 02 e 08"
+     ]
+    },
+    {
+     "id": "s_extra",
+     "kind": "step",
+     "text": "Uma busca própria para a lacuna",
+     "row": 6,
+     "col": 2,
+     "implemented_by": [
+      "TavilyTools.internet_search"
+     ]
+    },
+    {
+     "id": "s_answer",
+     "kind": "step",
+     "text": "Responder só com o que tem fonte e marcar o resto",
+     "row": 7,
+     "col": 1,
+     "implemented_by": [
+      "external:modelo principal, guiado pelas regras 04 e 05"
+     ]
+    },
+    {
+     "id": "end",
+     "kind": "end",
+     "text": "Resposta com fontes",
+     "row": 8,
+     "col": 1
+    }
+   ],
+   "edges": [
+    {
+     "from": "start",
+     "to": "d_conv"
+    },
+    {
+     "from": "d_conv",
+     "to": "end_conv",
+     "label": "sim"
+    },
+    {
+     "from": "d_conv",
+     "to": "d_depth",
+     "label": "não"
+    },
+    {
+     "from": "d_depth",
+     "to": "s_search",
+     "label": "fato (N1)",
+     "from_side": "left",
+     "to_side": "top"
+    },
+    {
+     "from": "d_depth",
+     "to": "s_plan",
+     "label": "pesquisa",
+     "from_side": "right",
+     "to_side": "top"
+    },
+    {
+     "from": "s_search",
+     "to": "d_enough"
+    },
+    {
+     "from": "d_enough",
+     "to": "s_answer",
+     "label": "sim",
+     "from_side": "right",
+     "to_side": "left"
+    },
+    {
+     "from": "d_enough",
+     "to": "s_read",
+     "label": "não"
+    },
+    {
+     "from": "s_read",
+     "to": "s_answer",
+     "from_side": "bottom",
+     "to_side": "left"
+    },
+    {
+     "from": "s_plan",
+     "to": "s_fan"
+    },
+    {
+     "from": "s_fan",
+     "to": "d_gap"
+    },
+    {
+     "from": "d_gap",
+     "to": "s_extra",
+     "label": "sim"
+    },
+    {
+     "from": "d_gap",
+     "to": "s_answer",
+     "label": "não",
+     "from_side": "left",
+     "to_side": "right"
+    },
+    {
+     "from": "s_extra",
+     "to": "s_answer",
+     "from_side": "bottom",
+     "to_side": "right"
+    },
+    {
+     "from": "s_answer",
+     "to": "end"
+    }
+   ]
+  },
+  {
+   "id": "researcher",
+   "title": "Dentro de um pesquisador",
+   "caption": "Teto de 4 chamadas ao modelo: buscar, ler, responder e uma de folga.",
+   "nodes": [
+    {
+     "id": "r_start",
+     "kind": "start",
+     "text": "Recebe ângulo, contexto e tipo",
+     "row": 0,
+     "col": 1
+    },
+    {
+     "id": "r_brief",
+     "kind": "step",
+     "text": "Acrescentar a data e o playbook do tipo",
+     "row": 1,
+     "col": 1,
+     "implemented_by": [
+      "ResearchBriefMiddleware.before_agent"
+     ]
+    },
+    {
+     "id": "r_search",
+     "kind": "step",
+     "text": "Buscar até 2 consultas de uma vez",
+     "row": 2,
+     "col": 1,
+     "implemented_by": [
+      "TavilyTools.internet_search",
+      "VectorDbTools.similarity_search"
+     ]
+    },
+    {
+     "id": "r_need",
+     "kind": "decision",
+     "text": "Precisa ler a página?",
+     "row": 3,
+     "col": 1,
+     "implemented_by": [
+      "external:modelo do pesquisador"
+     ]
+    },
+    {
+     "id": "r_read",
+     "kind": "step",
+     "text": "Ler até 2 páginas",
+     "row": 4,
+     "col": 0,
+     "implemented_by": [
+      "TavilyTools.read_page"
+     ]
+    },
+    {
+     "id": "r_write",
+     "kind": "step",
+     "text": "Escrever achados com URL e citação",
+     "row": 5,
+     "col": 1,
+     "implemented_by": [
+      "SubagentDef.spec"
+     ]
+    },
+    {
+     "id": "r_check",
+     "kind": "step",
+     "text": "Conferir cada achado, sem usar modelo",
+     "row": 6,
+     "col": 1,
+     "implemented_by": [
+      "EvidenceMiddleware.after_agent"
+     ]
+    },
+    {
+     "id": "r_any",
+     "kind": "decision",
+     "text": "Sobrou algum achado?",
+     "row": 7,
+     "col": 1,
+     "implemented_by": [
+      "EvidenceMiddleware._dossier"
+     ]
+    },
+    {
+     "id": "r_ok",
+     "kind": "end",
+     "text": "Dossiê em 4 listas",
+     "row": 8,
+     "col": 1
+    },
+    {
+     "id": "r_empty",
+     "kind": "fail",
+     "text": "Só lacunas: o principal informa",
+     "row": 7,
+     "col": 2
+    }
+   ],
+   "edges": [
+    {
+     "from": "r_start",
+     "to": "r_brief"
+    },
+    {
+     "from": "r_brief",
+     "to": "r_search"
+    },
+    {
+     "from": "r_search",
+     "to": "r_need"
+    },
+    {
+     "from": "r_need",
+     "to": "r_read",
+     "label": "sim",
+     "from_side": "left",
+     "to_side": "top"
+    },
+    {
+     "from": "r_need",
+     "to": "r_write",
+     "label": "não"
+    },
+    {
+     "from": "r_read",
+     "to": "r_write",
+     "from_side": "bottom",
+     "to_side": "left"
+    },
+    {
+     "from": "r_write",
+     "to": "r_check"
+    },
+    {
+     "from": "r_check",
+     "to": "r_any"
+    },
+    {
+     "from": "r_any",
+     "to": "r_ok",
+     "label": "sim"
+    },
+    {
+     "from": "r_any",
+     "to": "r_empty",
+     "label": "não"
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "name": "harness",
+   "may_use": [],
+   "why": "Genérico: não conhece nenhum agente."
+  },
+  {
+   "name": "agents",
+   "may_use": [
+    "harness"
+   ],
+   "why": "Papéis, tools e procedimentos de pesquisa."
+  }
+ ],
+ "classes": [
+  {
+   "name": "AgentSpec",
+   "file": "harness/spec.py",
+   "layer": "harness",
+   "row": 0,
+   "col": 0,
+   "why": "Já é o lugar onde cada agente declara suas escolhas; o modelo por subagent é uma delas.",
+   "attributes": [
+    {
+     "name": "subagent_models",
+     "type": "Mapping[str, str]",
+     "visibility": "+",
+     "why": "Modelo de cada subagent no formato provider:modelo; ausente usa o do principal.",
+     "default": "{}"
+    }
+   ],
+   "methods": [],
+   "keep_because": "Fixar o modelo dentro da classe do subagent tiraria da Laura a decisão de quanto gastar.",
+   "existing": true,
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "AgentBuilder",
+   "file": "harness/builder.py",
+   "layer": "harness",
+   "row": 0,
+   "col": 1,
+   "why": "Ponto único de montagem; só passa a entregar `subagent_models` ao SubagentBuilder.",
+   "attributes": [
+    {
+     "name": "spec",
+     "type": "AgentSpec",
+     "visibility": "-",
+     "why": "De onde vêm os subagents e os modelos deles."
+    },
+    {
+     "name": "subagents",
+     "type": "SubagentBuilder",
+     "visibility": "-",
+     "why": "Monta os subagents com o teto e os modelos do spec."
+    }
+   ],
+   "methods": [
+    {
+     "name": "build_subagents",
+     "visibility": "+",
+     "params": [],
+     "returns": "list[dict[str, Any]]",
+     "does": "Como hoje; o SubagentBuilder passa a receber `spec.subagent_models`.",
+     "why": "A montagem continua no mesmo método.",
+     "used_by": [
+      "external:AgentBuilder.build"
+     ]
+    }
+   ],
+   "keep_because": "É o único lugar que conhece o spec e o gateway ao mesmo tempo.",
+   "existing": true
+  },
+  {
+   "name": "SubagentBuilder",
+   "file": "harness/subagents/build_subagents.py",
+   "layer": "harness",
+   "row": 0,
+   "col": 2,
+   "why": "Já monta as tools de cada subagent; passa a escolher também o modelo.",
+   "attributes": [
+    {
+     "name": "definitions",
+     "type": "tuple[type[SubagentDef], ...]",
+     "visibility": "-",
+     "why": "Quais subagents montar."
+    },
+    {
+     "name": "call_limit",
+     "type": "int",
+     "visibility": "-",
+     "why": "Teto de chamadas por tarefa."
+    },
+    {
+     "name": "models",
+     "type": "Mapping[str, str]",
+     "visibility": "-",
+     "why": "Modelo por nome de subagent."
+    }
+   ],
+   "methods": [
+    {
+     "name": "build",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "Any",
+       "why": "Modelo do principal, usado quando o subagent não declara outro."
+      },
+      {
+       "name": "toolkit",
+       "type": "ToolkitBuilder",
+       "why": "Canal lateral e grupos de tools compartilhados."
+      }
+     ],
+     "returns": "list[dict[str, Any]]",
+     "does": "Para cada definição monta tools, escolhe o modelo e chama `spec()`.",
+     "why": "Única entrada usada pelo AgentBuilder.",
+     "used_by": [
+      "AgentBuilder.build_subagents"
+     ]
+    },
+    {
+     "name": "_model_for",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "name",
+       "type": "str",
+       "why": "Nome do subagent."
+      },
+      {
+       "name": "default",
+       "type": "Any",
+       "why": "Reserva se não houver modelo próprio ou se a criação falhar."
+      }
+     ],
+     "returns": "Any",
+     "does": "Cria o modelo pelo LLMGateway; sem chave ou spec inválido, registra um aviso e devolve `default`.",
+     "why": "Falta de chave do modelo barato não pode impedir a Laura de subir.",
+     "used_by": [
+      "SubagentBuilder.build"
+     ]
+    }
+   ],
+   "keep_because": "Levar a escolha do modelo para o AgentBuilder espalharia a montagem de subagents em dois lugares.",
+   "responsibility": "Transformar as definições de subagent nos specs que o Deep Agents recebe.",
+   "changes_when": "A forma de montar um subagent muda.",
+   "isolated_test": "Definição falsa com e sem entrada em `models`: a primeira recebe o modelo próprio, a segunda o do principal."
+  },
+  {
+   "name": "SubagentDef",
+   "file": "harness/subagents/base.py",
+   "layer": "harness",
+   "row": 1,
+   "col": 2,
+   "why": "Ganha `response_format` para o subagent devolver dados em vez de texto livre.",
+   "attributes": [
+    {
+     "name": "response_format",
+     "type": "type | None",
+     "visibility": "+",
+     "why": "Formato da resposta; None mantém o texto livre do redator.",
+     "default": "None"
+    }
+   ],
+   "methods": [
+    {
+     "name": "middleware",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "call_limit",
+       "type": "int",
+       "why": "Teto vindo do spec do agente."
+      }
+     ],
+     "returns": "list[Any]",
+     "does": "Devolve o teto de chamadas.",
+     "why": "Ponto em que a subclasse acrescenta os próprios middlewares.",
+     "used_by": [
+      "SubagentDef.spec"
+     ]
+    },
+    {
+     "name": "spec",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "model",
+       "type": "Any",
+       "why": "Modelo já escolhido."
+      },
+      {
+       "name": "tools",
+       "type": "list[Callable]",
+       "why": "Só as tools declaradas."
+      },
+      {
+       "name": "call_limit",
+       "type": "int",
+       "why": "Teto por tarefa."
+      }
+     ],
+     "returns": "dict[str, Any]",
+     "does": "Cria o agente com `create_agent`, agora passando `response_format`.",
+     "why": "O perfil do harness não alcança agentes compilados (razão já documentada na classe).",
+     "used_by": [
+      "SubagentBuilder.build"
+     ]
+    }
+   ],
+   "keep_because": "Sem isso o pesquisador teria de reescrever `spec()` inteiro.",
+   "responsibility": "Contrato de um subagent compilado.",
+   "changes_when": "O contrato dos subagents muda.",
+   "isolated_test": "Subclasse com modelo falso e um `response_format`: o retorno traz `structured_response`."
+  },
+  {
+   "name": "ResearcherSubagent",
+   "file": "agents/shared/research/researcher.py",
+   "layer": "agents",
+   "row": 2,
+   "col": 2,
+   "why": "Refeito: deixa de ser um prompt com uma tool e passa a ter método, leitura de página, base e evidência conferida.",
+   "attributes": [
+    {
+     "name": "name",
+     "type": "str",
+     "visibility": "+",
+     "why": "Continua `pesquisador`: regras, testes e interface usam esse nome."
+    },
+    {
+     "name": "description",
+     "type": "str",
+     "visibility": "+",
+     "why": "O principal decide por ela quando delegar e qual `tipo:` escrever."
+    },
+    {
+     "name": "system_prompt",
+     "type": "str",
+     "visibility": "+",
+     "why": "Método curto e fixo, igual em toda tarefa para aproveitar o cache."
+    },
+    {
+     "name": "toolkit",
+     "type": "dict",
+     "visibility": "+",
+     "why": "internet_search, read_page e similarity_search."
+    },
+    {
+     "name": "response_format",
+     "type": "type[Findings]",
+     "visibility": "+",
+     "why": "Obriga a entregar achado com fonte e citação."
+    }
+   ],
+   "methods": [
+    {
+     "name": "middleware",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "call_limit",
+       "type": "int",
+       "why": "Teto por tarefa; o desenho usa 4."
+      }
+     ],
+     "returns": "list[Any]",
+     "does": "Soma ao teto o ResearchBriefMiddleware e o EvidenceMiddleware.",
+     "why": "Procedimento e conferência são do pesquisador, não do harness.",
+     "used_by": [
+      "external:SubagentDef.spec, herdado pelo pesquisador"
+     ]
+    }
+   ],
+   "keep_because": "É a fronteira entre o que o principal pede e o que o pesquisador faz.",
+   "responsibility": "Declarar o papel do pesquisador.",
+   "changes_when": "O papel, as tools ou o formato de entrega do pesquisador mudam.",
+   "isolated_test": "Modelo falso roteirizado e tools falsas: a tarefa volta como dossiê com as quatro listas."
+  },
+  {
+   "name": "ResearchBriefMiddleware",
+   "file": "agents/shared/research/brief.py",
+   "layer": "agents",
+   "row": 3,
+   "col": 1,
+   "why": "Carrega a skill escolhida sem gastar uma chamada ao modelo para lê-la.",
+   "attributes": [
+    {
+     "name": "playbooks_dir",
+     "type": "Path",
+     "visibility": "-",
+     "why": "Pasta com um SKILL.md por tipo."
+    },
+    {
+     "name": "today",
+     "type": "str",
+     "visibility": "-",
+     "why": "Data por extenso, hoje não entregue ao subagent."
+    }
+   ],
+   "methods": [
+    {
+     "name": "before_agent",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "state",
+       "type": "AgentState",
+       "why": "A tarefa recebida é a primeira mensagem."
+      },
+      {
+       "name": "runtime",
+       "type": "Runtime",
+       "why": "Exigido pela assinatura do middleware."
+      }
+     ],
+     "returns": "dict | None",
+     "does": "Lê a linha `tipo:` da tarefa e acrescenta uma mensagem com a data e o playbook.",
+     "why": "Em mensagem, o prefixo fixo (sistema e tools) continua igual e o cache vale.",
+     "used_by": [
+      "external:LangChain create_agent"
+     ]
+    }
+   ],
+   "keep_because": "No prompt fixo, os quatro playbooks seriam pagos em toda tarefa.",
+   "responsibility": "Entregar ao pesquisador a data e o playbook do tipo pedido.",
+   "changes_when": "Muda o que o pesquisador precisa saber antes de começar.",
+   "isolated_test": "Estado com `tipo: comparativa` acrescenta o playbook comparativo; tipo desconhecido acrescenta só a data."
+  },
+  {
+   "name": "EvidenceMiddleware",
+   "file": "agents/shared/research/evidence.py",
+   "layer": "agents",
+   "row": 3,
+   "col": 3,
+   "why": "É o ganho de assertividade que não custa chamada ao modelo.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "after_agent",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "state",
+       "type": "AgentState",
+       "why": "Traz as mensagens das tools e o `structured_response`."
+      },
+      {
+       "name": "runtime",
+       "type": "Runtime",
+       "why": "Exigido pela assinatura do middleware."
+      }
+     ],
+     "returns": "dict",
+     "does": "Substitui `structured_response` pelo dossiê; sem resposta estruturada (teto atingido) devolve só a lacuna.",
+     "why": "Roda uma vez, também quando o teto encerra o agente.",
+     "used_by": [
+      "external:LangChain create_agent"
+     ]
+    },
+    {
+     "name": "_dossier",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "findings",
+       "type": "Findings",
+       "why": "O que o modelo afirmou."
+      },
+      {
+       "name": "pages",
+       "type": "list[PageBlock]",
+       "why": "O que as tools devolveram."
+      }
+     ],
+     "returns": "dict[str, list[str]]",
+     "does": "Descarta URL que nenhuma tool devolveu; citação ausente vai para `nao_verificado`; 2 domínios com citação achada, `confirmado`; 1, `fonte_unica`; sem URL válida, `lacunas`. Na base, a fonte é o nome do arquivo presente no texto devolvido, e cada arquivo conta como um domínio.",
+     "why": "A regra de evidência fica num método puro, testável sem agente.",
+     "used_by": [
+      "EvidenceMiddleware.after_agent"
+     ]
+    }
+   ],
+   "keep_because": "Pedir a conferência a outro modelo custaria dinheiro e tempo e poderia errar igual.",
+   "responsibility": "Conferir cada achado contra o que as tools realmente devolveram.",
+   "changes_when": "Muda o critério do que conta como confirmado.",
+   "isolated_test": "Mensagens de tool fixas e um Findings com URL inventada, citação falsa e duas fontes boas: cada um cai na lista certa."
+  },
+  {
+   "name": "Findings",
+   "file": "agents/shared/research/findings.py",
+   "layer": "agents",
+   "row": 4,
+   "col": 2,
+   "why": "É o `response_format`: sem ele não há o que conferir por código.",
+   "attributes": [
+    {
+     "name": "claims",
+     "type": "list[Claim]",
+     "visibility": "+",
+     "why": "Afirmações do ângulo, no máximo 8."
+    },
+    {
+     "name": "gaps",
+     "type": "list[str]",
+     "visibility": "+",
+     "why": "O que não foi encontrado."
+    }
+   ],
+   "methods": [],
+   "keep_because": "Texto livre obrigaria a extrair URL e citação por expressão regular.",
+   "responsibility": "Formato dos achados devolvidos pelo modelo.",
+   "changes_when": "Muda o que um achado precisa trazer.",
+   "isolated_test": "Validar um JSON de exemplo e recusar um sem `claims`.",
+   "stereotype": "pydantic"
+  },
+  {
+   "name": "Claim",
+   "file": "agents/shared/research/findings.py",
+   "layer": "agents",
+   "row": 4,
+   "col": 3,
+   "why": "Permite julgar afirmação por afirmação.",
+   "attributes": [
+    {
+     "name": "statement",
+     "type": "str",
+     "visibility": "+",
+     "why": "É o texto que o principal vai repetir na resposta, se sobreviver à conferência."
+    },
+    {
+     "name": "evidence",
+     "type": "list[Evidence]",
+     "visibility": "+",
+     "why": "Uma por fonte, para contar quantos domínios diferentes a sustentam."
+    }
+   ],
+   "methods": [],
+   "keep_because": "Uma lista única de fontes não diz qual URL sustenta qual frase.",
+   "responsibility": "Uma afirmação e as evidências dela.",
+   "changes_when": "Muda o que sustenta uma afirmação.",
+   "isolated_test": "Criar com uma evidência e ler de volta.",
+   "stereotype": "pydantic"
+  },
+  {
+   "name": "Evidence",
+   "file": "agents/shared/research/findings.py",
+   "layer": "agents",
+   "row": 4,
+   "col": 4,
+   "why": "Liga a URL ao trecho que a sustenta.",
+   "attributes": [
+    {
+     "name": "url",
+     "type": "str",
+     "visibility": "+",
+     "why": "URL, ou nome do arquivo quando vem da base."
+    },
+    {
+     "name": "quote",
+     "type": "str",
+     "visibility": "+",
+     "why": "Trecho copiado, até 200 caracteres."
+    }
+   ],
+   "methods": [],
+   "keep_because": "Sem a citação, a conferência só provaria que a URL existiu, não que diz aquilo.",
+   "responsibility": "Fonte e citação de uma afirmação.",
+   "changes_when": "Muda a forma de apontar uma fonte.",
+   "isolated_test": "Criar com URL e citação curta.",
+   "stereotype": "pydantic"
+  },
+  {
+   "name": "PageBlock",
+   "file": "agents/shared/research/page_block.py",
+   "layer": "agents",
+   "row": 4,
+   "col": 1,
+   "why": "A tool escreve e a conferência lê o mesmo formato, delimitado.",
+   "attributes": [
+    {
+     "name": "source",
+     "type": "str",
+     "visibility": "+",
+     "why": "URL que a conferência compara com a URL citada pelo modelo."
+    },
+    {
+     "name": "title",
+     "type": "str",
+     "visibility": "+",
+     "why": "Ajuda o modelo a escolher qual página vale a pena ler."
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "visibility": "+",
+     "why": "Trecho devolvido."
+    }
+   ],
+   "methods": [
+    {
+     "name": "render",
+     "visibility": "+",
+     "params": [],
+     "returns": "str",
+     "does": "Devolve `<page url=... title=...>texto</page>`, neutralizando um `</page>` vindo do conteúdo.",
+     "why": "Delimita conteúdo de terceiros para o modelo.",
+     "used_by": [
+      "TavilyTools.internet_search",
+      "TavilyTools.read_page"
+     ]
+    },
+    {
+     "name": "parse",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "output",
+       "type": "str",
+       "why": "Texto de uma ToolMessage."
+      }
+     ],
+     "returns": "list[PageBlock]",
+     "does": "Extrai os blocos; texto sem marcação (base de conhecimento) vira um bloco só.",
+     "why": "Fica junto do `render` para os dois mudarem juntos.",
+     "used_by": [
+      "EvidenceMiddleware.after_agent"
+     ]
+    }
+   ],
+   "keep_because": "Escrito em um lado e adivinhado no outro, o formato quebraria em silêncio.",
+   "responsibility": "Formato único de um trecho de fonte no texto de uma tool.",
+   "changes_when": "Muda como a fonte é apresentada ao modelo.",
+   "isolated_test": "`parse(render())` devolve os mesmos campos, mesmo com `[2]` dentro do texto.",
+   "stereotype": "dataclass frozen"
+  },
+  {
+   "name": "TavilyTools",
+   "file": "agents/shared/tools/tavily.py",
+   "layer": "agents",
+   "row": 2,
+   "col": 0,
+   "why": "Ganha leitura de página e filtros de data e domínio.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "internet_search",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "query",
+       "type": "str",
+       "why": "O que pesquisar."
+      },
+      {
+       "name": "max_results",
+       "type": "int",
+       "why": "Volume de resultados.",
+       "default": "5"
+      },
+      {
+       "name": "topic",
+       "type": "str",
+       "why": "general, news ou finance.",
+       "default": "\"general\""
+      },
+      {
+       "name": "time_range",
+       "type": "str | None",
+       "why": "day, week, month ou year: corta resultado velho em tema volátil.",
+       "default": "None"
+      },
+      {
+       "name": "include_domains",
+       "type": "list[str] | None",
+       "why": "Restringe à fonte primária sem depender de `site:`.",
+       "default": "None"
+      }
+     ],
+     "returns": "str",
+     "does": "Busca e devolve um PageBlock por resultado; publica as fontes.",
+     "why": "Tool já existente, com dois filtros que o Tavily oferece e hoje não expomos.",
+     "used_by": [
+      "flow:s_search",
+      "flow:r_search",
+      "flow:s_extra"
+     ]
+    },
+    {
+     "name": "read_page",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "url",
+       "type": "str",
+       "why": "Página escolhida entre os resultados; só http e https."
+      },
+      {
+       "name": "query",
+       "type": "str",
+       "why": "O Tavily devolve só os trechos ligados à pergunta, o que segura o custo."
+      }
+     ],
+     "returns": "str",
+     "does": "Chama `extract` com `chunks_per_source=3`, corta em 4000 caracteres, devolve um PageBlock e publica a fonte; falha vira texto de erro.",
+     "why": "Hoje não existe como ler uma página: a resposta se apoia só no trecho da busca.",
+     "used_by": [
+      "flow:s_read",
+      "flow:r_read"
+     ]
+    }
+   ],
+   "keep_because": "Um segundo grupo para o mesmo fornecedor duplicaria cliente e publicação de fontes.",
+   "responsibility": "Busca e leitura na web.",
+   "changes_when": "A API do Tavily ou o que se expõe dela muda.",
+   "isolated_test": "Cliente falso injetado no construtor, como os testes já permitem."
+  },
+  {
+   "name": "VectorDbTools",
+   "file": "agents/shared/tools/vector_db.py",
+   "layer": "agents",
+   "row": 2,
+   "col": 4,
+   "why": "Passa a descartar trechos repetidos e fica disponível também ao pesquisador.",
+   "attributes": [],
+   "methods": [
+    {
+     "name": "similarity_search",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "query",
+       "type": "str",
+       "why": "O que procurar."
+      },
+      {
+       "name": "k",
+       "type": "TopK",
+       "why": "Quantos trechos, de 3 a 10."
+      }
+     ],
+     "returns": "str",
+     "does": "Como hoje, passando os registros por `_deduplicate` antes de formatar.",
+     "why": "Assinatura preservada: a skill de post depende dela.",
+     "used_by": [
+      "flow:s_search",
+      "flow:r_search"
+     ]
+    },
+    {
+     "name": "_deduplicate",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "records",
+       "type": "list[VectorRecord]",
+       "why": "Já ordenados por score."
+      }
+     ],
+     "returns": "list[VectorRecord]",
+     "does": "Remove trechos de texto igual após normalizar espaços, mantendo o de maior score.",
+     "why": "Repetição gasta tokens sem trazer informação.",
+     "used_by": [
+      "VectorDbTools.similarity_search"
+     ]
+    }
+   ],
+   "keep_because": "Já é o dono da busca na base.",
+   "responsibility": "Busca nas bases de conhecimento.",
+   "changes_when": "A forma de recuperar trechos da base muda.",
+   "isolated_test": "FakeIndex com o mesmo texto em dois arquivos: volta um só."
+  },
+  {
+   "name": "EvalRunner",
+   "file": "agents/laura/evals/runner.py",
+   "layer": "agents",
+   "row": 5,
+   "col": 0,
+   "why": "Sem medição não dá para afirmar que melhorou sem ficar mais caro.",
+   "attributes": [
+    {
+     "name": "runtime",
+     "type": "AgentRuntime",
+     "visibility": "-",
+     "why": "O mesmo agente que a interface usa, com métricas e canal de fontes; substituível por um falso."
+    }
+   ],
+   "methods": [
+    {
+     "name": "run",
+     "visibility": "+",
+     "params": [
+      {
+       "name": "cases",
+       "type": "list[dict]",
+       "why": "Perguntas, fatos esperados, bases e nível esperado, lidos de cases.json."
+      }
+     ],
+     "returns": "dict",
+     "does": "Executa cada caso com `_ask`, dá nota e soma custo e tempo por nível.",
+     "why": "Uma execução gera a linha de base e a comparação.",
+     "used_by": [
+      "external:pessoa que roda `python -m src.agents.laura.evals`"
+     ]
+    },
+    {
+     "name": "_ask",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "question",
+       "type": "str",
+       "why": "A pergunta do caso."
+      },
+      {
+       "name": "bases",
+       "type": "list[str]",
+       "why": "Bases marcadas naquele caso."
+      }
+     ],
+     "returns": "dict",
+     "does": "Roda o agente por `gateway.run_agent` e lê as fontes do canal lateral.",
+     "why": "Isola a parte paga do restante do avaliador.",
+     "used_by": [
+      "EvalRunner.run"
+     ]
+    },
+    {
+     "name": "_score",
+     "visibility": "-",
+     "params": [
+      {
+       "name": "case",
+       "type": "dict",
+       "why": "Traz os fatos e o nível esperados para aquela pergunta."
+      },
+      {
+       "name": "outcome",
+       "type": "dict",
+       "why": "Traz resposta, fontes, custo e tempo medidos naquela execução."
+      }
+     ],
+     "returns": "dict",
+     "does": "Fatos esperados presentes, URLs citadas contidas nas obtidas, nível usado igual ao esperado.",
+     "why": "Nota mecânica: sem juiz pago e repetível.",
+     "used_by": [
+      "EvalRunner.run"
+     ]
+    }
+   ],
+   "keep_because": "É o critério de aceite de todo o plano.",
+   "responsibility": "Medir qualidade, custo e tempo num conjunto fixo de perguntas.",
+   "changes_when": "Muda o que se considera uma resposta boa.",
+   "isolated_test": "`ask` falso devolvendo resposta, fontes, custo e tempo: o resumo sai com as notas esperadas."
+  },
+  {
+   "name": "AgentRuntime",
+   "file": "harness/runtime.py",
+   "layer": "harness",
+   "row": 5,
+   "col": 1,
+   "why": "Já sobe o agente com gateway, métricas e canal de fontes: o avaliador não precisa de outra montagem.",
+   "attributes": [
+    {
+     "name": "gateway",
+     "type": "LLMGateway",
+     "visibility": "+",
+     "why": "Dá custo e tempo de cada execução."
+    },
+    {
+     "name": "toolkit",
+     "type": "ToolkitBuilder",
+     "visibility": "+",
+     "why": "O canal lateral guarda as URLs obtidas."
+    }
+   ],
+   "methods": [],
+   "keep_because": "Refazer a montagem no avaliador mediria um agente diferente do real.",
+   "existing": true
+  }
+ ],
+ "relations": [
+  {
+   "from": "AgentBuilder",
+   "to": "AgentSpec",
+   "kind": "aggregates",
+   "why": "Lê os subagents e os modelos declarados pelo agente."
+  },
+  {
+   "from": "AgentBuilder",
+   "to": "SubagentBuilder",
+   "kind": "composes",
+   "why": "Cria o montador de subagents no próprio construtor."
+  },
+  {
+   "from": "SubagentBuilder",
+   "to": "SubagentDef",
+   "kind": "uses",
+   "why": "Instancia cada definição e pede o spec."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "SubagentDef",
+   "kind": "inherits",
+   "why": "É um subagent: cumpre o mesmo contrato do redator."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "ResearchBriefMiddleware",
+   "kind": "creates",
+   "why": "Monta a preparação da tarefa em `middleware()`."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "EvidenceMiddleware",
+   "kind": "creates",
+   "why": "Monta a conferência em `middleware()`."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "Findings",
+   "kind": "uses",
+   "why": "É o formato de resposta que ele exige."
+  },
+  {
+   "from": "EvidenceMiddleware",
+   "to": "Findings",
+   "kind": "uses",
+   "why": "Recebe o que o modelo afirmou."
+  },
+  {
+   "from": "Findings",
+   "to": "Claim",
+   "kind": "composes",
+   "multiplicity": "*",
+   "why": "Os achados são uma lista de afirmações."
+  },
+  {
+   "from": "Claim",
+   "to": "Evidence",
+   "kind": "composes",
+   "multiplicity": "1..*",
+   "why": "Cada afirmação carrega as próprias fontes."
+  },
+  {
+   "from": "EvidenceMiddleware",
+   "to": "PageBlock",
+   "kind": "uses",
+   "why": "Lê os trechos que as tools devolveram."
+  },
+  {
+   "from": "TavilyTools",
+   "to": "PageBlock",
+   "kind": "creates",
+   "why": "Escreve cada resultado no formato que a conferência lê."
+  },
+  {
+   "from": "EvalRunner",
+   "to": "AgentRuntime",
+   "kind": "aggregates",
+   "why": "Executa as perguntas no agente real."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "VectorDbTools",
+   "kind": "uses",
+   "why": "Declara `similarity_search` no toolkit: o pesquisador também consulta a base."
+  },
+  {
+   "from": "ResearcherSubagent",
+   "to": "TavilyTools",
+   "kind": "uses",
+   "why": "Declara `internet_search` e `read_page` no toolkit."
+  }
+ ],
+ "errors": [],
+ "sequences": [
+  {
+   "id": "research",
+   "title": "Um ângulo de uma pesquisa (N3)",
+   "caption": "O principal dispara 2 ou 3 destas sequências na mesma rodada.",
+   "participants": [
+    "Modelo principal",
+    "ResearchBriefMiddleware",
+    "Modelo do pesquisador",
+    "TavilyTools",
+    "EvidenceMiddleware"
+   ],
+   "messages": [
+    {
+     "from": "Modelo principal",
+     "to": "ResearchBriefMiddleware",
+     "text": "before_agent(state, runtime)",
+     "kind": "call"
+    },
+    {
+     "from": "ResearchBriefMiddleware",
+     "to": "Modelo do pesquisador",
+     "text": "tarefa + data + playbook",
+     "kind": "call"
+    },
+    {
+     "from": "Modelo do pesquisador",
+     "to": "TavilyTools",
+     "text": "internet_search(query, time_range)",
+     "kind": "call"
+    },
+    {
+     "from": "TavilyTools",
+     "to": "Modelo do pesquisador",
+     "text": "blocos <page>",
+     "kind": "return"
+    },
+    {
+     "from": "Modelo do pesquisador",
+     "to": "TavilyTools",
+     "text": "read_page(url, query)",
+     "kind": "call"
+    },
+    {
+     "from": "TavilyTools",
+     "to": "Modelo do pesquisador",
+     "text": "trechos da página",
+     "kind": "return"
+    },
+    {
+     "from": "Modelo do pesquisador",
+     "to": "EvidenceMiddleware",
+     "text": "after_agent(state, runtime)",
+     "kind": "call"
+    },
+    {
+     "from": "EvidenceMiddleware",
+     "to": "Modelo principal",
+     "text": "dossiê em 4 listas",
+     "kind": "return"
+    }
+   ],
+   "fragments": [
+    {
+     "label": "só se o trecho não bastar",
+     "start": 5,
+     "end": 6
+    }
+   ]
+  }
+ ],
+ "patterns": {
+  "used": [
+   {
+    "name": "Middleware (gancho antes e depois do agente)",
+    "where": [
+     "ResearchBriefMiddleware",
+     "EvidenceMiddleware"
+    ],
+    "signal": "A mesma preparação e a mesma conferência valem para toda tarefa, sem depender da vontade do modelo.",
+    "without": "Hoje o método depende de o modelo lembrar do prompt, e nada confere as fontes."
+   },
+   {
+    "name": "Injeção de dependência",
+    "where": [
+     "EvalRunner",
+     "TavilyTools"
+    ],
+    "signal": "A busca e o agente são pagos e lentos.",
+    "without": "Testar exigiria rede e dinheiro em cada execução."
+   }
+  ],
+  "discarded": [
+   {
+    "name": "Classificador de complexidade em chamada separada",
+    "why": "Somaria custo e tempo a toda mensagem, inclusive \"oi\".",
+    "revisit": "A avaliação mostrar o principal escolhendo o nível errado em mais de 2 de cada 10 casos."
+   },
+   {
+    "name": "Tool `research` com orquestração em código (ou grafo próprio)",
+    "why": "Refaria paralelismo, eventos de tela e rastreamento que a tool `task` já entrega.",
+    "revisit": "O principal planejar mal os ângulos ou gastar rodadas extras mesmo com as regras novas."
+   },
+   {
+    "name": "Subagent verificador",
+    "why": "Mais chamadas e mais espera para algo que código confere.",
+    "revisit": "A avaliação achar citação verdadeira usada com sentido errado."
+   },
+   {
+    "name": "SkillsMiddleware no pesquisador",
+    "why": "Ler a skill é uma chamada ao modelo a mais por tarefa.",
+    "revisit": "Passarem de uns 8 playbooks ou um pesquisador precisar combinar vários."
+   },
+   {
+    "name": "Strategy, uma classe por tipo de pesquisa",
+    "why": "Os tipos diferem em texto, não em código.",
+    "revisit": "Um tipo precisar de tools ou formato de resposta próprios."
+   },
+   {
+    "name": "Reranker na base",
+    "why": "Chamada paga e latência sem prova de que a recuperação é o gargalo.",
+    "revisit": "Casos de base com nota baixa porque o trecho certo não veio."
+   }
+  ]
+ },
+ "leaning": [
+  {
+   "element": "PlaybookLibrary",
+   "action": "merged",
+   "into": "ResearchBriefMiddleware",
+   "reason": "Era ler um arquivo, com um único cliente."
+  },
+  {
+   "element": "EvidenceChecker",
+   "action": "merged",
+   "into": "EvidenceMiddleware",
+   "reason": "A regra continua pura e testável no método `_dossier`, sem classe própria."
+  },
+  {
+   "element": "Evidence",
+   "action": "kept",
+   "reason": "Sem a citação por fonte, \"confirmado em 2 fontes\" não seria verificável."
+  },
+  {
+   "element": "PageBlock",
+   "action": "kept",
+   "reason": "Dois lados dependem do mesmo formato: tool e conferência."
+  }
+ ],
+ "labels": {}
+}

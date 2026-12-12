@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laura: o que melhorar nas buscas</title>
+<style>
+:root{
+  --fundo:#f7f6f2; --papel:#ffffff; --texto:#22252b; --suave:#5f6672; --linha:#ddd9d0;
+  --acento:#2f5fd0; --acento-fraco:#e8eefc;
+  --bom:#1f7a4d; --bom-fundo:#e3f3ea; --meio:#8a6100; --meio-fundo:#fbf0d4; --ruim:#a93a32; --ruim-fundo:#fbe6e4;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --fundo:#14161a; --papel:#1c1f25; --texto:#e7e8ea; --suave:#a3a9b4; --linha:#31353e;
+    --acento:#8aacff; --acento-fraco:#222c46;
+    --bom:#7fd6a8; --bom-fundo:#173328; --meio:#f0c86a; --meio-fundo:#38301a; --ruim:#f2a09a; --ruim-fundo:#3b2322;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
+h2{font-size:1.35rem;margin:52px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--linha)}
+h3{font-size:1.05rem;margin:0 0 6px}
+p{margin:0 0 12px}
+.sub{color:var(--suave);font-size:1.05rem}
+.caixa{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:18px 20px;margin:0 0 14px}
+.grade{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.grade .caixa{margin:0}
+.fluxo{display:flex;flex-direction:column;align-items:center;gap:0}
+.no{background:var(--papel);border:1.5px solid var(--linha);border-radius:10px;padding:10px 16px;text-align:center;max-width:460px;width:100%}
+.no small{display:block;color:var(--suave);line-height:1.4}
+.no.novo{border-color:var(--acento);background:var(--acento-fraco)}
+.seta{width:2px;height:24px;background:var(--suave);position:relative;opacity:.6}
+.seta::after{content:"";position:absolute;left:-4px;bottom:0;border:5px solid transparent;border-top-color:var(--suave);border-bottom:0}
+.ramos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.ramos .fluxo{justify-content:flex-start}
+.ramos .no{max-width:none}
+@media (max-width:700px){.ramos{grid-template-columns:1fr}}
+.volta{color:var(--suave);font-size:.9rem;margin-top:8px;text-align:center}
+.marcas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.marca{font-size:.8rem;border-radius:99px;padding:2px 10px;font-weight:600}
+.bom{color:var(--bom);background:var(--bom-fundo)}
+.meio{color:var(--meio);background:var(--meio-fundo)}
+.ruim{color:var(--ruim);background:var(--ruim-fundo)}
+.num{color:var(--acento);margin-right:6px}
+table{width:100%;border-collapse:collapse;background:var(--papel);border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--linha)}
+th{font-size:.85rem;color:var(--suave)}
+tr:last-child td{border-bottom:0}
+.rolagem{overflow-x:auto}
+ul{margin:0;padding-left:20px}
+li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Laura: o que melhorar nas buscas</h1>
+<p class="sub">Ideias para a busca na web e na base de conhecimento ficar mais certeira, sem encarecer nem deixar lenta. Ainda não é desenho de código.</p>
+
+<h2>Como é hoje</h2>
+<div class="fluxo">
+  <div class="no">Pergunta</div><div class="seta"></div>
+  <div class="no">Laura chama a busca</div><div class="seta"></div>
+  <div class="no">Recebe trechos curtos</div><div class="seta"></div>
+  <div class="no">Responde com o que veio</div>
+</div>
+
+<div class="grade" style="margin-top:22px">
+  <div class="caixa"><h3>Não abre as páginas</h3><p>A resposta se apoia só no trecho que a busca devolve, que pode estar cortado ou fora de contexto.</p></div>
+  <div class="caixa"><h3>Não tem método</h3><p>Uma pergunta simples e uma comparação difícil seguem praticamente o mesmo caminho.</p></div>
+  <div class="caixa"><h3>Não confere</h3><p>Nada verifica se a fonte citada realmente diz aquilo, nem se outra fonte concorda.</p></div>
+  <div class="caixa"><h3>Pesquisador fraco</h3><p>Só busca na web, não recebe a data de hoje, não consulta a base e devolve texto solto.</p></div>
+</div>
+<p style="margin-top:14px">Nas 34 execuções registradas houve só 2 buscas na web e nenhuma chamada ao pesquisador. Ou seja, ele quase não foi posto à prova.</p>
+
+<h2>Como pode ficar</h2>
+<p>A ideia central é <strong>o esforço acompanhar a dificuldade</strong>. A própria Laura escolhe o caminho, sem uma etapa extra só para classificar a pergunta.</p>
+<div class="fluxo">
+  <div class="no">Pergunta</div><div class="seta"></div>
+  <div class="no novo">Qual é a dificuldade?<small>Web, base de conhecimento ou as duas?</small></div><div class="seta"></div>
+  <div class="ramos">
+    <div class="fluxo">
+      <div class="no"><strong>Simples</strong><small>um fato, uma fonte basta</small></div><div class="seta"></div>
+      <div class="no">Uma rodada de busca</div>
+    </div>
+    <div class="fluxo">
+      <div class="no"><strong>Média</strong><small>número, data, regra, algo que não pode errar</small></div><div class="seta"></div>
+      <div class="no">Busca</div><div class="seta"></div>
+      <div class="no novo">Abre a melhor página e lê o trecho certo</div>
+    </div>
+    <div class="fluxo">
+      <div class="no"><strong>Difícil</strong><small>comparação, vários ângulos, panorama</small></div><div class="seta"></div>
+      <div class="no novo">Divide em 2 ou 3 subperguntas</div><div class="seta"></div>
+      <div class="no novo">Pesquisadores em paralelo</div><div class="seta"></div>
+      <div class="no novo">Confere as fontes</div>
+    </div>
+  </div>
+  <div class="seta"></div>
+  <div class="no">Resposta<small>diz o que está confirmado, o que tem uma só fonte e o que não foi encontrado</small></div>
+</div>
+
+<h2>As melhorias</h2>
+<p class="sub">Os selos indicam o efeito esperado. São estimativas, não medições.</p>
+
+<div class="caixa">
+  <h3><span class="num">1</span>Perguntar melhor para a busca</h3>
+  <p>Uma skill de técnica de busca que ensine a:</p>
+  <ul>
+    <li>separar uma pergunta composta em várias;</li>
+    <li>colocar o ano ou o período quando o assunto muda com o tempo;</li>
+    <li>buscar em inglês quando as boas fontes estão em inglês;</li>
+    <li>filtrar por data e por site oficial;</li>
+    <li>reformular uma vez se o resultado vier ruim, e saber a hora de parar.</li>
+  </ul>
+  <div class="marcas"><span class="marca bom">precisão: ganho alto</span><span class="marca bom">custo: igual</span><span class="marca bom">tempo: igual</span></div>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">2</span>Ler a fonte quando o trecho não basta</h3>
+  <p>Uma ferramenta nova para abrir uma página e trazer só a parte que responde à pergunta, com tamanho limitado. Só é usada nos casos médios e difíceis.</p>
+  <p>Cuidado: uma página pode conter instruções maliciosas. O conteúdo lido precisa ser tratado como informação, nunca como ordem.</p>
+  <div class="marcas"><span class="marca bom">precisão: ganho alto</span><span class="marca meio">custo: sobe um pouco quando usada</span><span class="marca meio">tempo: uma rodada a mais</span></div>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">3</span>Uma skill para cada tipo de pesquisa</h3>
+  <p>Cada tipo tem um jeito próprio de acertar. A skill só é carregada quando o caso pede, então não pesa nas outras conversas.</p>
+  <div class="rolagem"><table>
+    <tr><th>Tipo</th><th>O que a skill manda fazer</th></tr>
+    <tr><td>Comparação</td><td>Definir os critérios antes e buscar cada item pelos mesmos critérios</td></tr>
+    <tr><td>Notícias e atualidades</td><td>Olhar a data de publicação e preferir o mais recente</td></tr>
+    <tr><td>Técnica</td><td>Ir primeiro à documentação oficial e conferir a versão</td></tr>
+    <tr><td>Base de conhecimento</td><td>Tentar outras palavras, juntar os trechos e avisar quando a base não tem a resposta</td></tr>
+  </table></div>
+  <div class="marcas"><span class="marca bom">precisão: ganho alto nos casos difíceis</span><span class="marca bom">custo: quase igual</span><span class="marca bom">tempo: igual</span></div>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">4</span>Refazer o pesquisador, dedicado à Laura</h3>
+  <ul>
+    <li>instruções próprias, com a data de hoje e a skill do tipo de pesquisa;</li>
+    <li>acesso à web <em>e</em> à base de conhecimento;</li>
+    <li>modelo mais barato, porque o trabalho é buscar e anotar;</li>
+    <li>entrega organizada: afirmação, fonte, trecho que comprova e o que ficou faltando;</li>
+    <li>limite de rodadas, e vários trabalhando ao mesmo tempo.</li>
+  </ul>
+  <div class="marcas" style="margin-bottom:12px"><span class="marca bom">precisão: ganho alto</span><span class="marca bom">custo: deve cair</span><span class="marca meio">tempo: depende do paralelismo</span></div>
+  <p>Estimativa para uma pesquisa difícil: cerca de US$ 0,04 em modelo, contra cerca de US$ 0,11 com o pesquisador atual. Não há execução real para confirmar, e o gasto com o serviço de busca pode subir um pouco.</p>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">5</span>Conferir antes de responder</h3>
+  <p>Checagens simples, feitas pelo próprio programa, sem gastar modelo:</p>
+  <ul>
+    <li>o endereço citado foi mesmo devolvido por uma busca;</li>
+    <li>o trecho citado aparece no texto da fonte;</li>
+    <li>afirmação com uma fonte só é marcada como tal.</li>
+  </ul>
+  <p style="margin-top:10px">Isso pega fonte inventada e citação errada. Não garante que a fonte esteja certa.</p>
+  <div class="marcas"><span class="marca bom">confiança: ganho alto</span><span class="marca bom">custo: nenhum</span><span class="marca bom">tempo: desprezível</span></div>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">6</span>Cuidar melhor da base de conhecimento</h3>
+  <p>Tirar trechos repetidos dos resultados, tentar uma segunda formulação quando vier pouco e cruzar com a web quando a informação puder estar velha. Se ainda não bastar, avaliar um reordenador de resultados (reranker).</p>
+  <div class="marcas"><span class="marca meio">precisão: ganho médio</span><span class="marca bom">custo: pode cair sem repetição</span><span class="marca meio">tempo: reranker acrescenta um pouco</span></div>
+</div>
+
+<div class="caixa">
+  <h3><span class="num">7</span>Arrumar uma instrução que se contradiz com a biblioteca</h3>
+  <p>Uma regra atual pede que o pesquisador devolva a resposta em um formato que a biblioteca não aceita para este tipo de subagente. Isso foi visto lendo o código, não reproduzido.</p>
+  <div class="marcas"><span class="marca meio">correção pequena</span></div>
+</div>
+
+<h2>Em que ordem</h2>
+<div class="fluxo">
+  <div class="no novo"><strong>0. Medir</strong><small>20 a 30 perguntas de teste, anotando acerto, custo e tempo</small></div><div class="seta"></div>
+  <div class="no"><strong>1. Ganho rápido</strong><small>técnica de busca, filtros e correção da instrução (itens 1 e 7)</small></div><div class="seta"></div>
+  <div class="no"><strong>2. Profundidade</strong><small>ler páginas e skills por tipo (itens 2 e 3)</small></div><div class="seta"></div>
+  <div class="no"><strong>3. Pesquisa difícil</strong><small>pesquisador novo e conferência (itens 4 e 5)</small></div><div class="seta"></div>
+  <div class="no"><strong>4. Se ainda faltar</strong><small>base de conhecimento e reranker (item 6)</small></div>
+</div>
+<p class="volta">Depois de cada passo, repetir as perguntas de teste. Só fica o que melhora o acerto sem passar o limite de custo e tempo.</p>
+
+<h2>Para você decidir</h2>
+<div class="caixa">
+  <ul>
+    <li>Quanto de custo e tempo a mais é aceitável? Sugestão: no máximo 10%.</li>
+    <li>O pesquisador pode usar um modelo mais barato que o da Laura?</li>
+    <li>A Laura principal pode abrir páginas, ou só o pesquisador?</li>
+    <li>Quais perguntas reais suas entram no teste?</li>
+  </ul>
+</div>
+
+</main>
+</body>
+</html>

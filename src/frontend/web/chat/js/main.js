@@ -80,6 +80,8 @@ class App {
       onSubmit: (text) => this.turns.send(text),
       onStop: () => this.turns.stop(),
       onModel: (spec) => this.changeModel(spec),
+      transcribe: (blob) => this.api.transcribe(blob),
+      onNotice: (message) => this.toast.show(message),
     });
     this.turns = new TurnController({
       api: this.api, store: this.store, conversation: this.conversation, composer: this.composer, toast: this.toast,

@@ -1,0 +1,265 @@
+<section data-section="summary">
+<p>A Laura responde a partir do que a busca devolve: trechos curtos da web, sem abrir a página, e trechos da base sem filtro de repetição. Nada confere se a fonte citada diz mesmo aquilo. Há um segundo problema, que vem antes de qualquer melhoria: em 34 execuções rastreadas houve <b>só 2 buscas na web e nenhuma delegação a subagent</b>, então hoje não dá para medir se a pesquisa melhorou.</p>
+<ul>
+<li><b>Três níveis de profundidade</b>, escolhidos pelo próprio modelo ao decidir qual tool chamar, sem classificador extra: fato rápido (N1), fato verificado com leitura de página (N2) e pesquisa com subagentes em paralelo (N3).</li>
+<li><b>Tool nova <code>read_page</code></b>, que devolve só os trechos da página ligados à pergunta, e filtros de data e domínio na busca.</li>
+<li><b>Pesquisador refeito</b>: modelo mais barato, data de hoje, playbook (skill) do tipo de pesquisa, acesso à base e resposta estruturada com URL e citação.</li>
+<li><b>Conferência de evidência por código</b>: URL que nenhuma tool devolveu sai; citação que não está no texto é marcada como não verificada. Custo zero de modelo.</li>
+<li><b>Avaliação antes de mudar</b>: um conjunto fixo de perguntas mede nota, custo e tempo, e é o critério de aceite.</li>
+</ul>
+<p>Não muda: a tool <code>task</code>, a tela e o rastreamento, o fluxo de post com a base, o redator e a assinatura de <code>similarity_search</code>. Este documento é só planejamento; nenhum código foi alterado.</p>
+</section>
+
+<section data-section="problem">
+<h3>Como funciona hoje</h3>
+<p>O modelo principal chama <code>internet_search</code> ou <code>similarity_search</code>, lê o texto devolvido e responde. Para pesquisa ampla, pode disparar o <code>pesquisador</code>, um agente com um prompt fixo e uma única tool.</p>
+<div class="scroll"><table>
+<tr><th>Dor</th><th>Onde</th><th>Efeito</th></tr>
+<tr><td>Não existe tool para abrir uma página. A skill <code>busca-na-web</code> avisa para não tratar o trecho como página lida, mas não há outra opção.</td><td><code>agents/shared/tools/tavily.py</code></td><td>Números e condições ficam apoiados em um recorte.</td></tr>
+<tr><td>A busca expõe só <code>query</code>, <code>max_results</code> e <code>topic</code>. O Tavily também filtra por período e domínio.</td><td><code>tavily.py</code></td><td>Resultado velho ou secundário entra na resposta.</td></tr>
+<tr><td>O pesquisador é um agente compilado: não vê a skill de busca, não recebe a data de hoje e não consulta a base.</td><td><code>agents/shared/subagents/researcher.py</code>, <code>harness/subagents/base.py</code></td><td>O método de busca não chega a quem mais busca.</td></tr>
+<tr><td>Usa o mesmo modelo do principal e devolve texto livre.</td><td><code>harness/subagents/build_subagents.py</code></td><td>Custa caro e não há como conferir nada.</td></tr>
+<tr><td>Ler uma skill é uma rodada a mais de modelo, e o texto fica no contexto principal.</td><td>execução <code>001902</code></td><td>Mais tempo e tokens quando a skill é usada.</td></tr>
+<tr><td>A regra 09 manda pedir <code>responseSchema</code> no modo workflow, mas o deepagents recusa schema para subagent compilado.</td><td><code>rules/09_workflow.md</code>, <code>deepagents/middleware/subagents.py</code></td><td>Lido no código, não reproduzido: o pedido falharia.</td></tr>
+</table></div>
+<h3>O que foi medido (modelo <code>openai:gpt-6.1-sol</code>, salvo indicação)</h3>
+<div class="scroll"><table>
+<tr><th>Medida</th><th>Valor</th></tr>
+<tr><td>Entrada fixa por chamada (sistema, regras, tools)</td><td>cerca de 10 mil tokens</td></tr>
+<tr><td>"Oi" com o cache frio / quente</td><td>US$ 0,025 / US$ 0,001</td></tr>
+<tr><td><code>similarity_search</code>: 51 chamadas, mediana</td><td>2,7 s e 13 mil caracteres devolvidos</td></tr>
+<tr><td><code>internet_search</code>: 2 chamadas, mediana</td><td>1,0 s e 3,4 mil caracteres</td></tr>
+<tr><td>"Resuma a base"</td><td>13 a 22 s, US$ 0,04 a 0,11</td></tr>
+<tr><td>Material com web e arquivo (execução <code>001902</code>)</td><td>155 s, US$ 0,13</td></tr>
+</table></div>
+<div class="box warn">Os rastreamentos não têm uma única pesquisa com subagent. Tudo o que este documento diz sobre custo e tempo do nível N3 é <b>estimativa</b>.</div>
+<p>O cache de prompt vale muito: a mesma entrada custa cerca de 25 vezes menos quando é reaproveitada. Por isso o desenho não troca a lista de tools nem o prompt de sistema a cada pergunta.</p>
+{{sources}}
+</section>
+
+<section data-section="objectives">
+<h3>Objetivos</h3>
+<ul><li>Acertar mais, com cada afirmação ligada a uma fonte obtida de verdade.</li><li>Gastar esforço na medida do pedido.</li><li>Usar skills, tools e subagentes como ferramentas com papel definido.</li></ul>
+<h3>O que não é objetivo</h3>
+<ul><li>Mudar a interface, o streaming ou o rastreamento.</li><li>Trocar Tavily ou Pinecone.</li><li>Criar um time de agentes com papéis encadeados.</li></ul>
+<div class="box bad"><b>Anti-objetivo:</b> uma Laura mais precisa que fique mais cara ou mais lenta. Se a avaliação mostrar isso, a mudança não entra.</div>
+<h3>Critério de aceite</h3>
+<p>Comparando com a linha de base, por nível: nota maior; custo mediano e tempo no percentil 90 no máximo 10% acima. A margem de 10% é uma escolha minha (item 4 de "A conferir").</p>
+{{requirements}}
+{{constraints}}
+<h3>Contrato preservado e mudanças de comportamento</h3>
+<p>Preservados: nome <code>pesquisador</code>, assinatura de <code>similarity_search</code>, fontes no canal lateral, tetos de chamadas do principal. Mudam: o retorno do pesquisador passa a ser um dossiê JSON; o texto de <code>internet_search</code> passa a vir em blocos <code>&lt;page&gt;</code>; o principal ganha a tool <code>read_page</code>.</p>
+</section>
+
+<section data-section="approaches">
+<h3>1. Quem decide a profundidade</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Classificador com modelo pequeno antes de tudo</td><td>Decisão explícita e mensurável</td><td>Uma chamada a mais em toda mensagem</td><td>Não</td></tr>
+<tr><td>Heurística por palavras</td><td>Grátis</td><td>Erra em três idiomas e em perguntas indiretas</td><td>Não</td></tr>
+<tr><td><b>O principal escolhe pela tool que chama</b></td><td>Sem chamada extra, usa o contexto da conversa</td><td>Depende das regras serem claras</td><td><b>Sim</b></td></tr>
+</table></div>
+<h3>2. Como orquestrar a pesquisa</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td><b><code>task</code> em paralelo, com a disciplina dentro do subagent</b></td><td>Tela, rastreamento e paralelismo já prontos</td><td>O plano dos ângulos continua com o modelo</td><td><b>Sim</b></td></tr>
+<tr><td>Uma tool <code>research</code> que orquestra em código</td><td>Controle total de rodadas e orçamento</td><td>Refazer eventos de tela e rastreamento</td><td>Só se o plano do modelo falhar na avaliação</td></tr>
+<tr><td>Subagentes dinâmicos (<code>eval</code>)</td><td>Flexível para votação e filtros</td><td>O modelo escreve código a cada vez: mais tokens e variação</td><td>Fica como está, só sob "workflow"</td></tr>
+</table></div>
+<h3>3. Como entregar a skill ao pesquisador</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Tudo no prompt do sistema</td><td>Simples</td><td>Paga os quatro playbooks sempre</td><td>Não</td></tr>
+<tr><td><code>SkillsMiddleware</code>: o modelo escolhe e lê</td><td>É o recurso nativo</td><td>Uma rodada a mais por tarefa, e precisa de tool de arquivo</td><td>Não agora</td></tr>
+<tr><td><b>O principal escreve <code>tipo:</code> na tarefa e o código injeta o SKILL.md</b></td><td>Zero rodadas extras, previsível, testável</td><td>Um playbook por tarefa</td><td><b>Sim</b></td></tr>
+</table></div>
+<h3>4. Como conferir</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Pedir no prompt para conferir duas fontes (hoje)</td><td>Grátis</td><td>Sem garantia</td><td>Insuficiente</td></tr>
+<tr><td>Subagent verificador</td><td>Julga o sentido</td><td>Mais custo e espera</td><td>Não agora</td></tr>
+<tr><td><b>Conferência por código de URL e citação</b></td><td>Grátis e repetível</td><td>Não julga interpretação</td><td><b>Sim</b></td></tr>
+</table></div>
+</section>
+
+<section data-section="architecture">
+<h3>Os três níveis (mais o N0)</h3>
+<div class="scroll"><table>
+<tr><th>Nível</th><th>Quando</th><th>Procedimento</th><th>Orçamento</th></tr>
+<tr><td>N0 conversa</td><td>Já respondido, saudação</td><td>Nenhuma tool</td><td>1 chamada</td></tr>
+<tr><td>N1 fato</td><td>Um dado, uma definição, um produto</td><td>1 rodada com 1 ou 2 buscas</td><td>2 chamadas</td></tr>
+<tr><td>N2 fato verificado</td><td>Preço, versão, data, lei, ou trecho insuficiente</td><td>N1 e depois <code>read_page</code> em até 2 páginas</td><td>3 chamadas</td></tr>
+<tr><td>N3 pesquisa</td><td>Comparação, panorama, 3 ou mais aspectos independentes</td><td>2 a 3 <code>task</code> em paralelo; no máximo 1 busca própria para lacuna</td><td>principal 2 a 3; cada pesquisador até 4</td></tr>
+</table></div>
+<h3>Os playbooks (skills do pesquisador)</h3>
+<div class="scroll"><table>
+<tr><th><code>tipo:</code></th><th>O que o SKILL.md manda fazer</th></tr>
+<tr><td><code>comparativa</code></td><td>Fixar os critérios antes de buscar; uma consulta por item com os mesmos critérios; fonte oficial de cada item; marcar célula sem fonte.</td></tr>
+<tr><td><code>atualidades</code></td><td><code>topic="news"</code> e <code>time_range</code>; anotar a data de cada fato; separar anúncio de disponibilidade.</td></tr>
+<tr><td><code>tecnica</code></td><td><code>include_domains</code> com a documentação oficial; conferir a versão; ler a página de referência, não o blog.</td></tr>
+<tr><td><code>base</code></td><td>Consultas escritas como texto de catálogo; segunda busca com nome ou código exato; dizer o ciclo; não completar com a web.</td></tr>
+<tr><td>(sem tipo)</td><td>Só o método fixo do prompt: decompor, buscar curto, ler se preciso, parar após 2 tentativas sem avanço.</td></tr>
+</table></div>
+<h3>Arquivos</h3>
+<pre>src/agents/shared/
+  research/                     novo: tudo o que é procedimento de pesquisa
+    researcher.py               ResearcherSubagent (substitui subagents/researcher.py)
+    brief.py                    ResearchBriefMiddleware: data e playbook
+    evidence.py                 EvidenceMiddleware: confere e monta o dossiê
+    findings.py                 Findings, Claim, Evidence
+    page_block.py               PageBlock: formato de um trecho de fonte
+    playbooks/&lt;tipo&gt;/SKILL.md   comparativa, atualidades, tecnica, base
+  tools/tavily.py               + read_page, filtros
+  tools/vector_db.py            + remoção de trechos repetidos
+  subagents/writer.py           declara só internet_search
+src/agents/laura/
+  agent.py                      + subagent_models
+  texts.py                      descrição de read_page
+  prompts/rules/02, 08, 09      os três níveis e o dossiê
+  prompts/skills/busca-na-web/  atualizada para citar read_page
+  evals/{__main__.py, runner.py, cases.json}
+src/harness/
+  spec.py                       + subagent_models
+  builder.py                    repassa os modelos
+  subagents/base.py             + response_format
+  subagents/build_subagents.py  + modelo por subagent
+tests/test_research.py          sem rede e sem custo</pre>
+{{layers}}
+<h3>Decisões técnicas</h3>
+<ul>
+<li><b>Modelo do pesquisador:</b> <code>openai:gpt-5-mini</code> (US$ 0,25 / 2,00 por milhão, contra 2,00 / 10,00 do atual, em <code>pricing.py</code>). A qualidade é <b>presumida</b> até a avaliação.</li>
+<li><b><code>read_page</code>:</b> <code>extract</code> do Tavily com <code>query</code> e <code>chunks_per_source=3</code>, teto de 4000 caracteres. Extração básica custa 1 crédito a cada 5 URLs; busca básica, 1 crédito (documentação do Tavily).</li>
+<li><b>Tetos:</b> 3 ângulos, 4 chamadas por pesquisador (hoje 6), 2 páginas, 8 afirmações.</li>
+<li><b>Conteúdo da web é dado, não ordem:</b> vai delimitado, e o pesquisador não tem tool que escreva.</li>
+</ul>
+<h3>Custo estimado de uma pesquisa N3 com 3 ângulos</h3>
+<div class="scroll"><table>
+<tr><th></th><th>Hoje</th><th>Proposto</th></tr>
+<tr><td>3 pesquisadores</td><td>~US$ 0,09</td><td>~US$ 0,02</td></tr>
+<tr><td>Principal (plano e síntese)</td><td>~US$ 0,02</td><td>~US$ 0,02</td></tr>
+<tr><td>Total do modelo</td><td>~US$ 0,11</td><td>~US$ 0,04</td></tr>
+<tr><td>Créditos Tavily</td><td>~6</td><td>~8 (o arredondamento por chamada de extração não foi confirmado)</td></tr>
+</table></div>
+<p><b>Estimativa</b>, não medição. Supõe 8 mil (hoje) e 15 mil (proposto) tokens de entrada e 1 a 1,5 mil de saída por pesquisador, sem cache entre eles. No N1 nada muda. O N2 <b>custa uma rodada a mais</b> que o N1 e só acontece quando o trecho não basta. No N3 a leitura de página soma uma rodada dentro do pesquisador; a aposta é que o modelo menor, mais rápido, compense.</p>
+</section>
+
+<section data-section="flow">
+{{flow:main}}
+{{flow:researcher}}
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que passa</th></tr>
+<tr><td>Principal → pesquisador</td><td><code>description</code> com o ângulo, o que responder, o contexto e a linha <code>tipo: ...</code></td></tr>
+<tr><td>Tool → modelo</td><td>Blocos <code>&lt;page url title&gt;texto&lt;/page&gt;</code>; a base mantém o formato atual</td></tr>
+<tr><td>Modelo do pesquisador → conferência</td><td><code>Findings</code>: afirmações com URL e citação, e lacunas</td></tr>
+<tr><td>Pesquisador → principal</td><td><code>{confirmado, fonte_unica, nao_verificado, lacunas}</code></td></tr>
+</table></div>
+<p><b>Custo:</b> saudação e pergunta já respondida saem antes de qualquer tool. <b>Estado:</b> nada novo persiste entre turnos. <b>Concorrência:</b> os pesquisadores não compartilham estado; o canal lateral já é protegido por trava. <b>Sem pontos de desfazer:</b> pesquisar não altera nada.</p>
+{{scenarios}}
+</section>
+
+<section data-section="class-diagram">
+<p>Leia de cima para baixo: o harness, em cima, só ganha duas opções genéricas (modelo por subagent e formato de resposta); o que é pesquisa fica embaixo, em <code>agents</code>. A ideia central: <b>o modelo pesquisa, o código prepara antes e confere depois.</b></p>
+{{class_diagram}}
+{{relations}}
+</section>
+
+<section data-section="classes">
+<p>Todo método segue o padrão do projeto: docstring curta, erro tratado e logado uma vez.</p>
+{{class_details}}
+</section>
+
+<section data-section="interactions">
+{{sequence:research}}
+<p>A conferência fica depois da última resposta do modelo e não faz chamada nenhuma. Se o teto de chamadas encerrar o agente antes, o gancho ainda roda (lido no <code>factory.py</code> do LangChain) e devolve só a lacuna.</p>
+<h3>Exemplo do que o principal recebe</h3>
+<pre>{"confirmado":     ["O plano X inclui 5 usuários (https://a.com/precos, https://b.org/analise)"],
+ "fonte_unica":    ["O limite é de 100 pedidos por minuto (https://a.com/docs)"],
+ "nao_verificado": ["O preço caiu em novembro (https://c.net/noticia)"],
+ "lacunas":        ["Preço para estudantes não encontrado"]}</pre>
+</section>
+
+<section data-section="errors">
+<p>Não há tipo de erro novo: quem chama uma tool é o modelo, e a ação possível é sempre a mesma, seguir com o que tem. As tools continuam devolvendo texto de erro, como hoje.</p>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>Onde é tratada</th><th>O que a pessoa vê</th></tr>
+<tr><td>Busca ou leitura falha</td><td><code>TavilyTools</code></td><td>Resposta com o que houve e a lacuna declarada</td></tr>
+<tr><td>Teto do pesquisador</td><td><code>EvidenceMiddleware</code></td><td>Lacuna "limite atingido"</td></tr>
+<tr><td>Modelo barato indisponível</td><td><code>SubagentBuilder._model_for</code></td><td>Nada; aviso no log, usa o principal</td></tr>
+<tr><td>Erro na conferência</td><td><code>EvidenceMiddleware</code></td><td>Todos os achados vão para <code>nao_verificado</code>, nunca para <code>confirmado</code></td></tr>
+<tr><td>Playbook ausente ou ilegível</td><td><code>ResearchBriefMiddleware</code></td><td>Pesquisa com o método geral</td></tr>
+</table></div>
+<p><b>Repetição:</b> o Tavily não é retentado; o modelo pode reformular uma vez. Pior caso de um N3: 3 pesquisadores vezes 4 chamadas, mais até 10 do principal, ou 22 chamadas. <b>Logs:</b> um aviso por falha, com o tipo do erro; nunca o conteúdo das páginas, os trechos da base ou chaves.</p>
+</section>
+
+<section data-section="usage">
+<p>A Laura continua sendo usada como hoje. Comandos, da raiz do repositório:</p>
+<pre>uv run --with pytest python -m pytest tests/test_research.py      # sem custo (novo)
+uv run python -m src.frontend.cli --agent laura                   # conversar (com custo)
+uv run python -m src.agents.laura.evals                           # avaliação (com custo; novo)</pre>
+<h3>O conjunto de avaliação</h3>
+<p>Cerca de 20 perguntas, com as suas reais dos rastreamentos como base: 4 de conversa, 5 de fato, 4 de verificação, 4 de pesquisa e 3 sobre a base. Cada caso traz fatos esperados, nível esperado e bases marcadas. A nota é mecânica: fatos presentes, URLs citadas entre as obtidas, nível certo. Fatos voláteis precisam ser revistos quando mudam.</p>
+<div class="scroll"><table>
+<tr><th>Preciso de...</th><th>Eu faço...</th><th>Não mexo em...</th></tr>
+<tr><td>Um novo tipo de pesquisa</td><td>Uma pasta em <code>playbooks/</code> e uma linha na descrição do pesquisador</td><td>Código</td></tr>
+<tr><td>Trocar o modelo do pesquisador</td><td><code>subagent_models</code> em <code>agent.py</code></td><td>Harness</td></tr>
+<tr><td>Outro provedor de busca</td><td>Novo grupo de tools que escreva <code>PageBlock</code></td><td>Conferência</td></tr>
+<tr><td>Pesquisador em outro agente</td><td>Declarar <code>ResearcherSubagent</code> no spec dele</td><td>Pesquisador</td></tr>
+</table></div>
+</section>
+
+<section data-section="standards">
+<ul>
+<li>Camadas: <code>tests/test_layers.py</code> continua passando.</li>
+<li>Docstring curta em português em classes e métodos, sem comentários no código.</li>
+<li>Cada classe testável sozinha, com modelo, Tavily e Pinecone falsos.</li>
+<li>Textos de prompt e playbooks em <code>.md</code>, fora do código.</li>
+<li>Toda falha tratada e logada uma única vez.</li>
+</ul>
+</section>
+
+<section data-section="patterns">
+{{patterns_used}}
+{{patterns_discarded}}
+<h3>O que a segunda passada enxugou</h3>
+{{leaning}}
+</section>
+
+<section data-section="plan">
+<p>Cada etapa é entregável sozinha. A etapa 0 vem antes de tudo: sem ela não há como provar o ganho.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Entrega</th><th>Como verificar</th></tr>
+<tr><td>0</td><td><code>EvalRunner</code>, <code>cases.json</code> e a linha de base da Laura atual</td><td>Relatório por nível guardado; custa algumas dezenas de execuções</td></tr>
+<tr><td>1</td><td><code>PageBlock</code>, <code>read_page</code>, filtros, redator com tools explícitas, regra 02 com N1 e N2</td><td>Testes com cliente falso; rodar a avaliação nos casos de fato</td></tr>
+<tr><td>2</td><td>Opções no harness, <code>Findings</code>, <code>EvidenceMiddleware</code>, pesquisador novo ainda no modelo principal</td><td><code>tests/test_research.py</code>; avaliação nos casos de pesquisa</td></tr>
+<tr><td>3</td><td>Playbooks, <code>ResearchBriefMiddleware</code>, regras 08 e 09, skill <code>busca-na-web</code></td><td>Avaliação nos casos de pesquisa e de base</td></tr>
+<tr><td>4</td><td>Pesquisador no modelo barato</td><td>Comparar nota e custo; reverter se a nota cair</td></tr>
+<tr><td>5</td><td>Remoção de repetidos na base; decidir sobre reranker</td><td>Casos de base: nota e tamanho do retorno</td></tr>
+</table></div>
+<h3>Resultado</h3>
+<p>A preencher depois da implementação.</p>
+</section>
+
+<section data-section="to-check">
+<ol>
+<li><b><code>read_page</code> também no principal.</b> Ele tem <code>write_file</code> em <code>/workspace/</code>, e uma página pode trazer instruções. A delimitação reduz o risco, não o elimina. Alternativa: só o pesquisador lê páginas, e o N2 passa a delegar, mais lento e mais seguro.</li>
+<li><b>Modelo do pesquisador <code>gpt-5-mini</code>.</b> Se você usa só Anthropic, seria <code>claude-haiku-5-5</code>.</li>
+<li><b>Avaliação custa dinheiro.</b> Cerca de 20 casos por rodada, várias rodadas ao longo do plano.</li>
+<li><b>Margem de aceite de 10%</b> em custo e tempo. Pode ser zero, se "não aumentar" for estrito.</li>
+<li><b>A conferência por código cobre só o N3.</b> Em N1 e N2 quem responde é o principal, sem verificação mecânica; lá o ganho vem da leitura de página e das regras. Estender a conferência ao principal exigiria citação estruturada na resposta final, o que mudaria a tela.</li>
+<li><b>"Confirmado" significa</b> citação encontrada em 2 domínios diferentes. Não prova que as fontes são independentes nem que a leitura está certa.</li>
+<li><b>Playbooks fora da tela de skills.</b> Ficam só com o pesquisador para não pesar no prompt do principal.</li>
+<li><b>Base de conhecimento melhora pouco nesta fase:</b> playbook, acesso pelo pesquisador e remoção de repetidos. O ganho maior de precisão seria o reranker, que só entra com prova na avaliação.</li>
+<li><b>Fontes da base no texto.</b> As regras 04 e 10, alteradas enquanto este desenho era feito, pedem para não listar arquivos na resposta, porque a tela já os mostra. O dossiê traz o nome do arquivo para a conferência; a regra 08 nova precisa dizer ao principal para não repeti-lo.</li>
+<li><b>Presumido, a conferir na implementação:</b> a configuração das bases marcadas chega à tool dentro do subagent; a saída estruturada não soma uma chamada no provedor usado; o custo do segundo modelo é calculado pelo nome dele.</li>
+</ol>
+<h3>Vi fora do escopo e não mexi</h3>
+<ul>
+<li>Execução <code>e1d13e</code> (Claude): saída cortada em 4096 tokens cinco vezes seguidas, US$ 0,35. A causa não foi investigada; hoje o padrão no código é 32000.</li>
+<li><code>rules/06_limites.md</code> fala em criar até 5 imagens, e não há tool de imagem.</li>
+<li><code>docs/arquitetura_agente.md</code> e <code>src/CLAUDE.md</code> descrevem arquivos que não existem mais (<code>bootstrap.py</code>, <code>config.py</code>, <code>toolkit/</code> na raiz de <code>src</code>). O desenho seguiu o código.</li>
+</ul>
+</section>
+
+<section data-section="convention">
+<p>Este relatório fica em <code>src/docs/2026-12-12-refatoracao-pesquisa-laura/</code>. O <code>index.html</code> é gerado a partir de <code>source/</code> e não é editado à mão. O status passa de "aguardando aprovação" para aprovado ou implementado; depois de implementado, mudanças novas ganham outra pasta.</p>
+</section>

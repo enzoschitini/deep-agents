@@ -26,6 +26,7 @@
   POST /api/knowledge/bases/<id>/delete
   POST /api/knowledge/bases/<id>/files?name=<arquivo>  corpo = bytes do arquivo -> fluxo SSE, um evento por etapa
   POST /api/knowledge/bases/<id>/files/<file_id>/delete
+  POST /api/transcribe     corpo = bytes do áudio gravado -> {"text"} (ver `transcription.py`)
   POST /api/chat/stop      interrompe il turno in corso -> {"stopped": bool}
   POST /api/chat com "replace_last": true refaz a última pergunta e resposta
   POST /api/session/star   {"id", "starred"} fixa ou solta uma sessão
@@ -54,6 +55,7 @@ from src.embedding.errors import EmbeddingError
 from src.frontend.web.server.agents import get_agent, list_agents
 from src.frontend.web.server.applications import application_options, list_applications, run_application
 from src.frontend.web.server.chat_service import ChatService
+from src.frontend.web.server.transcription import MAX_AUDIO_BYTES, Transcriber, TranscriptionError
 from src.frontend.web.server import knowledge
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "chat"
@@ -88,6 +90,7 @@ logger = logging.getLogger(__name__)
 
 class Handler(SimpleHTTPRequestHandler):
     service: ChatService   # definido em `make_server`
+    transcriber = Transcriber()
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml",
@@ -307,6 +310,23 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "upload failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
         self._stream(events, "the file will still be indexed")
 
+    def _transcribe(self) -> None:
+        """Recebe o áudio gravado e responde {"text"}; falha prevista vira {"error"} com o status dela."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_AUDIO_BYTES:
+                logger.warning("audio refused: %s bytes", length)
+                self.close_connection = True
+                return self._json({"error": "The recording is too long."}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            audio = self.rfile.read(max(length, 0))
+            text = self.transcriber.transcribe(audio, self.headers.get("Content-Type", ""))
+        except TranscriptionError as e:
+            return self._json({"error": e.message}, e.status)
+        except Exception:
+            logger.exception("%s → failed to receive the audio", self.path)
+            return self._json({"error": "transcription failed"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self._json({"text": text})
+
     def _stream(self, events, on_close: str) -> None:
         """Envia `events` em SSE; se o navegador fechar, o trabalho continua até o fim."""
         self._started = None
@@ -349,6 +369,8 @@ class Handler(SimpleHTTPRequestHandler):
             logger.warning("blocked a POST to %s from another origin: %s", self.path, self.headers.get("Origin"))
             return self._json({"error": "origin not allowed"}, HTTPStatus.FORBIDDEN)
         route = self.path.split("?")[0]
+        if route == "/api/transcribe":
+            return self._transcribe()
         parts = route.strip("/").split("/")
         if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "run":
             payload = self._body(MAX_APP_BODY)

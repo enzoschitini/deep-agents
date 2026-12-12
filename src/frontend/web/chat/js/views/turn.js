@@ -2,6 +2,7 @@ import { logger } from "../core/log.js";
 import { copyButton } from "../ui/clipboard.js";
 import { el, iconButton } from "../ui/dom.js";
 import { fileCard } from "./files/card.js";
+import { sourceShelf } from "./files/sources.js";
 import { ActivityTimeline } from "./timeline.js";
 
 const log = logger("turn");
@@ -30,12 +31,13 @@ export class TurnView {
     this.node = el("div", { class: "message assistant" }, this.answer, this.extra, this.actions, this.mark);
   }
 
-  static saved(text, markdown, { files, onOpenFile } = {}) {
+  static saved(text, markdown, { files, documents, onOpenFile } = {}) {
     const view = new TurnView({ markdown, onOpenFile });
     view.text = text;
     view.outcome = "done";
     view.render();
     view.showFiles(files);
+    view.showDocuments(documents);
     view.showActions();
     return view;
   }
@@ -51,7 +53,10 @@ export class TurnView {
     try {
       if (event.kind === "response") this.onResponse(event);
       else if (event.kind === "reasoning") this.onReasoning(event);
-      else if (event.kind === "sources") this.showSources(event.data?.sources);
+      else if (event.kind === "sources") {
+        this.showSources(event.data?.sources);
+        this.showDocuments(event.data?.documents);
+      }
       else if (event.kind === "notice") this.onNotice(event.data?.message || event.label);
       else if (event.kind === "run") this.onRun(event);
       else if (!NOT_ACTIVITY.has(event.kind)) this.timeline?.upsert(event);
@@ -100,6 +105,7 @@ export class TurnView {
     this.render();
     this.showFiles(data.attachments);
     this.showSources(data.sources);
+    this.showDocuments(data.documents);
     this.settle(!data.cancelled);
     if (data.cancelled) this.note("Response stopped.");
     if (this.outcome === "done") this.showActions(data.metrics);
@@ -142,6 +148,14 @@ export class TurnView {
     const files = this.extra.querySelector(".files");
     if (files) files.after(list);
     else this.extra.prepend(list);
+  }
+
+  showDocuments(documents) {
+    if (!documents?.length || this.extra.querySelector(".documents")) return;
+    const box = sourceShelf(documents);
+    const previous = this.extra.querySelector(".sources") || this.extra.querySelector(".files");
+    if (previous) previous.after(box);
+    else this.extra.prepend(box);
   }
 
   note(message) {

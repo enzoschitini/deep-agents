@@ -67,7 +67,7 @@ export class ConversationView {
 
   savedNode(message) {
     const view = TurnView.saved(message.content, this.markdown,
-      { files: message.attachments, onOpenFile: this.onOpenFile });
+      { files: message.attachments, documents: message.documents, onOpenFile: this.onOpenFile });
     view.node.dataset.saved = "";
     this.turns.set(view.node, view);
     return view.node;

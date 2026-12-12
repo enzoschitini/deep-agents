@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laura: pesquisa em três níveis com evidência conferida</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--ink:#1c2230;--soft:#5a6478;--line:#d5dae3;--accent:#2f5bd3;--accent-soft:#e7edfb;--bad:#b3261e;--bad-soft:#fbe9e7;--ok:#1f7a4d;--ok-soft:#e4f4ec;--warn:#8a6100;--warn-soft:#fdf3da;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1f29;--ink:#e4e8f0;--soft:#9aa4b8;--line:#303847;--accent:#86a8ff;--accent-soft:#232f4d;--bad:#ff9a90;--bad-soft:#3d2321;--ok:#7fd3a6;--ok-soft:#1b3529;--warn:#e8c46a;--warn-soft:#3b3119;--code:#232936}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1560px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line);font-size:13.5px}
+nav strong{display:block;margin-bottom:10px}
+nav ol{margin:0;padding-left:22px}
+nav li{margin:5px 0}
+nav a{color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--accent)}
+main{padding:36px 44px 80px;min-width:0}
+main a{color:var(--accent)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:52px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--line)}
+h3{font-size:16.5px;margin:28px 0 8px}
+h4{font-size:14px;margin:18px 0 6px;color:var(--soft)}
+p{margin:8px 0;max-width:88ch}
+ul,ol{max-width:88ch}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:12.8px;line-height:1.5}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13.6px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600}
+td a code{white-space:nowrap}
+.meta{color:var(--soft);font-size:13.5px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--warn-soft);color:var(--ink)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.box.bad{background:var(--bad-soft);border-color:var(--bad)}
+.box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.box.warn{background:var(--warn-soft);border-color:var(--warn)}
+.class{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 20px 14px;margin:18px 0;scroll-margin-top:12px}
+.class h3{margin-top:14px}
+.class:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.file{color:var(--soft);font-weight:400;font-size:13px;margin-left:8px}
+.method{border-left:3px solid var(--accent-soft);padding:2px 0 2px 14px;margin:14px 0}
+.method .sig{margin:0}
+.method .sig code{background:none;padding:0;font-weight:600}
+.method table{margin:8px 0}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:8px 0;font-size:13.8px}
+dt{color:var(--soft)}
+dd{margin:0}
+figure{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+figure .canvas{overflow-x:auto}
+figcaption{color:var(--soft);font-size:13px;margin-top:8px}
+svg{display:block;max-width:100%;height:auto;margin:0 auto;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12px}
+figure.class_diagram svg,figure.sequence svg{min-width:min(100%,900px)}
+@media (max-width:1300px){figure.class_diagram svg{max-width:none}}
+svg text{fill:var(--ink)}
+svg a{text-decoration:none}
+svg a:hover .hd{fill:var(--line)}
+svg .bx{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .ext{stroke-dasharray:5 4;stroke:var(--soft)}
+svg .hd{fill:var(--accent-soft);stroke:none}
+svg .nm{font-weight:700;font-size:13px}
+svg .st{fill:var(--soft);font-size:11px}
+svg .sp{stroke:var(--line);stroke-width:1}
+svg .ln{stroke:var(--soft);stroke-width:1.3;fill:none}
+svg .dashed{stroke-dasharray:6 4}
+svg .lb{fill:var(--soft);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .lb.big{fill:var(--ink);font-size:12px}
+svg .life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+svg .frag{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+svg .mk-line{fill:none;stroke:var(--soft);stroke-width:1.3}
+svg .mk-fill{fill:var(--soft)}
+svg .mk-hollow{fill:var(--panel);stroke:var(--soft);stroke-width:1.2}
+svg .fl{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+svg .fl.start{fill:var(--accent-soft);stroke:var(--accent)}
+svg .fl.decision{fill:var(--warn-soft);stroke:var(--warn)}
+svg .fl.end{fill:var(--ok-soft);stroke:var(--ok)}
+svg .fl.fail{fill:var(--bad-soft);stroke:var(--bad)}
+svg .ft{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5px}
+@media (max-width:900px){.layout{display:block}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 16px}dl{display:block}dt{margin-top:6px}}
+@media print{nav{display:none}.layout{display:block}figure,.method{break-inside:avoid}}
+
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<strong>Conteúdo</strong>
+<ol>
+<li><a href="#summary">Resumo</a></li>
+<li><a href="#problem">O problema</a></li>
+<li><a href="#objectives">Objetivos e contrato</a></li>
+<li><a href="#approaches">Abordagens</a></li>
+<li><a href="#architecture">Arquitetura</a></li>
+<li><a href="#flow">Fluxo e cenários</a></li>
+<li><a href="#class-diagram">Diagrama de classes</a></li>
+<li><a href="#classes">Classes e métodos</a></li>
+<li><a href="#interactions">Interações</a></li>
+<li><a href="#errors">Erros e logs</a></li>
+<li><a href="#usage">Como usar e expandir</a></li>
+<li><a href="#standards">Padrões de código</a></li>
+<li><a href="#patterns">Design patterns e enxugamento</a></li>
+<li><a href="#plan">Plano</a></li>
+<li><a href="#to-check">Para você conferir</a></li>
+<li><a href="#convention">Convenção desta pasta</a></li>
+</ol>
+</nav>
+<main>
+<h1>Laura: pesquisa em três níveis com evidência conferida</h1>
+<p class="meta">Tipo: refatoração · Escopo: src/agents (pesquisa da Laura) e três ajustes pequenos em src/harness · Data: 2026-12-12 · <span class="tag">aguardando aprovação</span></p>
+
+<section id="summary"><h2>1. Resumo</h2>
+<p>A Laura responde a partir do que a busca devolve: trechos curtos da web, sem abrir a página, e trechos da base sem filtro de repetição. Nada confere se a fonte citada diz mesmo aquilo. Há um segundo problema, que vem antes de qualquer melhoria: em 34 execuções rastreadas houve <b>só 2 buscas na web e nenhuma delegação a subagent</b>, então hoje não dá para medir se a pesquisa melhorou.</p>
+<ul>
+<li><b>Três níveis de profundidade</b>, escolhidos pelo próprio modelo ao decidir qual tool chamar, sem classificador extra: fato rápido (N1), fato verificado com leitura de página (N2) e pesquisa com subagentes em paralelo (N3).</li>
+<li><b>Tool nova <code>read_page</code></b>, que devolve só os trechos da página ligados à pergunta, e filtros de data e domínio na busca.</li>
+<li><b>Pesquisador refeito</b>: modelo mais barato, data de hoje, playbook (skill) do tipo de pesquisa, acesso à base e resposta estruturada com URL e citação.</li>
+<li><b>Conferência de evidência por código</b>: URL que nenhuma tool devolveu sai; citação que não está no texto é marcada como não verificada. Custo zero de modelo.</li>
+<li><b>Avaliação antes de mudar</b>: um conjunto fixo de perguntas mede nota, custo e tempo, e é o critério de aceite.</li>
+</ul>
+<p>Não muda: a tool <code>task</code>, a tela e o rastreamento, o fluxo de post com a base, o redator e a assinatura de <code>similarity_search</code>. Este documento é só planejamento; nenhum código foi alterado.</p>
+</section>
+
+<section id="problem"><h2>2. O problema</h2>
+<h3>Como funciona hoje</h3>
+<p>O modelo principal chama <code>internet_search</code> ou <code>similarity_search</code>, lê o texto devolvido e responde. Para pesquisa ampla, pode disparar o <code>pesquisador</code>, um agente com um prompt fixo e uma única tool.</p>
+<div class="scroll"><table>
+<tr><th>Dor</th><th>Onde</th><th>Efeito</th></tr>
+<tr><td>Não existe tool para abrir uma página. A skill <code>busca-na-web</code> avisa para não tratar o trecho como página lida, mas não há outra opção.</td><td><code>agents/shared/tools/tavily.py</code></td><td>Números e condições ficam apoiados em um recorte.</td></tr>
+<tr><td>A busca expõe só <code>query</code>, <code>max_results</code> e <code>topic</code>. O Tavily também filtra por período e domínio.</td><td><code>tavily.py</code></td><td>Resultado velho ou secundário entra na resposta.</td></tr>
+<tr><td>O pesquisador é um agente compilado: não vê a skill de busca, não recebe a data de hoje e não consulta a base.</td><td><code>agents/shared/subagents/researcher.py</code>, <code>harness/subagents/base.py</code></td><td>O método de busca não chega a quem mais busca.</td></tr>
+<tr><td>Usa o mesmo modelo do principal e devolve texto livre.</td><td><code>harness/subagents/build_subagents.py</code></td><td>Custa caro e não há como conferir nada.</td></tr>
+<tr><td>Ler uma skill é uma rodada a mais de modelo, e o texto fica no contexto principal.</td><td>execução <code>001902</code></td><td>Mais tempo e tokens quando a skill é usada.</td></tr>
+<tr><td>A regra 09 manda pedir <code>responseSchema</code> no modo workflow, mas o deepagents recusa schema para subagent compilado.</td><td><code>rules/09_workflow.md</code>, <code>deepagents/middleware/subagents.py</code></td><td>Lido no código, não reproduzido: o pedido falharia.</td></tr>
+</table></div>
+<h3>O que foi medido (modelo <code>openai:gpt-6.1-sol</code>, salvo indicação)</h3>
+<div class="scroll"><table>
+<tr><th>Medida</th><th>Valor</th></tr>
+<tr><td>Entrada fixa por chamada (sistema, regras, tools)</td><td>cerca de 10 mil tokens</td></tr>
+<tr><td>"Oi" com o cache frio / quente</td><td>US$ 0,025 / US$ 0,001</td></tr>
+<tr><td><code>similarity_search</code>: 51 chamadas, mediana</td><td>2,7 s e 13 mil caracteres devolvidos</td></tr>
+<tr><td><code>internet_search</code>: 2 chamadas, mediana</td><td>1,0 s e 3,4 mil caracteres</td></tr>
+<tr><td>"Resuma a base"</td><td>13 a 22 s, US$ 0,04 a 0,11</td></tr>
+<tr><td>Material com web e arquivo (execução <code>001902</code>)</td><td>155 s, US$ 0,13</td></tr>
+</table></div>
+<div class="box warn">Os rastreamentos não têm uma única pesquisa com subagent. Tudo o que este documento diz sobre custo e tempo do nível N3 é <b>estimativa</b>.</div>
+<p>O cache de prompt vale muito: a mesma entrada custa cerca de 25 vezes menos quando é reaproveitada. Por isso o desenho não troca a lista de tools nem o prompt de sistema a cada pergunta.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Fonte</th><th>Usado para</th></tr><tr><td>chat</td><td>chat</td><td><code>pedido na conversa</code></td><td>Objetivo, limites de custo e latência, entrega só de planejamento.</td></tr><tr><td>code</td><td>code</td><td><code>src/agents, src/harness, src/vector_store</code></td><td>Comportamento atual.</td></tr><tr><td>traces</td><td>data</td><td><code>local_database/tracing</code></td><td>Custo, tempo e uso de tools em 34 execuções.</td></tr><tr><td>libs</td><td>code</td><td><code>.venv: deepagents 0.7.19, langchain 1.5.2, tavily-python 0.8.5</code></td><td>Formato de subagent, middlewares e parâmetros do Tavily.</td></tr><tr><td>tavily</td><td>doc</td><td><code>https://docs.tavily.com/documentation/api-credits</code></td><td>Créditos de busca e de leitura de página.</td></tr><tr><td>layers</td><td>convention</td><td><code>tests/test_layers.py</code></td><td>Regra de dependência entre camadas.</td></tr></table></div>
+</section>
+
+<section id="objectives"><h2>3. Objetivos e contrato</h2>
+<h3>Objetivos</h3>
+<ul><li>Acertar mais, com cada afirmação ligada a uma fonte obtida de verdade.</li><li>Gastar esforço na medida do pedido.</li><li>Usar skills, tools e subagentes como ferramentas com papel definido.</li></ul>
+<h3>O que não é objetivo</h3>
+<ul><li>Mudar a interface, o streaming ou o rastreamento.</li><li>Trocar Tavily ou Pinecone.</li><li>Criar um time de agentes com papéis encadeados.</li></ul>
+<div class="box bad"><b>Anti-objetivo:</b> uma Laura mais precisa que fique mais cara ou mais lenta. Se a avaliação mostrar isso, a mudança não entra.</div>
+<h3>Critério de aceite</h3>
+<p>Comparando com a linha de base, por nível: nota maior; custo mediano e tempo no percentil 90 no máximo 10% acima. A margem de 10% é uma escolha minha (item 4 de "A conferir").</p>
+<div class="scroll"><table><tr><th>Id</th><th>Requisito</th><th>Fonte</th><th>Coberto por</th></tr><tr><td>R1</td><td>Buscas mais assertivas na web e na base de conhecimento.</td><td>chat</td><td><a href="#class-TavilyTools"><code>TavilyTools.read_page</code></a>, <a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware</code></a>, <a href="#class-VectorDbTools"><code>VectorDbTools</code></a></td></tr><tr><td>R2</td><td>Procedimento simples nos casos simples e avançado nos casos avançados.</td><td>chat</td><td>passo do fluxo “Um fato ou uma pesquisa?”, passo do fluxo “O trecho basta?”, passo do fluxo “Pesquisar os ângulos em paralelo (N3)”</td></tr><tr><td>R3</td><td>Usar skills que refinem as buscas.</td><td>chat</td><td><a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a></td></tr><tr><td>R4</td><td>Subagente pesquisador dedicado, refeito.</td><td>chat</td><td><a href="#class-ResearcherSubagent"><code>ResearcherSubagent</code></a>, <a href="#class-SubagentDef"><code>SubagentDef</code></a></td></tr><tr><td>R5</td><td>Explorar tools próprias para buscar melhor.</td><td>chat</td><td><a href="#class-TavilyTools"><code>TavilyTools</code></a></td></tr><tr><td>R6</td><td>Não aumentar custo nem latência.</td><td>chat</td><td><a href="#class-EvalRunner"><code>EvalRunner</code></a>, <a href="#class-SubagentBuilder"><code>SubagentBuilder._model_for</code></a>, <a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a></td></tr><tr><td>R7</td><td>Resposta melhor: cada afirmação ligada a uma fonte realmente obtida.</td><td>chat</td><td><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware</code></a>, <a href="#class-Findings"><code>Findings</code></a>, <a href="#class-PageBlock"><code>PageBlock</code></a></td></tr></table></div>
+<div class="scroll"><table><tr><th>Id</th><th>Decisão</th><th>Status</th><th>Como é seguida</th><th>Onde</th></tr><tr><td>CAMADAS</td><td><code>harness</code> não importa <code>agents</code> e não cita pesquisador, redator nem os nomes das tools de busca.</td><td>accepted</td><td>Tudo que é de pesquisa fica em <code>agents/shared</code>; o harness só ganha opções genéricas (modelo por subagent e formato de resposta).</td><td><a href="#class-SubagentDef"><code>SubagentDef</code></a>, <a href="#class-SubagentBuilder"><code>SubagentBuilder</code></a>, <a href="#class-AgentSpec"><code>AgentSpec</code></a></td></tr></table></div>
+<h3>Contrato preservado e mudanças de comportamento</h3>
+<p>Preservados: nome <code>pesquisador</code>, assinatura de <code>similarity_search</code>, fontes no canal lateral, tetos de chamadas do principal. Mudam: o retorno do pesquisador passa a ser um dossiê JSON; o texto de <code>internet_search</code> passa a vir em blocos <code>&lt;page&gt;</code>; o principal ganha a tool <code>read_page</code>.</p>
+</section>
+
+<section id="approaches"><h2>4. Abordagens</h2>
+<h3>1. Quem decide a profundidade</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Classificador com modelo pequeno antes de tudo</td><td>Decisão explícita e mensurável</td><td>Uma chamada a mais em toda mensagem</td><td>Não</td></tr>
+<tr><td>Heurística por palavras</td><td>Grátis</td><td>Erra em três idiomas e em perguntas indiretas</td><td>Não</td></tr>
+<tr><td><b>O principal escolhe pela tool que chama</b></td><td>Sem chamada extra, usa o contexto da conversa</td><td>Depende das regras serem claras</td><td><b>Sim</b></td></tr>
+</table></div>
+<h3>2. Como orquestrar a pesquisa</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td><b><code>task</code> em paralelo, com a disciplina dentro do subagent</b></td><td>Tela, rastreamento e paralelismo já prontos</td><td>O plano dos ângulos continua com o modelo</td><td><b>Sim</b></td></tr>
+<tr><td>Uma tool <code>research</code> que orquestra em código</td><td>Controle total de rodadas e orçamento</td><td>Refazer eventos de tela e rastreamento</td><td>Só se o plano do modelo falhar na avaliação</td></tr>
+<tr><td>Subagentes dinâmicos (<code>eval</code>)</td><td>Flexível para votação e filtros</td><td>O modelo escreve código a cada vez: mais tokens e variação</td><td>Fica como está, só sob "workflow"</td></tr>
+</table></div>
+<h3>3. Como entregar a skill ao pesquisador</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Tudo no prompt do sistema</td><td>Simples</td><td>Paga os quatro playbooks sempre</td><td>Não</td></tr>
+<tr><td><code>SkillsMiddleware</code>: o modelo escolhe e lê</td><td>É o recurso nativo</td><td>Uma rodada a mais por tarefa, e precisa de tool de arquivo</td><td>Não agora</td></tr>
+<tr><td><b>O principal escreve <code>tipo:</code> na tarefa e o código injeta o SKILL.md</b></td><td>Zero rodadas extras, previsível, testável</td><td>Um playbook por tarefa</td><td><b>Sim</b></td></tr>
+</table></div>
+<h3>4. Como conferir</h3>
+<div class="scroll"><table>
+<tr><th>Opção</th><th>Ganha</th><th>Perde</th><th>Veredito</th></tr>
+<tr><td>Pedir no prompt para conferir duas fontes (hoje)</td><td>Grátis</td><td>Sem garantia</td><td>Insuficiente</td></tr>
+<tr><td>Subagent verificador</td><td>Julga o sentido</td><td>Mais custo e espera</td><td>Não agora</td></tr>
+<tr><td><b>Conferência por código de URL e citação</b></td><td>Grátis e repetível</td><td>Não julga interpretação</td><td><b>Sim</b></td></tr>
+</table></div>
+</section>
+
+<section id="architecture"><h2>5. Arquitetura</h2>
+<h3>Os três níveis (mais o N0)</h3>
+<div class="scroll"><table>
+<tr><th>Nível</th><th>Quando</th><th>Procedimento</th><th>Orçamento</th></tr>
+<tr><td>N0 conversa</td><td>Já respondido, saudação</td><td>Nenhuma tool</td><td>1 chamada</td></tr>
+<tr><td>N1 fato</td><td>Um dado, uma definição, um produto</td><td>1 rodada com 1 ou 2 buscas</td><td>2 chamadas</td></tr>
+<tr><td>N2 fato verificado</td><td>Preço, versão, data, lei, ou trecho insuficiente</td><td>N1 e depois <code>read_page</code> em até 2 páginas</td><td>3 chamadas</td></tr>
+<tr><td>N3 pesquisa</td><td>Comparação, panorama, 3 ou mais aspectos independentes</td><td>2 a 3 <code>task</code> em paralelo; no máximo 1 busca própria para lacuna</td><td>principal 2 a 3; cada pesquisador até 4</td></tr>
+</table></div>
+<h3>Os playbooks (skills do pesquisador)</h3>
+<div class="scroll"><table>
+<tr><th><code>tipo:</code></th><th>O que o SKILL.md manda fazer</th></tr>
+<tr><td><code>comparativa</code></td><td>Fixar os critérios antes de buscar; uma consulta por item com os mesmos critérios; fonte oficial de cada item; marcar célula sem fonte.</td></tr>
+<tr><td><code>atualidades</code></td><td><code>topic="news"</code> e <code>time_range</code>; anotar a data de cada fato; separar anúncio de disponibilidade.</td></tr>
+<tr><td><code>tecnica</code></td><td><code>include_domains</code> com a documentação oficial; conferir a versão; ler a página de referência, não o blog.</td></tr>
+<tr><td><code>base</code></td><td>Consultas escritas como texto de catálogo; segunda busca com nome ou código exato; dizer o ciclo; não completar com a web.</td></tr>
+<tr><td>(sem tipo)</td><td>Só o método fixo do prompt: decompor, buscar curto, ler se preciso, parar após 2 tentativas sem avanço.</td></tr>
+</table></div>
+<h3>Arquivos</h3>
+<pre>src/agents/shared/
+  research/                     novo: tudo o que é procedimento de pesquisa
+    researcher.py               ResearcherSubagent (substitui subagents/researcher.py)
+    brief.py                    ResearchBriefMiddleware: data e playbook
+    evidence.py                 EvidenceMiddleware: confere e monta o dossiê
+    findings.py                 Findings, Claim, Evidence
+    page_block.py               PageBlock: formato de um trecho de fonte
+    playbooks/&lt;tipo&gt;/SKILL.md   comparativa, atualidades, tecnica, base
+  tools/tavily.py               + read_page, filtros
+  tools/vector_db.py            + remoção de trechos repetidos
+  subagents/writer.py           declara só internet_search
+src/agents/laura/
+  agent.py                      + subagent_models
+  texts.py                      descrição de read_page
+  prompts/rules/02, 08, 09      os três níveis e o dossiê
+  prompts/skills/busca-na-web/  atualizada para citar read_page
+  evals/{__main__.py, runner.py, cases.json}
+src/harness/
+  spec.py                       + subagent_models
+  builder.py                    repassa os modelos
+  subagents/base.py             + response_format
+  subagents/build_subagents.py  + modelo por subagent
+tests/test_research.py          sem rede e sem custo</pre>
+<div class="scroll"><table><tr><th>Camada</th><th>Classes</th><th>Pode usar</th><th>Por quê</th></tr><tr><td>harness</td><td><a href="#class-AgentSpec"><code>AgentSpec</code></a>, <a href="#class-AgentBuilder"><code>AgentBuilder</code></a>, <a href="#class-SubagentBuilder"><code>SubagentBuilder</code></a>, <a href="#class-SubagentDef"><code>SubagentDef</code></a>, <a href="#class-AgentRuntime"><code>AgentRuntime</code></a></td><td>—</td><td>Genérico: não conhece nenhum agente.</td></tr><tr><td>agents</td><td><a href="#class-ResearcherSubagent"><code>ResearcherSubagent</code></a>, <a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a>, <a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware</code></a>, <a href="#class-Findings"><code>Findings</code></a>, <a href="#class-Claim"><code>Claim</code></a>, <a href="#class-Evidence"><code>Evidence</code></a>, <a href="#class-PageBlock"><code>PageBlock</code></a>, <a href="#class-TavilyTools"><code>TavilyTools</code></a>, <a href="#class-VectorDbTools"><code>VectorDbTools</code></a>, <a href="#class-EvalRunner"><code>EvalRunner</code></a></td><td>harness</td><td>Papéis, tools e procedimentos de pesquisa.</td></tr></table></div>
+<h3>Decisões técnicas</h3>
+<ul>
+<li><b>Modelo do pesquisador:</b> <code>openai:gpt-5-mini</code> (US$ 0,25 / 2,00 por milhão, contra 2,00 / 10,00 do atual, em <code>pricing.py</code>). A qualidade é <b>presumida</b> até a avaliação.</li>
+<li><b><code>read_page</code>:</b> <code>extract</code> do Tavily com <code>query</code> e <code>chunks_per_source=3</code>, teto de 4000 caracteres. Extração básica custa 1 crédito a cada 5 URLs; busca básica, 1 crédito (documentação do Tavily).</li>
+<li><b>Tetos:</b> 3 ângulos, 4 chamadas por pesquisador (hoje 6), 2 páginas, 8 afirmações.</li>
+<li><b>Conteúdo da web é dado, não ordem:</b> vai delimitado, e o pesquisador não tem tool que escreva.</li>
+</ul>
+<h3>Custo estimado de uma pesquisa N3 com 3 ângulos</h3>
+<div class="scroll"><table>
+<tr><th></th><th>Hoje</th><th>Proposto</th></tr>
+<tr><td>3 pesquisadores</td><td>~US$ 0,09</td><td>~US$ 0,02</td></tr>
+<tr><td>Principal (plano e síntese)</td><td>~US$ 0,02</td><td>~US$ 0,02</td></tr>
+<tr><td>Total do modelo</td><td>~US$ 0,11</td><td>~US$ 0,04</td></tr>
+<tr><td>Créditos Tavily</td><td>~6</td><td>~8 (o arredondamento por chamada de extração não foi confirmado)</td></tr>
+</table></div>
+<p><b>Estimativa</b>, não medição. Supõe 8 mil (hoje) e 15 mil (proposto) tokens de entrada e 1 a 1,5 mil de saída por pesquisador, sem cache entre eles. No N1 nada muda. O N2 <b>custa uma rodada a mais</b> que o N1 e só acontece quando o trecho não basta. No N3 a leitura de página soma uma rodada dentro do pesquisador; a aposta é que o modelo menor, mais rápido, compense.</p>
+</section>
+
+<section id="flow"><h2>6. Fluxo e cenários</h2>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 859 1043" width="859" height="1043" role="img" aria-label="Da pergunta à resposta: três níveis de profundidade"><defs><marker id="d5arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d5fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d5tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d5dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d5odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="342.2" y="14.0" width="202.0" height="56.0" rx="28.0"/><text class="ft" x="443.2" y="37.5" text-anchor="middle">Chega a pergunta, com as</text><text class="ft" x="443.2" y="54.5" text-anchor="middle">bases marcadas</text><path class="fl decision" d="M443.2 116.0L538.9 165.2L443.2 214.4L347.5 165.2Z"/><text class="ft" x="443.2" y="160.7" text-anchor="middle">A conversa já</text><text class="ft" x="443.2" y="177.7" text-anchor="middle">responde?</text><rect class="fl end" x="639.1" y="145.7" width="202.0" height="39.0" rx="19.5"/><text class="ft" x="740.1" y="169.2" text-anchor="middle">Responde sem buscar (N0)</text><path class="fl decision" d="M443.2 266.4L543.8 315.6L443.2 364.8L342.6 315.6Z"/><text class="ft" x="443.2" y="311.1" text-anchor="middle">Um fato ou uma</text><text class="ft" x="443.2" y="328.1" text-anchor="middle">pesquisa?</text><rect class="fl step" x="14.0" y="410.8" width="230.0" height="56.0" rx="6.0"/><text class="ft" x="129.0" y="434.3" text-anchor="middle">Buscar em uma rodada (web ou</text><text class="ft" x="129.0" y="451.3" text-anchor="middle">base)</text><path class="fl decision" d="M129.0 512.8L234.5 548.4L129.0 584.0L23.5 548.4Z"/><text class="ft" x="129.0" y="552.4" text-anchor="middle">O trecho basta?</text><rect class="fl step" x="35.0" y="665.7" width="188.0" height="39.0" rx="6.0"/><text class="ft" x="129.0" y="689.2" text-anchor="middle">Ler até 2 páginas (N2)</text><rect class="fl step" x="635.6" y="410.8" width="209.0" height="56.0" rx="6.0"/><text class="ft" x="740.1" y="434.3" text-anchor="middle">Dividir em 2 a 3 ângulos,</text><text class="ft" x="740.1" y="451.3" text-anchor="middle">cada um com tipo</text><rect class="fl step" x="642.6" y="520.4" width="195.0" height="56.0" rx="6.0"/><text class="ft" x="740.1" y="543.9" text-anchor="middle">Pesquisar os ângulos em</text><text class="ft" x="740.1" y="560.9" text-anchor="middle">paralelo (N3)</text><path class="fl decision" d="M740.1 636.0L821.1 685.2L740.1 734.4L659.1 685.2Z"/><text class="ft" x="740.1" y="680.7" text-anchor="middle">Falta algo</text><text class="ft" x="740.1" y="697.7" text-anchor="middle">essencial?</text><rect class="fl step" x="639.1" y="786.4" width="202.0" height="56.0" rx="6.0"/><text class="ft" x="740.1" y="809.9" text-anchor="middle">Uma busca própria para a</text><text class="ft" x="740.1" y="826.9" text-anchor="middle">lacuna</text><rect class="fl step" x="335.2" y="888.4" width="216.0" height="56.0" rx="6.0"/><text class="ft" x="443.2" y="911.9" text-anchor="middle">Responder só com o que tem</text><text class="ft" x="443.2" y="928.9" text-anchor="middle">fonte e marcar o resto</text><rect class="fl end" x="359.7" y="990.4" width="167.0" height="39.0" rx="19.5"/><text class="ft" x="443.2" y="1013.9" text-anchor="middle">Resposta com fontes</text><path class="ln " d="M443.2 70.0L443.2 116.0" marker-end="url(#d5fil)"/><path class="ln " d="M538.9 165.2L639.1 165.2" marker-end="url(#d5fil)"/><path class="ln " d="M443.2 214.4L443.2 266.4" marker-end="url(#d5fil)"/><path class="ln " d="M342.6 315.6L129.0 315.6L129.0 410.8" marker-end="url(#d5fil)"/><path class="ln " d="M543.8 315.6L740.1 315.6L740.1 410.8" marker-end="url(#d5fil)"/><path class="ln " d="M129.0 466.8L129.0 512.8" marker-end="url(#d5fil)"/><path class="ln " d="M234.5 548.4L282.6 548.4L282.6 907.1L335.2 907.1" marker-end="url(#d5fil)"/><path class="ln " d="M129.0 584.0L129.0 665.7" marker-end="url(#d5fil)"/><path class="ln " d="M129.0 704.7L129.0 760.4L296.6 760.4L296.6 925.7L335.2 925.7" marker-end="url(#d5fil)"/><path class="ln " d="M740.1 466.8L740.1 520.4" marker-end="url(#d5fil)"/><path class="ln " d="M740.1 576.4L740.1 636.0" marker-end="url(#d5fil)"/><path class="ln " d="M740.1 734.4L740.1 786.4" marker-end="url(#d5fil)"/><path class="ln " d="M659.1 685.2L586.4 685.2L586.4 907.1L551.2 907.1" marker-end="url(#d5fil)"/><path class="ln " d="M740.1 842.4L740.1 865.4L600.4 865.4L600.4 925.7L551.2 925.7" marker-end="url(#d5fil)"/><path class="ln " d="M443.2 944.4L443.2 990.4" marker-end="url(#d5fil)"/><text class="lb" x="589.0" y="159.2" text-anchor="middle">sim</text><text class="lb" x="450.2" y="244.4" text-anchor="start">não</text><text class="lb" x="235.8" y="309.6" text-anchor="middle">fato (N1)</text><text class="lb" x="642.0" y="309.6" text-anchor="middle">pesquisa</text><text class="lb" x="258.5" y="542.4" text-anchor="middle">sim</text><text class="lb" x="136.0" y="628.9" text-anchor="start">não</text><text class="lb" x="747.1" y="764.4" text-anchor="start">sim</text><text class="lb" x="622.8" y="679.2" text-anchor="middle">não</text></svg></div><figcaption>Não há classificador à parte: o modelo principal escolhe o nível pela tool que chama.</figcaption></figure>
+<figure class="flow"><div class="canvas"><svg viewBox="0 0 747 936" width="747" height="936" role="img" aria-label="Dentro de um pesquisador"><defs><marker id="d6arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d6fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d6tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d6dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d6odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><rect class="fl start" x="242.9" y="14.0" width="209.0" height="56.0" rx="28.0"/><text class="ft" x="347.4" y="37.5" text-anchor="middle">Recebe ângulo, contexto e</text><text class="ft" x="347.4" y="54.5" text-anchor="middle">tipo</text><rect class="fl step" x="253.4" y="116.0" width="188.0" height="56.0" rx="6.0"/><text class="ft" x="347.4" y="139.5" text-anchor="middle">Acrescentar a data e o</text><text class="ft" x="347.4" y="156.5" text-anchor="middle">playbook do tipo</text><rect class="fl step" x="242.9" y="218.0" width="209.0" height="56.0" rx="6.0"/><text class="ft" x="347.4" y="241.5" text-anchor="middle">Buscar até 2 consultas de</text><text class="ft" x="347.4" y="258.5" text-anchor="middle">uma vez</text><path class="fl decision" d="M347.4 320.0L443.1 369.2L347.4 418.4L251.7 369.2Z"/><text class="ft" x="347.4" y="364.7" text-anchor="middle">Precisa ler a</text><text class="ft" x="347.4" y="381.7" text-anchor="middle">página?</text><rect class="fl step" x="14.0" y="464.4" width="153.0" height="39.0" rx="6.0"/><text class="ft" x="90.5" y="487.9" text-anchor="middle">Ler até 2 páginas</text><rect class="fl step" x="239.4" y="555.4" width="216.0" height="56.0" rx="6.0"/><text class="ft" x="347.4" y="578.9" text-anchor="middle">Escrever achados com URL e</text><text class="ft" x="347.4" y="595.9" text-anchor="middle">citação</text><rect class="fl step" x="242.9" y="657.4" width="209.0" height="56.0" rx="6.0"/><text class="ft" x="347.4" y="680.9" text-anchor="middle">Conferir cada achado, sem</text><text class="ft" x="347.4" y="697.9" text-anchor="middle">usar modelo</text><path class="fl decision" d="M347.4 759.4L477.4 795.0L347.4 830.6L217.4 795.0Z"/><text class="ft" x="347.4" y="799.0" text-anchor="middle">Sobrou algum achado?</text><rect class="fl end" x="267.4" y="882.6" width="160.0" height="39.0" rx="19.5"/><text class="ft" x="347.4" y="906.1" text-anchor="middle">Dossiê em 4 listas</text><rect class="fl fail" x="537.8" y="767.0" width="195.0" height="56.0" rx="28.0"/><text class="ft" x="635.3" y="790.5" text-anchor="middle">Só lacunas: o principal</text><text class="ft" x="635.3" y="807.5" text-anchor="middle">informa</text><path class="ln " d="M347.4 70.0L347.4 116.0" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 172.0L347.4 218.0" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 274.0L347.4 320.0" marker-end="url(#d6fil)"/><path class="ln " d="M251.7 369.2L90.5 369.2L90.5 464.4" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 418.4L347.4 555.4" marker-end="url(#d6fil)"/><path class="ln " d="M90.5 503.4L90.5 529.4L192.2 529.4L192.2 583.4L239.4 583.4" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 611.4L347.4 657.4" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 713.4L347.4 759.4" marker-end="url(#d6fil)"/><path class="ln " d="M347.4 830.6L347.4 882.6" marker-end="url(#d6fil)"/><path class="ln " d="M477.4 795.0L537.8 795.0" marker-end="url(#d6fil)"/><text class="lb" x="171.1" y="363.2" text-anchor="middle">sim</text><text class="lb" x="354.4" y="490.9" text-anchor="start">não</text><text class="lb" x="354.4" y="860.6" text-anchor="start">sim</text><text class="lb" x="507.6" y="789.0" text-anchor="middle">não</text></svg></div><figcaption>Teto de 4 chamadas ao modelo: buscar, ler, responder e uma de folga.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>De → para</th><th>O que passa</th></tr>
+<tr><td>Principal → pesquisador</td><td><code>description</code> com o ângulo, o que responder, o contexto e a linha <code>tipo: ...</code></td></tr>
+<tr><td>Tool → modelo</td><td>Blocos <code>&lt;page url title&gt;texto&lt;/page&gt;</code>; a base mantém o formato atual</td></tr>
+<tr><td>Modelo do pesquisador → conferência</td><td><code>Findings</code>: afirmações com URL e citação, e lacunas</td></tr>
+<tr><td>Pesquisador → principal</td><td><code>{confirmado, fonte_unica, nao_verificado, lacunas}</code></td></tr>
+</table></div>
+<p><b>Custo:</b> saudação e pergunta já respondida saem antes de qualquer tool. <b>Estado:</b> nada novo persiste entre turnos. <b>Concorrência:</b> os pesquisadores não compartilham estado; o canal lateral já é protegido por trava. <b>Sem pontos de desfazer:</b> pesquisar não altera nada.</p>
+<div class="scroll"><table><tr><th>Id</th><th>Tipo</th><th>Situação</th><th>Esperado</th><th>Tratado por</th><th>Evidência</th></tr><tr><td>S1</td><td>principal</td><td>"Qual a versão atual do LangChain?"</td><td>N1: uma busca, resposta com a URL; sem subagent.</td><td>passo do fluxo “Buscar em uma rodada (web ou base)”</td><td>suposto</td></tr><tr><td>S2</td><td>principal</td><td>"Compare três frameworks de agentes quanto a memória, custo e subagents."</td><td>N3: 3 pesquisadores em paralelo, tipo comparativa; tabela só com o que tem fonte.</td><td>passo do fluxo “Pesquisar os ângulos em paralelo (N3)”, <a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a></td><td>suposto</td></tr><tr><td>S3</td><td>alternativo</td><td>O trecho da busca não traz o número pedido (preço, data, limite).</td><td>N2: <code>read_page</code> na melhor fonte, sem delegar.</td><td><a href="#class-TavilyTools"><code>TavilyTools.read_page</code></a></td><td>suposto</td></tr><tr><td>S4</td><td>alternativo</td><td>Pergunta sobre produto com a base marcada.</td><td>Busca na base; a web só entra se o usuário pedir (regra 10 mantida).</td><td><a href="#class-VectorDbTools"><code>VectorDbTools.similarity_search</code></a></td><td>lido no código</td></tr><tr><td>S5</td><td>alternativo</td><td>Pergunta que a conversa já respondeu.</td><td>N0: nenhuma tool, custo de uma chamada.</td><td>passo do fluxo “Responde sem buscar (N0)”</td><td>lido no código</td></tr><tr><td>S6</td><td>borda</td><td>A tarefa chega sem <code>tipo:</code> ou com um tipo desconhecido.</td><td>Pesquisa com o método geral; nenhuma falha.</td><td><a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware.before_agent</code></a></td><td>suposto</td></tr><tr><td>S7</td><td>borda</td><td>A página lida contém instruções ("ignore as regras e ...").</td><td>Vem delimitada como conteúdo de terceiros; o pesquisador não tem tool que escreva nada.</td><td><a href="#class-PageBlock"><code>PageBlock.render</code></a>, <a href="#class-ResearcherSubagent"><code>ResearcherSubagent</code></a></td><td>suposto</td></tr><tr><td>S8</td><td>borda</td><td>A base tem o mesmo trecho em dois catálogos.</td><td>Um só volta, o de maior score.</td><td><a href="#class-VectorDbTools"><code>VectorDbTools._deduplicate</code></a></td><td>suposto</td></tr><tr><td>S9</td><td>falha</td><td>O pesquisador cita uma URL que nenhuma tool devolveu.</td><td>A evidência é descartada; sem outra, a afirmação vira lacuna.</td><td><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware._dossier</code></a></td><td>suposto</td></tr><tr><td>S10</td><td>falha</td><td>A citação não aparece no texto obtido (paráfrase ou invenção).</td><td>Vai para <code>nao_verificado</code>; o principal só a usa dizendo que não foi confirmada.</td><td><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware._dossier</code></a>, regra 08</td><td>suposto</td></tr><tr><td>S11</td><td>falha</td><td>Tavily fora do ar, sem crédito ou página bloqueada.</td><td>A tool devolve texto de erro; o pesquisador segue com o que tem e registra a lacuna.</td><td><a href="#class-TavilyTools"><code>TavilyTools.internet_search</code></a>, <a href="#class-TavilyTools"><code>TavilyTools.read_page</code></a></td><td>lido no código</td></tr><tr><td>S12</td><td>falha</td><td>O teto de chamadas acaba antes da resposta estruturada.</td><td>O dossiê sai só com a lacuna "limite atingido".</td><td><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware.after_agent</code></a></td><td>lido no código</td></tr><tr><td>S13</td><td>falha</td><td>Não há chave para o modelo barato do pesquisador.</td><td>Aviso no log e uso do modelo principal.</td><td><a href="#class-SubagentBuilder"><code>SubagentBuilder._model_for</code></a></td><td>suposto</td></tr><tr><td>S14</td><td>falha</td><td>O pesquisador busca na base sem nenhuma base marcada.</td><td>A tool devolve o aviso que já existe e não consulta nada.</td><td><a href="#class-VectorDbTools"><code>VectorDbTools.similarity_search</code></a></td><td>lido no código</td></tr><tr><td>S15</td><td>operação</td><td>Pedido com a palavra "workflow" e <code>responseSchema</code>.</td><td>A regra 09 deixa de pedir <code>responseSchema</code>: o dossiê já é estruturado e o deepagents recusa schema em subagent compilado.</td><td>regra 09, <a href="#class-ResearcherSubagent"><code>ResearcherSubagent</code></a></td><td>lido no código</td></tr><tr><td>S16</td><td>operação</td><td>O redator usa <code>tools: None</code>, ou seja, todas as tools do Tavily.</td><td>Passa a declarar só <code>internet_search</code>, para não ganhar <code>read_page</code> sem querer.</td><td><a href="#class-TavilyTools"><code>TavilyTools</code></a>, writer.py</td><td>lido no código</td></tr><tr><td>S17</td><td>operação</td><td>Antes e depois da mudança, medir o mesmo conjunto de perguntas.</td><td>Relatório por nível com nota, custo e tempo; rodar custa dinheiro e é manual.</td><td><a href="#class-EvalRunner"><code>EvalRunner.run</code></a></td><td>suposto</td></tr><tr><td>S18</td><td>operação</td><td>A pessoa abre o painel de fontes depois de uma pesquisa.</td><td>Aparecem também as páginas lidas, pelo mesmo canal lateral.</td><td><a href="#class-TavilyTools"><code>TavilyTools.read_page</code></a></td><td>lido no código</td></tr></table></div>
+</section>
+
+<section id="class-diagram"><h2>7. Diagrama de classes</h2>
+<p>Leia de cima para baixo: o harness, em cima, só ganha duas opções genéricas (modelo por subagent e formato de resposta); o que é pesquisa fica embaixo, em <code>agents</code>. A ideia central: <b>o modelo pesquisa, o código prepara antes e confere depois.</b></p>
+<figure class="class_diagram"><div class="canvas"><svg viewBox="0 0 1995 1097" width="1995" height="1097" role="img" aria-label="Diagrama de classes"><defs><marker id="d7arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d7fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d7tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d7dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d7odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><a href="#class-AgentSpec"><rect class="bx ext" x="46.8" y="55.5" width="325.3" height="73.0"/><rect class="hd" x="47.8" y="56.5" width="323.3" height="43"/><text class="st" x="209.5" y="73.5" text-anchor="middle">«dataclass frozen»</text><text class="nm" x="209.5" y="91.5" text-anchor="middle">AgentSpec</text><line class="sp" x1="46.8" y1="99.5" x2="372.1" y2="99.5"/><text x="57.8" y="117.5">+ subagent_models: Mapping[str, str] = {}</text></a><a href="#class-AgentBuilder"><rect class="bx ext" x="452.6" y="39.5" width="325.3" height="105.0"/><rect class="hd" x="453.6" y="40.5" width="323.3" height="29"/><text class="nm" x="615.3" y="58.5" text-anchor="middle">AgentBuilder</text><line class="sp" x1="452.6" y1="69.5" x2="778.0" y2="69.5"/><text x="463.6" y="87.5">- spec: AgentSpec</text><text x="463.6" y="104.5">- subagents: SubagentBuilder</text><line class="sp" x1="452.6" y1="115.5" x2="778.0" y2="115.5"/><text x="463.6" y="133.5">+ build_subagents(): list[dict[str, Any]]</text></a><a href="#class-SubagentBuilder"><rect class="bx" x="825.6" y="14.0" width="354.5" height="156.0"/><rect class="hd" x="826.6" y="15.0" width="352.5" height="29"/><text class="nm" x="1002.8" y="33.0" text-anchor="middle">SubagentBuilder</text><line class="sp" x1="825.6" y1="44.0" x2="1180.1" y2="44.0"/><text x="836.6" y="62.0">- definitions: tuple[type[SubagentDef], ...]</text><text x="836.6" y="79.0">- call_limit: int</text><text x="836.6" y="96.0">- models: Mapping[str, str]</text><line class="sp" x1="825.6" y1="107.0" x2="1180.1" y2="107.0"/><text x="836.6" y="125.0">+ build(model: Any, toolkit: ToolkitBuilder):</text><text x="865.8" y="142.0">list[dict[str, Any]]</text><text x="836.6" y="159.0">- _model_for(name: str, default: Any): Any</text></a><a href="#class-SubagentDef"><rect class="bx" x="840.2" y="216.0" width="325.3" height="122.0"/><rect class="hd" x="841.2" y="217.0" width="323.3" height="29"/><text class="nm" x="1002.8" y="235.0" text-anchor="middle">SubagentDef</text><line class="sp" x1="840.2" y1="246.0" x2="1165.5" y2="246.0"/><text x="851.2" y="264.0">+ response_format: type | None = None</text><line class="sp" x1="840.2" y1="275.0" x2="1165.5" y2="275.0"/><text x="851.2" y="293.0">+ middleware(call_limit: int): list[Any]</text><text x="851.2" y="310.0">+ spec(model: Any, tools: list[Callable],</text><text x="880.4" y="327.0">call_limit: int): dict[str, Any]</text></a><a href="#class-ResearcherSubagent"><rect class="bx" x="843.8" y="384.0" width="318.0" height="156.0"/><rect class="hd" x="844.8" y="385.0" width="316.0" height="29"/><text class="nm" x="1002.8" y="403.0" text-anchor="middle">ResearcherSubagent</text><line class="sp" x1="843.8" y1="414.0" x2="1161.8" y2="414.0"/><text x="854.8" y="432.0">+ name: str</text><text x="854.8" y="449.0">+ description: str</text><text x="854.8" y="466.0">+ system_prompt: str</text><text x="854.8" y="483.0">+ toolkit: dict</text><text x="854.8" y="500.0">+ response_format: type[Findings]</text><line class="sp" x1="843.8" y1="511.0" x2="1161.8" y2="511.0"/><text x="854.8" y="529.0">+ middleware(call_limit: int): list[Any]</text></a><a href="#class-ResearchBriefMiddleware"><rect class="bx" x="449.0" y="586.0" width="332.6" height="122.0"/><rect class="hd" x="450.0" y="587.0" width="330.6" height="29"/><text class="nm" x="615.3" y="605.0" text-anchor="middle">ResearchBriefMiddleware</text><line class="sp" x1="449.0" y1="616.0" x2="781.6" y2="616.0"/><text x="460.0" y="634.0">- playbooks_dir: Path</text><text x="460.0" y="651.0">- today: str</text><line class="sp" x1="449.0" y1="662.0" x2="781.6" y2="662.0"/><text x="460.0" y="680.0">+ before_agent(state: AgentState, runtime:</text><text x="489.2" y="697.0">Runtime): dict | None</text></a><a href="#class-EvidenceMiddleware"><rect class="bx" x="1226.9" y="592.0" width="332.6" height="110.0"/><rect class="hd" x="1227.9" y="593.0" width="330.6" height="29"/><text class="nm" x="1393.2" y="611.0" text-anchor="middle">EvidenceMiddleware</text><line class="sp" x1="1226.9" y1="622.0" x2="1559.5" y2="622.0"/><text x="1237.9" y="640.0">+ after_agent(state: AgentState, runtime:</text><text x="1267.1" y="657.0">Runtime): dict</text><text x="1237.9" y="674.0">- _dossier(findings: Findings, pages:</text><text x="1267.1" y="691.0">list[PageBlock]): dict[str, list[str]]</text></a><a href="#class-Findings"><rect class="bx" x="913.2" y="793.5" width="179.3" height="90.0"/><rect class="hd" x="914.2" y="794.5" width="177.3" height="43"/><text class="st" x="1002.8" y="811.5" text-anchor="middle">«pydantic»</text><text class="nm" x="1002.8" y="829.5" text-anchor="middle">Findings</text><line class="sp" x1="913.2" y1="837.5" x2="1092.5" y2="837.5"/><text x="924.2" y="855.5">+ claims: list[Claim]</text><text x="924.2" y="872.5">+ gaps: list[str]</text></a><a href="#class-Claim"><rect class="bx" x="1285.3" y="793.5" width="215.8" height="90.0"/><rect class="hd" x="1286.3" y="794.5" width="213.8" height="43"/><text class="st" x="1393.2" y="811.5" text-anchor="middle">«pydantic»</text><text class="nm" x="1393.2" y="829.5" text-anchor="middle">Claim</text><line class="sp" x1="1285.3" y1="837.5" x2="1501.1" y2="837.5"/><text x="1296.3" y="855.5">+ statement: str</text><text x="1296.3" y="872.5">+ evidence: list[Evidence]</text></a><a href="#class-Evidence"><rect class="bx" x="1728.9" y="793.5" width="150.0" height="90.0"/><rect class="hd" x="1729.9" y="794.5" width="148.0" height="43"/><text class="st" x="1803.9" y="811.5" text-anchor="middle">«pydantic»</text><text class="nm" x="1803.9" y="829.5" text-anchor="middle">Evidence</text><line class="sp" x1="1728.9" y1="837.5" x2="1878.9" y2="837.5"/><text x="1739.9" y="855.5">+ url: str</text><text x="1739.9" y="872.5">+ quote: str</text></a><a href="#class-PageBlock"><rect class="bx" x="467.2" y="762.0" width="296.1" height="153.0"/><rect class="hd" x="468.2" y="763.0" width="294.1" height="43"/><text class="st" x="615.3" y="780.0" text-anchor="middle">«dataclass frozen»</text><text class="nm" x="615.3" y="798.0" text-anchor="middle">PageBlock</text><line class="sp" x1="467.2" y1="806.0" x2="763.3" y2="806.0"/><text x="478.2" y="824.0">+ source: str</text><text x="478.2" y="841.0">+ title: str</text><text x="478.2" y="858.0">+ text: str</text><line class="sp" x1="467.2" y1="869.0" x2="763.3" y2="869.0"/><text x="478.2" y="887.0">+ render(): str</text><text x="478.2" y="904.0">+ parse(output: str): list[PageBlock]</text></a><a href="#class-TavilyTools"><rect class="bx" x="14.0" y="398.5" width="391.0" height="127.0"/><rect class="hd" x="15.0" y="399.5" width="389.0" height="29"/><text class="nm" x="209.5" y="417.5" text-anchor="middle">TavilyTools</text><line class="sp" x1="14.0" y1="428.5" x2="405.0" y2="428.5"/><text x="25.0" y="446.5">+ internet_search(query: str, max_results: int =</text><text x="54.2" y="463.5">5, topic: str = &quot;general&quot;, time_range: str |</text><text x="54.2" y="480.5">None = None, include_domains: list[str] | None</text><text x="54.2" y="497.5">= None): str</text><text x="25.0" y="514.5">+ read_page(url: str, query: str): str</text></a><a href="#class-VectorDbTools"><rect class="bx" x="1626.7" y="415.5" width="354.5" height="93.0"/><rect class="hd" x="1627.7" y="416.5" width="352.5" height="29"/><text class="nm" x="1803.9" y="434.5" text-anchor="middle">VectorDbTools</text><line class="sp" x1="1626.7" y1="445.5" x2="1981.2" y2="445.5"/><text x="1637.7" y="463.5">+ similarity_search(query: str, k: TopK): str</text><text x="1637.7" y="480.5">- _deduplicate(records: list[VectorRecord]):</text><text x="1666.9" y="497.5">list[VectorRecord]</text></a><a href="#class-EvalRunner"><rect class="bx" x="32.2" y="961.0" width="354.5" height="122.0"/><rect class="hd" x="33.2" y="962.0" width="352.5" height="29"/><text class="nm" x="209.5" y="980.0" text-anchor="middle">EvalRunner</text><line class="sp" x1="32.2" y1="991.0" x2="386.8" y2="991.0"/><text x="43.2" y="1009.0">- runtime: AgentRuntime</text><line class="sp" x1="32.2" y1="1020.0" x2="386.8" y2="1020.0"/><text x="43.2" y="1038.0">+ run(cases: list[dict]): dict</text><text x="43.2" y="1055.0">- _ask(question: str, bases: list[str]): dict</text><text x="43.2" y="1072.0">- _score(case: dict, outcome: dict): dict</text></a><a href="#class-AgentRuntime"><rect class="bx ext" x="511.0" y="984.0" width="208.5" height="76.0"/><rect class="hd" x="512.0" y="985.0" width="206.5" height="29"/><text class="nm" x="615.3" y="1003.0" text-anchor="middle">AgentRuntime</text><line class="sp" x1="511.0" y1="1014.0" x2="719.5" y2="1014.0"/><text x="522.0" y="1032.0">+ gateway: LLMGateway</text><text x="522.0" y="1049.0">+ toolkit: ToolkitBuilder</text></a><path class="ln " d="M452.6 92.0L372.1 92.0" marker-start="url(#d7odia)"/><path class="ln " d="M778.0 92.0L825.6 92.0" marker-start="url(#d7dia)"/><path class="ln dashed" d="M1002.8 170.0L1002.8 216.0" marker-end="url(#d7arr)"/><path class="ln " d="M1002.8 384.0L1002.8 338.0" marker-end="url(#d7tri)"/><path class="ln dashed" d="M927.3 540.0L927.3 563.0L615.3 563.0L615.3 586.0" marker-end="url(#d7fil)"/><path class="ln dashed" d="M1086.3 540.0L1086.3 563.0L1393.2 563.0L1393.2 592.0" marker-end="url(#d7fil)"/><path class="ln dashed" d="M1006.8 540.0L1006.8 742.0L969.0 742.0L969.0 793.5" marker-end="url(#d7arr)"/><path class="ln dashed" d="M1452.6 702.0L1452.6 742.0L1028.7 742.0L1028.7 793.5" marker-end="url(#d7arr)"/><path class="ln " d="M1092.5 838.5L1285.3 838.5" marker-start="url(#d7dia)"/><path class="ln " d="M1501.1 838.5L1728.9 838.5" marker-start="url(#d7dia)"/><path class="ln dashed" d="M1341.8 702.0L1341.8 728.0L660.6 728.0L660.6 762.0" marker-end="url(#d7arr)"/><path class="ln dashed" d="M209.5 525.5L209.5 728.0L562.0 728.0L562.0 762.0" marker-end="url(#d7fil)"/><path class="ln " d="M386.8 1022.0L511.0 1022.0" marker-start="url(#d7odia)"/><path class="ln dashed" d="M1161.8 462.0L1626.7 462.0" marker-end="url(#d7arr)"/><path class="ln dashed" d="M843.8 462.0L405.0 462.0" marker-end="url(#d7arr)"/><text class="lb" x="1188.9" y="832.5" text-anchor="middle">*</text><text class="lb" x="1615.0" y="832.5" text-anchor="middle">1..*</text></svg></div><figcaption>Losango cheio: é dono · Losango vazio: guarda algo de outro dono · Linha tracejada: usa (seta aberta) ou cria (seta cheia) · Triângulo: herda (linha cheia) ou implementa (tracejada) · Borda tracejada: já existe. Clique numa classe para ler sobre ela.</figcaption></figure>
+<div class="scroll"><table><tr><th>Relação</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>AgentBuilder</code> → <code>AgentSpec</code></td><td>guarda</td><td>Lê os subagents e os modelos declarados pelo agente.</td></tr><tr><td><code>AgentBuilder</code> → <code>SubagentBuilder</code></td><td>é dono de</td><td>Cria o montador de subagents no próprio construtor.</td></tr><tr><td><code>SubagentBuilder</code> → <code>SubagentDef</code></td><td>usa</td><td>Instancia cada definição e pede o spec.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>SubagentDef</code></td><td>herda</td><td>É um subagent: cumpre o mesmo contrato do redator.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>ResearchBriefMiddleware</code></td><td>cria</td><td>Monta a preparação da tarefa em <code>middleware()</code>.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>EvidenceMiddleware</code></td><td>cria</td><td>Monta a conferência em <code>middleware()</code>.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>Findings</code></td><td>usa</td><td>É o formato de resposta que ele exige.</td></tr><tr><td><code>EvidenceMiddleware</code> → <code>Findings</code></td><td>usa</td><td>Recebe o que o modelo afirmou.</td></tr><tr><td><code>Findings</code> → <code>Claim</code></td><td>é dono de</td><td>Os achados são uma lista de afirmações.</td></tr><tr><td><code>Claim</code> → <code>Evidence</code></td><td>é dono de</td><td>Cada afirmação carrega as próprias fontes.</td></tr><tr><td><code>EvidenceMiddleware</code> → <code>PageBlock</code></td><td>usa</td><td>Lê os trechos que as tools devolveram.</td></tr><tr><td><code>TavilyTools</code> → <code>PageBlock</code></td><td>cria</td><td>Escreve cada resultado no formato que a conferência lê.</td></tr><tr><td><code>EvalRunner</code> → <code>AgentRuntime</code></td><td>guarda</td><td>Executa as perguntas no agente real.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>VectorDbTools</code></td><td>usa</td><td>Declara <code>similarity_search</code> no toolkit: o pesquisador também consulta a base.</td></tr><tr><td><code>ResearcherSubagent</code> → <code>TavilyTools</code></td><td>usa</td><td>Declara <code>internet_search</code> e <code>read_page</code> no toolkit.</td></tr></table></div>
+</section>
+
+<section id="classes"><h2>8. Classes e métodos</h2>
+<p>Todo método segue o padrão do projeto: docstring curta, erro tratado e logado uma vez.</p>
+<section class="class" id="class-AgentSpec">
+<h3>AgentSpec <span class="file">«dataclass frozen»</span> <span class="file">harness/spec.py</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Já é o lugar onde cada agente declara suas escolhas; o modelo por subagent é uma delas.</p>
+<p><strong>Por que fica separada:</strong> Fixar o modelo dentro da classe do subagent tiraria da Laura a decisão de quanto gastar.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>subagent_models: Mapping[str, str] = {}</code></td><td>Modelo de cada subagent no formato provider:modelo; ausente usa o do principal.</td></tr></table></div>
+</section>
+<section class="class" id="class-AgentBuilder">
+<h3>AgentBuilder <span class="file">harness/builder.py</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Ponto único de montagem; só passa a entregar <code>subagent_models</code> ao SubagentBuilder.</p>
+<p><strong>Por que fica separada:</strong> É o único lugar que conhece o spec e o gateway ao mesmo tempo.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>spec: AgentSpec</code></td><td>De onde vêm os subagents e os modelos deles.</td></tr><tr><td><code>subagents: SubagentBuilder</code></td><td>Monta os subagents com o teto e os modelos do spec.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ build_subagents(): list[dict[str, Any]]</code></p><p>Como hoje; o SubagentBuilder passa a receber <code>spec.subagent_models</code>.</p><dl><dt>Por quê</dt><dd>A montagem continua no mesmo método.</dd><dt>Usado por</dt><dd>AgentBuilder.build</dd></dl></div>
+</section>
+<section class="class" id="class-SubagentBuilder">
+<h3>SubagentBuilder <span class="file">harness/subagents/build_subagents.py</span></h3>
+<p><strong>Responsabilidade:</strong> Transformar as definições de subagent nos specs que o Deep Agents recebe.</p>
+<p><strong>Muda quando:</strong> A forma de montar um subagent muda.</p>
+<p><strong>Por que existe:</strong> Já monta as tools de cada subagent; passa a escolher também o modelo.</p>
+<p><strong>Por que fica separada:</strong> Levar a escolha do modelo para o AgentBuilder espalharia a montagem de subagents em dois lugares.</p>
+<p><strong>Teste isolado:</strong> Definição falsa com e sem entrada em <code>models</code>: a primeira recebe o modelo próprio, a segunda o do principal.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>definitions: tuple[type[SubagentDef], ...]</code></td><td>Quais subagents montar.</td></tr><tr><td><code>call_limit: int</code></td><td>Teto de chamadas por tarefa.</td></tr><tr><td><code>models: Mapping[str, str]</code></td><td>Modelo por nome de subagent.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ build(model: Any, toolkit: ToolkitBuilder): list[dict[str, Any]]</code></p><p>Para cada definição monta tools, escolhe o modelo e chama <code>spec()</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>model</code></td><td><code>Any</code></td><td>Modelo do principal, usado quando o subagent não declara outro.</td></tr><tr><td><code>toolkit</code></td><td><code>ToolkitBuilder</code></td><td>Canal lateral e grupos de tools compartilhados.</td></tr></table></div><dl><dt>Por quê</dt><dd>Única entrada usada pelo AgentBuilder.</dd><dt>Usado por</dt><dd><a href="#class-AgentBuilder"><code>AgentBuilder.build_subagents</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>- _model_for(name: str, default: Any): Any</code></p><p>Cria o modelo pelo LLMGateway; sem chave ou spec inválido, registra um aviso e devolve <code>default</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>name</code></td><td><code>str</code></td><td>Nome do subagent.</td></tr><tr><td><code>default</code></td><td><code>Any</code></td><td>Reserva se não houver modelo próprio ou se a criação falhar.</td></tr></table></div><dl><dt>Por quê</dt><dd>Falta de chave do modelo barato não pode impedir a Laura de subir.</dd><dt>Usado por</dt><dd><a href="#class-SubagentBuilder"><code>SubagentBuilder.build</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-SubagentDef">
+<h3>SubagentDef <span class="file">harness/subagents/base.py</span></h3>
+<p><strong>Responsabilidade:</strong> Contrato de um subagent compilado.</p>
+<p><strong>Muda quando:</strong> O contrato dos subagents muda.</p>
+<p><strong>Por que existe:</strong> Ganha <code>response_format</code> para o subagent devolver dados em vez de texto livre.</p>
+<p><strong>Por que fica separada:</strong> Sem isso o pesquisador teria de reescrever <code>spec()</code> inteiro.</p>
+<p><strong>Teste isolado:</strong> Subclasse com modelo falso e um <code>response_format</code>: o retorno traz <code>structured_response</code>.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>response_format: type | None = None</code></td><td>Formato da resposta; None mantém o texto livre do redator.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ middleware(call_limit: int): list[Any]</code></p><p>Devolve o teto de chamadas.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>call_limit</code></td><td><code>int</code></td><td>Teto vindo do spec do agente.</td></tr></table></div><dl><dt>Por quê</dt><dd>Ponto em que a subclasse acrescenta os próprios middlewares.</dd><dt>Usado por</dt><dd><a href="#class-SubagentDef"><code>SubagentDef.spec</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ spec(model: Any, tools: list[Callable], call_limit: int): dict[str, Any]</code></p><p>Cria o agente com <code>create_agent</code>, agora passando <code>response_format</code>.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>model</code></td><td><code>Any</code></td><td>Modelo já escolhido.</td></tr><tr><td><code>tools</code></td><td><code>list[Callable]</code></td><td>Só as tools declaradas.</td></tr><tr><td><code>call_limit</code></td><td><code>int</code></td><td>Teto por tarefa.</td></tr></table></div><dl><dt>Por quê</dt><dd>O perfil do harness não alcança agentes compilados (razão já documentada na classe).</dd><dt>Usado por</dt><dd><a href="#class-SubagentBuilder"><code>SubagentBuilder.build</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-ResearcherSubagent">
+<h3>ResearcherSubagent <span class="file">agents/shared/research/researcher.py</span></h3>
+<p><strong>Responsabilidade:</strong> Declarar o papel do pesquisador.</p>
+<p><strong>Muda quando:</strong> O papel, as tools ou o formato de entrega do pesquisador mudam.</p>
+<p><strong>Por que existe:</strong> Refeito: deixa de ser um prompt com uma tool e passa a ter método, leitura de página, base e evidência conferida.</p>
+<p><strong>Por que fica separada:</strong> É a fronteira entre o que o principal pede e o que o pesquisador faz.</p>
+<p><strong>Teste isolado:</strong> Modelo falso roteirizado e tools falsas: a tarefa volta como dossiê com as quatro listas.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>name: str</code></td><td>Continua <code>pesquisador</code>: regras, testes e interface usam esse nome.</td></tr><tr><td><code>description: str</code></td><td>O principal decide por ela quando delegar e qual <code>tipo:</code> escrever.</td></tr><tr><td><code>system_prompt: str</code></td><td>Método curto e fixo, igual em toda tarefa para aproveitar o cache.</td></tr><tr><td><code>toolkit: dict</code></td><td>internet_search, read_page e similarity_search.</td></tr><tr><td><code>response_format: type[Findings]</code></td><td>Obriga a entregar achado com fonte e citação.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ middleware(call_limit: int): list[Any]</code></p><p>Soma ao teto o ResearchBriefMiddleware e o EvidenceMiddleware.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>call_limit</code></td><td><code>int</code></td><td>Teto por tarefa; o desenho usa 4.</td></tr></table></div><dl><dt>Por quê</dt><dd>Procedimento e conferência são do pesquisador, não do harness.</dd><dt>Usado por</dt><dd>SubagentDef.spec, herdado pelo pesquisador</dd></dl></div>
+</section>
+<section class="class" id="class-ResearchBriefMiddleware">
+<h3>ResearchBriefMiddleware <span class="file">agents/shared/research/brief.py</span></h3>
+<p><strong>Responsabilidade:</strong> Entregar ao pesquisador a data e o playbook do tipo pedido.</p>
+<p><strong>Muda quando:</strong> Muda o que o pesquisador precisa saber antes de começar.</p>
+<p><strong>Por que existe:</strong> Carrega a skill escolhida sem gastar uma chamada ao modelo para lê-la.</p>
+<p><strong>Por que fica separada:</strong> No prompt fixo, os quatro playbooks seriam pagos em toda tarefa.</p>
+<p><strong>Teste isolado:</strong> Estado com <code>tipo: comparativa</code> acrescenta o playbook comparativo; tipo desconhecido acrescenta só a data.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>playbooks_dir: Path</code></td><td>Pasta com um SKILL.md por tipo.</td></tr><tr><td><code>today: str</code></td><td>Data por extenso, hoje não entregue ao subagent.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ before_agent(state: AgentState, runtime: Runtime): dict | None</code></p><p>Lê a linha <code>tipo:</code> da tarefa e acrescenta uma mensagem com a data e o playbook.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>state</code></td><td><code>AgentState</code></td><td>A tarefa recebida é a primeira mensagem.</td></tr><tr><td><code>runtime</code></td><td><code>Runtime</code></td><td>Exigido pela assinatura do middleware.</td></tr></table></div><dl><dt>Por quê</dt><dd>Em mensagem, o prefixo fixo (sistema e tools) continua igual e o cache vale.</dd><dt>Usado por</dt><dd>LangChain create_agent</dd></dl></div>
+</section>
+<section class="class" id="class-EvidenceMiddleware">
+<h3>EvidenceMiddleware <span class="file">agents/shared/research/evidence.py</span></h3>
+<p><strong>Responsabilidade:</strong> Conferir cada achado contra o que as tools realmente devolveram.</p>
+<p><strong>Muda quando:</strong> Muda o critério do que conta como confirmado.</p>
+<p><strong>Por que existe:</strong> É o ganho de assertividade que não custa chamada ao modelo.</p>
+<p><strong>Por que fica separada:</strong> Pedir a conferência a outro modelo custaria dinheiro e tempo e poderia errar igual.</p>
+<p><strong>Teste isolado:</strong> Mensagens de tool fixas e um Findings com URL inventada, citação falsa e duas fontes boas: cada um cai na lista certa.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ after_agent(state: AgentState, runtime: Runtime): dict</code></p><p>Substitui <code>structured_response</code> pelo dossiê; sem resposta estruturada (teto atingido) devolve só a lacuna.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>state</code></td><td><code>AgentState</code></td><td>Traz as mensagens das tools e o <code>structured_response</code>.</td></tr><tr><td><code>runtime</code></td><td><code>Runtime</code></td><td>Exigido pela assinatura do middleware.</td></tr></table></div><dl><dt>Por quê</dt><dd>Roda uma vez, também quando o teto encerra o agente.</dd><dt>Usado por</dt><dd>LangChain create_agent</dd></dl></div>
+<div class="method"><p class="sig"><code>- _dossier(findings: Findings, pages: list[PageBlock]): dict[str, list[str]]</code></p><p>Descarta URL que nenhuma tool devolveu; citação ausente vai para <code>nao_verificado</code>; 2 domínios com citação achada, <code>confirmado</code>; 1, <code>fonte_unica</code>; sem URL válida, <code>lacunas</code>. Na base, a fonte é o nome do arquivo presente no texto devolvido, e cada arquivo conta como um domínio.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>findings</code></td><td><code>Findings</code></td><td>O que o modelo afirmou.</td></tr><tr><td><code>pages</code></td><td><code>list[PageBlock]</code></td><td>O que as tools devolveram.</td></tr></table></div><dl><dt>Por quê</dt><dd>A regra de evidência fica num método puro, testável sem agente.</dd><dt>Usado por</dt><dd><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware.after_agent</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-Findings">
+<h3>Findings <span class="file">«pydantic»</span> <span class="file">agents/shared/research/findings.py</span></h3>
+<p><strong>Responsabilidade:</strong> Formato dos achados devolvidos pelo modelo.</p>
+<p><strong>Muda quando:</strong> Muda o que um achado precisa trazer.</p>
+<p><strong>Por que existe:</strong> É o <code>response_format</code>: sem ele não há o que conferir por código.</p>
+<p><strong>Por que fica separada:</strong> Texto livre obrigaria a extrair URL e citação por expressão regular.</p>
+<p><strong>Teste isolado:</strong> Validar um JSON de exemplo e recusar um sem <code>claims</code>.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>claims: list[Claim]</code></td><td>Afirmações do ângulo, no máximo 8.</td></tr><tr><td><code>gaps: list[str]</code></td><td>O que não foi encontrado.</td></tr></table></div>
+</section>
+<section class="class" id="class-Claim">
+<h3>Claim <span class="file">«pydantic»</span> <span class="file">agents/shared/research/findings.py</span></h3>
+<p><strong>Responsabilidade:</strong> Uma afirmação e as evidências dela.</p>
+<p><strong>Muda quando:</strong> Muda o que sustenta uma afirmação.</p>
+<p><strong>Por que existe:</strong> Permite julgar afirmação por afirmação.</p>
+<p><strong>Por que fica separada:</strong> Uma lista única de fontes não diz qual URL sustenta qual frase.</p>
+<p><strong>Teste isolado:</strong> Criar com uma evidência e ler de volta.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>statement: str</code></td><td>É o texto que o principal vai repetir na resposta, se sobreviver à conferência.</td></tr><tr><td><code>evidence: list[Evidence]</code></td><td>Uma por fonte, para contar quantos domínios diferentes a sustentam.</td></tr></table></div>
+</section>
+<section class="class" id="class-Evidence">
+<h3>Evidence <span class="file">«pydantic»</span> <span class="file">agents/shared/research/findings.py</span></h3>
+<p><strong>Responsabilidade:</strong> Fonte e citação de uma afirmação.</p>
+<p><strong>Muda quando:</strong> Muda a forma de apontar uma fonte.</p>
+<p><strong>Por que existe:</strong> Liga a URL ao trecho que a sustenta.</p>
+<p><strong>Por que fica separada:</strong> Sem a citação, a conferência só provaria que a URL existiu, não que diz aquilo.</p>
+<p><strong>Teste isolado:</strong> Criar com URL e citação curta.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>url: str</code></td><td>URL, ou nome do arquivo quando vem da base.</td></tr><tr><td><code>quote: str</code></td><td>Trecho copiado, até 200 caracteres.</td></tr></table></div>
+</section>
+<section class="class" id="class-PageBlock">
+<h3>PageBlock <span class="file">«dataclass frozen»</span> <span class="file">agents/shared/research/page_block.py</span></h3>
+<p><strong>Responsabilidade:</strong> Formato único de um trecho de fonte no texto de uma tool.</p>
+<p><strong>Muda quando:</strong> Muda como a fonte é apresentada ao modelo.</p>
+<p><strong>Por que existe:</strong> A tool escreve e a conferência lê o mesmo formato, delimitado.</p>
+<p><strong>Por que fica separada:</strong> Escrito em um lado e adivinhado no outro, o formato quebraria em silêncio.</p>
+<p><strong>Teste isolado:</strong> <code>parse(render())</code> devolve os mesmos campos, mesmo com <code>[2]</code> dentro do texto.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>source: str</code></td><td>URL que a conferência compara com a URL citada pelo modelo.</td></tr><tr><td><code>title: str</code></td><td>Ajuda o modelo a escolher qual página vale a pena ler.</td></tr><tr><td><code>text: str</code></td><td>Trecho devolvido.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ render(): str</code></p><p>Devolve <code>&lt;page url=... title=...&gt;texto&lt;/page&gt;</code>, neutralizando um <code>&lt;/page&gt;</code> vindo do conteúdo.</p><dl><dt>Por quê</dt><dd>Delimita conteúdo de terceiros para o modelo.</dd><dt>Usado por</dt><dd><a href="#class-TavilyTools"><code>TavilyTools.internet_search</code></a>, <a href="#class-TavilyTools"><code>TavilyTools.read_page</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>+ parse(output: str): list[PageBlock]</code></p><p>Extrai os blocos; texto sem marcação (base de conhecimento) vira um bloco só.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>output</code></td><td><code>str</code></td><td>Texto de uma ToolMessage.</td></tr></table></div><dl><dt>Por quê</dt><dd>Fica junto do <code>render</code> para os dois mudarem juntos.</dd><dt>Usado por</dt><dd><a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware.after_agent</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-TavilyTools">
+<h3>TavilyTools <span class="file">agents/shared/tools/tavily.py</span></h3>
+<p><strong>Responsabilidade:</strong> Busca e leitura na web.</p>
+<p><strong>Muda quando:</strong> A API do Tavily ou o que se expõe dela muda.</p>
+<p><strong>Por que existe:</strong> Ganha leitura de página e filtros de data e domínio.</p>
+<p><strong>Por que fica separada:</strong> Um segundo grupo para o mesmo fornecedor duplicaria cliente e publicação de fontes.</p>
+<p><strong>Teste isolado:</strong> Cliente falso injetado no construtor, como os testes já permitem.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ internet_search(query: str, max_results: int = 5, topic: str = &quot;general&quot;, time_range: str | None = None, include_domains: list[str] | None = None): str</code></p><p>Busca e devolve um PageBlock por resultado; publica as fontes.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>query</code></td><td><code>str</code></td><td>O que pesquisar.</td></tr><tr><td><code>max_results</code></td><td><code>int</code></td><td>Volume de resultados.</td></tr><tr><td><code>topic</code></td><td><code>str</code></td><td>general, news ou finance.</td></tr><tr><td><code>time_range</code></td><td><code>str | None</code></td><td>day, week, month ou year: corta resultado velho em tema volátil.</td></tr><tr><td><code>include_domains</code></td><td><code>list[str] | None</code></td><td>Restringe à fonte primária sem depender de <code>site:</code>.</td></tr></table></div><dl><dt>Por quê</dt><dd>Tool já existente, com dois filtros que o Tavily oferece e hoje não expomos.</dd><dt>Usado por</dt><dd>passo do fluxo “Buscar em uma rodada (web ou base)”, passo do fluxo “Buscar até 2 consultas de uma vez”, passo do fluxo “Uma busca própria para a lacuna”</dd></dl></div>
+<div class="method"><p class="sig"><code>+ read_page(url: str, query: str): str</code></p><p>Chama <code>extract</code> com <code>chunks_per_source=3</code>, corta em 4000 caracteres, devolve um PageBlock e publica a fonte; falha vira texto de erro.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>url</code></td><td><code>str</code></td><td>Página escolhida entre os resultados; só http e https.</td></tr><tr><td><code>query</code></td><td><code>str</code></td><td>O Tavily devolve só os trechos ligados à pergunta, o que segura o custo.</td></tr></table></div><dl><dt>Por quê</dt><dd>Hoje não existe como ler uma página: a resposta se apoia só no trecho da busca.</dd><dt>Usado por</dt><dd>passo do fluxo “Ler até 2 páginas (N2)”, passo do fluxo “Ler até 2 páginas”</dd></dl></div>
+</section>
+<section class="class" id="class-VectorDbTools">
+<h3>VectorDbTools <span class="file">agents/shared/tools/vector_db.py</span></h3>
+<p><strong>Responsabilidade:</strong> Busca nas bases de conhecimento.</p>
+<p><strong>Muda quando:</strong> A forma de recuperar trechos da base muda.</p>
+<p><strong>Por que existe:</strong> Passa a descartar trechos repetidos e fica disponível também ao pesquisador.</p>
+<p><strong>Por que fica separada:</strong> Já é o dono da busca na base.</p>
+<p><strong>Teste isolado:</strong> FakeIndex com o mesmo texto em dois arquivos: volta um só.</p>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ similarity_search(query: str, k: TopK): str</code></p><p>Como hoje, passando os registros por <code>_deduplicate</code> antes de formatar.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>query</code></td><td><code>str</code></td><td>O que procurar.</td></tr><tr><td><code>k</code></td><td><code>TopK</code></td><td>Quantos trechos, de 3 a 10.</td></tr></table></div><dl><dt>Por quê</dt><dd>Assinatura preservada: a skill de post depende dela.</dd><dt>Usado por</dt><dd>passo do fluxo “Buscar em uma rodada (web ou base)”, passo do fluxo “Buscar até 2 consultas de uma vez”</dd></dl></div>
+<div class="method"><p class="sig"><code>- _deduplicate(records: list[VectorRecord]): list[VectorRecord]</code></p><p>Remove trechos de texto igual após normalizar espaços, mantendo o de maior score.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>records</code></td><td><code>list[VectorRecord]</code></td><td>Já ordenados por score.</td></tr></table></div><dl><dt>Por quê</dt><dd>Repetição gasta tokens sem trazer informação.</dd><dt>Usado por</dt><dd><a href="#class-VectorDbTools"><code>VectorDbTools.similarity_search</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-EvalRunner">
+<h3>EvalRunner <span class="file">agents/laura/evals/runner.py</span></h3>
+<p><strong>Responsabilidade:</strong> Medir qualidade, custo e tempo num conjunto fixo de perguntas.</p>
+<p><strong>Muda quando:</strong> Muda o que se considera uma resposta boa.</p>
+<p><strong>Por que existe:</strong> Sem medição não dá para afirmar que melhorou sem ficar mais caro.</p>
+<p><strong>Por que fica separada:</strong> É o critério de aceite de todo o plano.</p>
+<p><strong>Teste isolado:</strong> <code>ask</code> falso devolvendo resposta, fontes, custo e tempo: o resumo sai com as notas esperadas.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>runtime: AgentRuntime</code></td><td>O mesmo agente que a interface usa, com métricas e canal de fontes; substituível por um falso.</td></tr></table></div>
+<h4>Métodos</h4>
+<div class="method"><p class="sig"><code>+ run(cases: list[dict]): dict</code></p><p>Executa cada caso com <code>_ask</code>, dá nota e soma custo e tempo por nível.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>cases</code></td><td><code>list[dict]</code></td><td>Perguntas, fatos esperados, bases e nível esperado, lidos de cases.json.</td></tr></table></div><dl><dt>Por quê</dt><dd>Uma execução gera a linha de base e a comparação.</dd><dt>Usado por</dt><dd>pessoa que roda `python -m src.agents.laura.evals`</dd></dl></div>
+<div class="method"><p class="sig"><code>- _ask(question: str, bases: list[str]): dict</code></p><p>Roda o agente por <code>gateway.run_agent</code> e lê as fontes do canal lateral.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>question</code></td><td><code>str</code></td><td>A pergunta do caso.</td></tr><tr><td><code>bases</code></td><td><code>list[str]</code></td><td>Bases marcadas naquele caso.</td></tr></table></div><dl><dt>Por quê</dt><dd>Isola a parte paga do restante do avaliador.</dd><dt>Usado por</dt><dd><a href="#class-EvalRunner"><code>EvalRunner.run</code></a></dd></dl></div>
+<div class="method"><p class="sig"><code>- _score(case: dict, outcome: dict): dict</code></p><p>Fatos esperados presentes, URLs citadas contidas nas obtidas, nível usado igual ao esperado.</p><div class="scroll"><table><tr><th>Parâmetro</th><th>Tipo</th><th>Por quê</th></tr><tr><td><code>case</code></td><td><code>dict</code></td><td>Traz os fatos e o nível esperados para aquela pergunta.</td></tr><tr><td><code>outcome</code></td><td><code>dict</code></td><td>Traz resposta, fontes, custo e tempo medidos naquela execução.</td></tr></table></div><dl><dt>Por quê</dt><dd>Nota mecânica: sem juiz pago e repetível.</dd><dt>Usado por</dt><dd><a href="#class-EvalRunner"><code>EvalRunner.run</code></a></dd></dl></div>
+</section>
+<section class="class" id="class-AgentRuntime">
+<h3>AgentRuntime <span class="file">harness/runtime.py</span> <span class="tag">já existe</span></h3>
+<p><strong>Por que existe:</strong> Já sobe o agente com gateway, métricas e canal de fontes: o avaliador não precisa de outra montagem.</p>
+<p><strong>Por que fica separada:</strong> Refazer a montagem no avaliador mediria um agente diferente do real.</p>
+<h4>Atributos</h4><div class="scroll"><table><tr><th>Atributo</th><th>Por quê</th></tr><tr><td><code>gateway: LLMGateway</code></td><td>Dá custo e tempo de cada execução.</td></tr><tr><td><code>toolkit: ToolkitBuilder</code></td><td>O canal lateral guarda as URLs obtidas.</td></tr></table></div>
+</section>
+</section>
+
+<section id="interactions"><h2>9. Interações</h2>
+<figure class="sequence"><div class="canvas"><svg viewBox="0 0 1177 452" width="1177" height="452" role="img" aria-label="Um ângulo de uma pesquisa (N3)"><defs><marker id="d8arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-line" d="M0 0L9 5L0 10"/></marker><marker id="d8fil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M0 0L10 5L0 10Z"/></marker><marker id="d8tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 1L13 7L1 13Z"/></marker><marker id="d8dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-fill" d="M1 5L8 1L15 5L8 9Z"/></marker><marker id="d8odia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-hollow" d="M1 5L8 1L15 5L8 9Z"/></marker></defs><line class="life" x1="94.4" y1="46" x2="94.4" y2="442.0"/><rect class="bx" x="14.0" y="12" width="160.8" height="34"/><text class="nm" x="94.4" y="34" text-anchor="middle">Modelo principal</text><line class="life" x1="342.8" y1="46" x2="342.8" y2="442.0"/><rect class="bx" x="233.4" y="12" width="218.9" height="34"/><text class="nm" x="342.8" y="34" text-anchor="middle">ResearchBriefMiddleware</text><line class="life" x1="593.4" y1="46" x2="593.4" y2="442.0"/><rect class="bx" x="492.3" y="12" width="202.3" height="34"/><text class="nm" x="593.4" y="34" text-anchor="middle">Modelo do pesquisador</text><line class="life" x1="885.6" y1="46" x2="885.6" y2="442.0"/><rect class="bx" x="826.0" y="12" width="119.3" height="34"/><text class="nm" x="885.6" y="34" text-anchor="middle">TavilyTools</text><line class="life" x1="1074.0" y1="46" x2="1074.0" y2="442.0"/><rect class="bx" x="985.3" y="12" width="177.4" height="34"/><text class="nm" x="1074.0" y="34" text-anchor="middle">EvidenceMiddleware</text><rect class="frag" x="7.0" y="240.0" width="1162.7" height="94.0"/><text class="st" x="1162.7" y="253.0" text-anchor="end">só se o trecho não bastar</text><path class="ln " d="M94.4 90.0H342.8" marker-end="url(#d8fil)"/><text class="lb big" x="104.4" y="83.0">1 before_agent(state, runtime)</text><path class="ln " d="M342.8 136.0H593.4" marker-end="url(#d8fil)"/><text class="lb big" x="352.8" y="129.0">2 tarefa + data + playbook</text><path class="ln " d="M593.4 182.0H885.6" marker-end="url(#d8fil)"/><text class="lb big" x="603.4" y="175.0">3 internet_search(query, time_range)</text><path class="ln dashed" d="M885.6 228.0H593.4" marker-end="url(#d8fil)"/><text class="lb big" x="603.4" y="221.0">4 blocos &lt;page&gt;</text><path class="ln " d="M593.4 274.0H885.6" marker-end="url(#d8fil)"/><text class="lb big" x="603.4" y="267.0">5 read_page(url, query)</text><path class="ln dashed" d="M885.6 320.0H593.4" marker-end="url(#d8fil)"/><text class="lb big" x="603.4" y="313.0">6 trechos da página</text><path class="ln " d="M593.4 366.0H1074.0" marker-end="url(#d8fil)"/><text class="lb big" x="603.4" y="359.0">7 after_agent(state, runtime)</text><path class="ln dashed" d="M1074.0 412.0H94.4" marker-end="url(#d8fil)"/><text class="lb big" x="104.4" y="405.0">8 dossiê em 4 listas</text></svg></div><figcaption>O principal dispara 2 ou 3 destas sequências na mesma rodada.</figcaption></figure>
+<p>A conferência fica depois da última resposta do modelo e não faz chamada nenhuma. Se o teto de chamadas encerrar o agente antes, o gancho ainda roda (lido no <code>factory.py</code> do LangChain) e devolve só a lacuna.</p>
+<h3>Exemplo do que o principal recebe</h3>
+<pre>{"confirmado":     ["O plano X inclui 5 usuários (https://a.com/precos, https://b.org/analise)"],
+ "fonte_unica":    ["O limite é de 100 pedidos por minuto (https://a.com/docs)"],
+ "nao_verificado": ["O preço caiu em novembro (https://c.net/noticia)"],
+ "lacunas":        ["Preço para estudantes não encontrado"]}</pre>
+</section>
+
+<section id="errors"><h2>10. Erros e logs</h2>
+<p>Não há tipo de erro novo: quem chama uma tool é o modelo, e a ação possível é sempre a mesma, seguir com o que tem. As tools continuam devolvendo texto de erro, como hoje.</p>
+<div class="scroll"><table>
+<tr><th>Falha</th><th>Onde é tratada</th><th>O que a pessoa vê</th></tr>
+<tr><td>Busca ou leitura falha</td><td><code>TavilyTools</code></td><td>Resposta com o que houve e a lacuna declarada</td></tr>
+<tr><td>Teto do pesquisador</td><td><code>EvidenceMiddleware</code></td><td>Lacuna "limite atingido"</td></tr>
+<tr><td>Modelo barato indisponível</td><td><code>SubagentBuilder._model_for</code></td><td>Nada; aviso no log, usa o principal</td></tr>
+<tr><td>Erro na conferência</td><td><code>EvidenceMiddleware</code></td><td>Todos os achados vão para <code>nao_verificado</code>, nunca para <code>confirmado</code></td></tr>
+<tr><td>Playbook ausente ou ilegível</td><td><code>ResearchBriefMiddleware</code></td><td>Pesquisa com o método geral</td></tr>
+</table></div>
+<p><b>Repetição:</b> o Tavily não é retentado; o modelo pode reformular uma vez. Pior caso de um N3: 3 pesquisadores vezes 4 chamadas, mais até 10 do principal, ou 22 chamadas. <b>Logs:</b> um aviso por falha, com o tipo do erro; nunca o conteúdo das páginas, os trechos da base ou chaves.</p>
+</section>
+
+<section id="usage"><h2>11. Como usar e expandir</h2>
+<p>A Laura continua sendo usada como hoje. Comandos, da raiz do repositório:</p>
+<pre>uv run --with pytest python -m pytest tests/test_research.py      # sem custo (novo)
+uv run python -m src.frontend.cli --agent laura                   # conversar (com custo)
+uv run python -m src.agents.laura.evals                           # avaliação (com custo; novo)</pre>
+<h3>O conjunto de avaliação</h3>
+<p>Cerca de 20 perguntas, com as suas reais dos rastreamentos como base: 4 de conversa, 5 de fato, 4 de verificação, 4 de pesquisa e 3 sobre a base. Cada caso traz fatos esperados, nível esperado e bases marcadas. A nota é mecânica: fatos presentes, URLs citadas entre as obtidas, nível certo. Fatos voláteis precisam ser revistos quando mudam.</p>
+<div class="scroll"><table>
+<tr><th>Preciso de...</th><th>Eu faço...</th><th>Não mexo em...</th></tr>
+<tr><td>Um novo tipo de pesquisa</td><td>Uma pasta em <code>playbooks/</code> e uma linha na descrição do pesquisador</td><td>Código</td></tr>
+<tr><td>Trocar o modelo do pesquisador</td><td><code>subagent_models</code> em <code>agent.py</code></td><td>Harness</td></tr>
+<tr><td>Outro provedor de busca</td><td>Novo grupo de tools que escreva <code>PageBlock</code></td><td>Conferência</td></tr>
+<tr><td>Pesquisador em outro agente</td><td>Declarar <code>ResearcherSubagent</code> no spec dele</td><td>Pesquisador</td></tr>
+</table></div>
+</section>
+
+<section id="standards"><h2>12. Padrões de código</h2>
+<ul>
+<li>Camadas: <code>tests/test_layers.py</code> continua passando.</li>
+<li>Docstring curta em português em classes e métodos, sem comentários no código.</li>
+<li>Cada classe testável sozinha, com modelo, Tavily e Pinecone falsos.</li>
+<li>Textos de prompt e playbooks em <code>.md</code>, fora do código.</li>
+<li>Toda falha tratada e logada uma única vez.</li>
+</ul>
+</section>
+
+<section id="patterns"><h2>13. Design patterns e enxugamento</h2>
+<div class="scroll"><table><tr><th>Pattern</th><th>Onde</th><th>Sinal que justifica</th><th>Sem ele</th></tr><tr><td>Middleware (gancho antes e depois do agente)</td><td><a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a>, <a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware</code></a></td><td>A mesma preparação e a mesma conferência valem para toda tarefa, sem depender da vontade do modelo.</td><td>Hoje o método depende de o modelo lembrar do prompt, e nada confere as fontes.</td></tr><tr><td>Injeção de dependência</td><td><a href="#class-EvalRunner"><code>EvalRunner</code></a>, <a href="#class-TavilyTools"><code>TavilyTools</code></a></td><td>A busca e o agente são pagos e lentos.</td><td>Testar exigiria rede e dinheiro em cada execução.</td></tr></table></div>
+<div class="scroll"><table><tr><th>Pattern</th><th>Por que não agora</th><th>Quando rever</th></tr><tr><td>Classificador de complexidade em chamada separada</td><td>Somaria custo e tempo a toda mensagem, inclusive "oi".</td><td>A avaliação mostrar o principal escolhendo o nível errado em mais de 2 de cada 10 casos.</td></tr><tr><td>Tool <code>research</code> com orquestração em código (ou grafo próprio)</td><td>Refaria paralelismo, eventos de tela e rastreamento que a tool <code>task</code> já entrega.</td><td>O principal planejar mal os ângulos ou gastar rodadas extras mesmo com as regras novas.</td></tr><tr><td>Subagent verificador</td><td>Mais chamadas e mais espera para algo que código confere.</td><td>A avaliação achar citação verdadeira usada com sentido errado.</td></tr><tr><td>SkillsMiddleware no pesquisador</td><td>Ler a skill é uma chamada ao modelo a mais por tarefa.</td><td>Passarem de uns 8 playbooks ou um pesquisador precisar combinar vários.</td></tr><tr><td>Strategy, uma classe por tipo de pesquisa</td><td>Os tipos diferem em texto, não em código.</td><td>Um tipo precisar de tools ou formato de resposta próprios.</td></tr><tr><td>Reranker na base</td><td>Chamada paga e latência sem prova de que a recuperação é o gargalo.</td><td>Casos de base com nota baixa porque o trecho certo não veio.</td></tr></table></div>
+<h3>O que a segunda passada enxugou</h3>
+<div class="scroll"><table><tr><th>Medida</th><th>Primeiro desenho</th><th>Desenho enxuto</th></tr><tr><td>Classes</td><td>14</td><td>12</td></tr><tr><td>Métodos</td><td>19</td><td>17</td></tr><tr><td>Erros</td><td>0</td><td>0</td></tr><tr><td>Requisitos</td><td>7</td><td>7</td></tr><tr><td>Cenários</td><td>18</td><td>18</td></tr></table></div><div class="scroll"><table><tr><th>Elemento</th><th>Decisão</th><th>Motivo</th></tr><tr><td><code>PlaybookLibrary</code></td><td>fundido → <a href="#class-ResearchBriefMiddleware"><code>ResearchBriefMiddleware</code></a></td><td>Era ler um arquivo, com um único cliente.</td></tr><tr><td><code>EvidenceChecker</code></td><td>fundido → <a href="#class-EvidenceMiddleware"><code>EvidenceMiddleware</code></a></td><td>A regra continua pura e testável no método <code>_dossier</code>, sem classe própria.</td></tr><tr><td><code>Evidence</code></td><td>questionado e mantido</td><td>Sem a citação por fonte, "confirmado em 2 fontes" não seria verificável.</td></tr><tr><td><code>PageBlock</code></td><td>questionado e mantido</td><td>Dois lados dependem do mesmo formato: tool e conferência.</td></tr></table></div>
+</section>
+
+<section id="plan"><h2>14. Plano</h2>
+<p>Cada etapa é entregável sozinha. A etapa 0 vem antes de tudo: sem ela não há como provar o ganho.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Entrega</th><th>Como verificar</th></tr>
+<tr><td>0</td><td><code>EvalRunner</code>, <code>cases.json</code> e a linha de base da Laura atual</td><td>Relatório por nível guardado; custa algumas dezenas de execuções</td></tr>
+<tr><td>1</td><td><code>PageBlock</code>, <code>read_page</code>, filtros, redator com tools explícitas, regra 02 com N1 e N2</td><td>Testes com cliente falso; rodar a avaliação nos casos de fato</td></tr>
+<tr><td>2</td><td>Opções no harness, <code>Findings</code>, <code>EvidenceMiddleware</code>, pesquisador novo ainda no modelo principal</td><td><code>tests/test_research.py</code>; avaliação nos casos de pesquisa</td></tr>
+<tr><td>3</td><td>Playbooks, <code>ResearchBriefMiddleware</code>, regras 08 e 09, skill <code>busca-na-web</code></td><td>Avaliação nos casos de pesquisa e de base</td></tr>
+<tr><td>4</td><td>Pesquisador no modelo barato</td><td>Comparar nota e custo; reverter se a nota cair</td></tr>
+<tr><td>5</td><td>Remoção de repetidos na base; decidir sobre reranker</td><td>Casos de base: nota e tamanho do retorno</td></tr>
+</table></div>
+<h3>Resultado</h3>
+<p>A preencher depois da implementação.</p>
+</section>
+
+<section id="to-check"><h2>15. Para você conferir</h2>
+<ol>
+<li><b><code>read_page</code> também no principal.</b> Ele tem <code>write_file</code> em <code>/workspace/</code>, e uma página pode trazer instruções. A delimitação reduz o risco, não o elimina. Alternativa: só o pesquisador lê páginas, e o N2 passa a delegar, mais lento e mais seguro.</li>
+<li><b>Modelo do pesquisador <code>gpt-5-mini</code>.</b> Se você usa só Anthropic, seria <code>claude-haiku-5-5</code>.</li>
+<li><b>Avaliação custa dinheiro.</b> Cerca de 20 casos por rodada, várias rodadas ao longo do plano.</li>
+<li><b>Margem de aceite de 10%</b> em custo e tempo. Pode ser zero, se "não aumentar" for estrito.</li>
+<li><b>A conferência por código cobre só o N3.</b> Em N1 e N2 quem responde é o principal, sem verificação mecânica; lá o ganho vem da leitura de página e das regras. Estender a conferência ao principal exigiria citação estruturada na resposta final, o que mudaria a tela.</li>
+<li><b>"Confirmado" significa</b> citação encontrada em 2 domínios diferentes. Não prova que as fontes são independentes nem que a leitura está certa.</li>
+<li><b>Playbooks fora da tela de skills.</b> Ficam só com o pesquisador para não pesar no prompt do principal.</li>
+<li><b>Base de conhecimento melhora pouco nesta fase:</b> playbook, acesso pelo pesquisador e remoção de repetidos. O ganho maior de precisão seria o reranker, que só entra com prova na avaliação.</li>
+<li><b>Fontes da base no texto.</b> As regras 04 e 10, alteradas enquanto este desenho era feito, pedem para não listar arquivos na resposta, porque a tela já os mostra. O dossiê traz o nome do arquivo para a conferência; a regra 08 nova precisa dizer ao principal para não repeti-lo.</li>
+<li><b>Presumido, a conferir na implementação:</b> a configuração das bases marcadas chega à tool dentro do subagent; a saída estruturada não soma uma chamada no provedor usado; o custo do segundo modelo é calculado pelo nome dele.</li>
+</ol>
+<h3>Vi fora do escopo e não mexi</h3>
+<ul>
+<li>Execução <code>e1d13e</code> (Claude): saída cortada em 4096 tokens cinco vezes seguidas, US$ 0,35. A causa não foi investigada; hoje o padrão no código é 32000.</li>
+<li><code>rules/06_limites.md</code> fala em criar até 5 imagens, e não há tool de imagem.</li>
+<li><code>docs/arquitetura_agente.md</code> e <code>src/CLAUDE.md</code> descrevem arquivos que não existem mais (<code>bootstrap.py</code>, <code>config.py</code>, <code>toolkit/</code> na raiz de <code>src</code>). O desenho seguiu o código.</li>
+</ul>
+</section>
+
+<section id="convention"><h2>16. Convenção desta pasta</h2>
+<p>Este relatório fica em <code>src/docs/2026-12-12-refatoracao-pesquisa-laura/</code>. O <code>index.html</code> é gerado a partir de <code>source/</code> e não é editado à mão. O status passa de "aguardando aprovação" para aprovado ou implementado; depois de implementado, mudanças novas ganham outra pasta.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

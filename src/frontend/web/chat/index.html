@@ -32,6 +32,7 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9"/></symbol>
       <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
       <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
       <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -120,7 +121,11 @@
               <button type="button" class="tool-btn" id="plusBtn" aria-haspopup="menu" aria-label="Knowledge bases and options" title="Knowledge bases and options"><svg class="icon"><use href="#i-plus"/></svg></button>
               <div class="picked-bases" id="pickedBases" aria-label="Knowledge bases in this chat"></div>
             </div>
-            <button type="submit" class="send" id="send" aria-label="Send message" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+            <div class="composer-actions">
+              <span class="mic-status" id="micStatus" role="status"></span>
+              <button type="button" class="tool-btn mic" id="micBtn" data-state="idle"><svg class="icon icon-mic"><use href="#i-mic"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+              <button type="submit" class="send" id="send" aria-label="Send message" disabled><svg class="icon icon-send"><use href="#i-send"/></svg><svg class="icon icon-stop"><use href="#i-stop"/></svg></button>
+            </div>
           </div>
         </form>
         <div class="under">

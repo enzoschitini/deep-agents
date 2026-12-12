@@ -11,6 +11,7 @@ from typing import Any
 
 from src.harness.attachments.store import AttachmentStore
 from src.harness.builder import AgentBuilder
+from src.harness.document_sources import DocumentSourceStore
 from src.harness.memory.build_memory import MemoryBuilder
 from src.harness.model.llm_gateway import LLMGateway
 from src.harness.model.model_config import ModelConfig
@@ -39,6 +40,7 @@ class AgentRuntime:
     agent: Any = None
     gateway: LLMGateway | None = None
     startup_error: str | None = None
+    document_sources: DocumentSourceStore | None = None
 
     @staticmethod
     def stream_options_for(spec: AgentSpec) -> StreamOptions:
@@ -61,7 +63,8 @@ class AgentRuntime:
                 session_provider=lambda: memory.session_id,
             )
             attachments = AttachmentStore(storage.database.collection("attachments"), storage.files, spec.workspace)
-            runtime = cls(spec, memory, toolkit, tracer, attachments, stream_options)
+            documents = DocumentSourceStore(storage.database.collection("message_documents"))
+            runtime = cls(spec, memory, toolkit, tracer, attachments, stream_options, document_sources=documents)
             runtime.start_agent()
             return runtime
         except Exception as error:

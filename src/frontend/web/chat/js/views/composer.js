@@ -1,6 +1,7 @@
 import { isSendKey } from "../core/keys.js";
 import { logger } from "../core/log.js";
 import { byId, el } from "../ui/dom.js";
+import { Dictation } from "./dictation.js";
 
 const log = logger("composer");
 
@@ -8,7 +9,7 @@ export const shortModel = (spec) => String(spec || "…").replace(/^[^:]+:/, "")
 
 /** Riquadro di scrittura con menu "+", selettore del modello e suggerimenti. Le azioni arrivano da fuori. */
 export class Composer {
-  constructor({ menu, prefs, knowledge, onSubmit, onStop, onModel }) {
+  constructor({ menu, prefs, knowledge, onSubmit, onStop, onModel, transcribe, onNotice }) {
     Object.assign(this, { menu, prefs, knowledge, onSubmit, onStop, onModel });
     this.form = byId("form");
     this.input = byId("input");
@@ -18,6 +19,9 @@ export class Composer {
     this.modelName = byId("modelName");
     this.chips = byId("chips");
     this.picked = byId("pickedBases");
+    this.dictation = new Dictation({
+      button: byId("micBtn"), status: byId("micStatus"), input: this.input, transcribe, onNotice, onText: () => this.resize(),
+    });
     this.busy = false;
     this.model = "";
     this.models = [];
@@ -53,7 +57,9 @@ export class Composer {
 
   submit() {
     const text = this.input.value.trim();
-    if (text) this.onSubmit(text);
+    if (!text) return;
+    this.dictation.cancel();
+    this.onSubmit(text);
   }
 
   /** Relê as bases antes de abrir, para o menu mostrar as que existem agora. */
@@ -165,6 +171,7 @@ export class Composer {
   setDisabled(disabled) {
     try {
       this.input.disabled = disabled;
+      this.dictation.setDisabled(disabled);
       this.plusButton.disabled = this.modelButton.disabled = disabled;
       this.updateSend();
     } catch (error) {
@@ -193,6 +200,7 @@ export class Composer {
   }
 
   clear() {
+    this.dictation.cancel();
     this.input.value = "";
     this.resize();
   }

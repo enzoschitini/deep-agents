@@ -18,6 +18,7 @@ from typing import Any, AsyncIterator, Callable, Iterator
 
 from langchain_core.messages import AIMessageChunk
 
+from src.harness.document_sources import rank_documents
 from src.harness.streaming.bus import EventBus
 from src.harness.streaming.events import EventKind, Phase, RunStats, StreamEvent, Visibility
 from src.harness.streaming.options import StreamOptions
@@ -38,6 +39,7 @@ class RunResult:
     error: BaseException | None = None
     cancelled: bool = False
     sources: list[dict] = field(default_factory=list)
+    documents: list[dict] = field(default_factory=list)   # arquivos consultados, maior score primeiro
 
 
 class RunHandle:
@@ -178,6 +180,7 @@ class _Run:
         if not self._claim_terminal():
             return
         self.result.cancelled = True
+        self.result.documents = self._safe(self._collect_documents, [])
         self.result.answer = self._safe(self.response.final_text, "")
         self.result.stats = self._safe(self.actions.stats, None)
         self.bus.emit(self.bus.make(
@@ -288,6 +291,12 @@ class _Run:
                     sources.append(item)
         return sources
 
+    def _collect_documents(self) -> list[dict]:
+        """Arquivos consultados neste turno, um por arquivo, do maior score ao menor."""
+        if self.channel is None or self.turn is None:
+            return []
+        return rank_documents(pub.payload for pub in self.channel.query(turn=self.turn, kind="documents"))
+
     def _finish(self, state: dict | None, error: BaseException | None) -> None:
         res, bus = self.result, self.bus
         if self.cancel_event.is_set() and error is None:
@@ -314,13 +323,15 @@ class _Run:
             return
         res.answer = self._final_answer(state)
         res.sources = self._safe(self._collect_sources, [])
-        if res.sources:
+        res.documents = self._safe(self._collect_documents, [])
+        if res.sources or res.documents:
             bus.emit(bus.make(
                 EventKind.SOURCES, Phase.INFO, id=f"sources-{self.run_id}", label="Fonti consultate",
-                visibility=Visibility.PRIMARY, data={"sources": res.sources},
+                visibility=Visibility.PRIMARY, data={"sources": res.sources, "documents": res.documents},
             ))
         data: dict[str, Any] = {
             "answer": res.answer, "stats": res.stats.to_dict() if res.stats else None, "sources": res.sources,
+            "documents": res.documents,
         }
         if res.report is not None:
             data["metrics"] = self._safe(res.report.summary, None)

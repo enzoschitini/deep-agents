@@ -48,6 +48,22 @@ export class ApiClient {
       throw error;
     }
   }
+  /** Envia o áudio gravado e devolve o texto falado. */
+  async transcribe(blob) {
+    try {
+      const response = await this.fetch("/api/transcribe", {
+        method: "POST", headers: { "Content-Type": blob.type }, body: blob,
+      });
+      const data = await this.readJson(response);
+      if (response.status === 404) throw new Error("The server started with an older version: restart it and reload the page.");
+      if (!response.ok) throw new Error(data.error || `error ${response.status}`);
+      return data.text || "";
+    } catch (error) {
+      log.error("trascrizione fallita", error);
+      throw error;
+    }
+  }
+
   stop() { return this.request("/api/chat/stop", {}); }
   agents() { return this.request("/api/agents"); }
   agent(id) { return this.request(`/api/agents/${encodeURIComponent(id)}`); }
